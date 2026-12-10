@@ -1685,7 +1685,6 @@ function triggerHeroE() {
       if (me.downed) return;
       me.atkPoseT = 0.22;
       const aa = getAimAngle(me), st2 = computeStats(me);
-      spawnVfx('cat_e_rocket', me.x + Math.cos(aa) * 90, me.y + Math.sin(aa) * 90, aa, 140);
       for (let i = 0; i < 9; i++) {
         const ra = aa + (Math.random() - 0.5) * (Math.PI / 2);
         const pr = spawnProj(me, 'missile', 'E', me.x, me.y, ra, 620, 11, perLv(me, 49, 6) * st2.dmgMult, 1.8, '#22d3ee', 0);
@@ -1809,7 +1808,6 @@ function triggerHeroR() {
       if (me.downed) return;
       me.atkPoseT = 0.25;
       const aa = getAimAngle(me), st2 = computeStats(me);
-      spawnVfx('cat_r_rocket', me.x + Math.cos(aa) * 120, me.y + Math.sin(aa) * 120, aa, 200);
       const pr = spawnProj(me, 'missile', 'R', me.x, me.y, aa, 1100, 24, perLv(me, 450, 50) * st2.dmgMult, 2000 / 1100, '#f43f5e', 0);
       if (pr) { pr.blastR = 600 * st2.area; pr.execCap = perLv(me, 1500, 30) * st2.dmgMult; pr.explodeOnEnd = true; pr.vfxBoom = 'cat_r_boom'; }
     });
@@ -4429,7 +4427,8 @@ function updateMatch(dt, now) {
       v.t += dt;
       if (v.follow) { v.x = v.follow.x; v.y = v.follow.y; }
       const dur = v.meta.frames / Math.max(1, v.meta.fps || 30);
-      if (!v.meta.loop && v.t >= dur) game.vfx.splice(i, 1);
+      // Hiệu ứng nào cũng phải tự biến mất: loại lặp vòng chỉ chạy 1 vòng (trước đây loại lặp không bao giờ bị xóa -> đọng lại trên bản đồ)
+      if (v.t >= dur || v.t >= 3) game.vfx.splice(i, 1);
     }
   }
   if (dt > 0.001) game.curFps = (game.curFps || 60) * 0.9 + (1 / dt) * 0.1;
