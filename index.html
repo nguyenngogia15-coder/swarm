@@ -2186,11 +2186,12 @@ function tickMechaBear(me, dt) {
   if (!b || b.t <= 0) return;
   b.t -= dt; b.swipeT -= dt; if (b.swingT > 0) b.swingT -= dt;
   if (b.t <= 0) { spawnParts(b.x, b.y, '#f59e0b', 10, 160, 0.35, 4); return; }
-  let tgt = null, bd = 475 * 475;
+  // Gấu Máy [GỐC LoL Swarm]: ưu tiên lao tới quái có MÁU HIỆN TẠI CAO NHẤT trong tầm 650 quanh người chơi
+  let tgt = null, bestHp = -1;
   for (const m of monsterPool) {
     if (!m.active || m.type === 15) continue;
-    const d = (m.x - me.x) ** 2 + (m.y - me.y) ** 2;
-    if (d < bd) { bd = d; tgt = m; }
+    const d2 = (m.x - me.x) ** 2 + (m.y - me.y) ** 2;
+    if (d2 <= 650 * 650 && m.hp > bestHp) { bestHp = m.hp; tgt = m; }
   }
   const gx = tgt ? tgt.x : me.x - 90, gy = tgt ? tgt.y : me.y + 30;
   const dx = gx - b.x, dy = gy - b.y, dist = Math.hypot(dx, dy) || 1;
@@ -2240,7 +2241,8 @@ function tickFlame(me, dt, st, aimA) {
     }
     applyHitToMonster(me, m, d, 'twin_flame', slow, stun);
   }
-  game.zones.push({ kind:'cone', x:me.x, y:me.y, a:aimA, r:reach, life:0.27, maxLife:0.27, color:'#fb923c' });
+  spawnVfx('twin_flame', me.x, me.y, aimA, reach * 0.85);
+  if (!SPRITES.vfx.twin_flame) game.zones.push({ kind:'cone', x:me.x, y:me.y, a:aimA, r:reach, life:0.27, maxLife:0.27, color:'#fb923c' });
 }
 
 // Vết Chân Độc [GỐC]: mỗi 80 đơn vị di chuyển thả 1 mây, tối đa 24 mây
@@ -2282,10 +2284,12 @@ function fireSubWeapon(me, wid, lv, evo, dmg, aimA, effArea, ws, extraP) {
         spawnProj(me, 'dagger', wid, me.x, me.y, baseA - arc / 2 + (i / Math.max(1, cnt - 1)) * arc, 900, 8, dmg, 1.25, '#f472b6', evo ? 4 : 0, evo);
       }
     } else if (wid === 'return_dart') {
-      // Phi Tiêu Hồi: dmg, haste, crit, proj
+      // Phi Tiêu Hồi (Blade-o-rang) [GỐC LoL Swarm]: tự nhắm quái gần nhất, xuyên đi rồi quay về; tiến hóa (Quad-o-rang) bung 4 tiêu nhỏ ngay tại điểm xa nhất!
+      const tgt = findNearestMonster(me.x, me.y, 900);
+      const baseA = tgt ? Math.atan2(tgt.y - me.y, tgt.x - me.x) : aimA;
       const cnt = [1, 2, 3, 4, 5][lv - 1] + extraP;
       for (let i = 0; i < cnt; i++) {
-        spawnProj(me, 'boomerang', wid, me.x, me.y, aimA + (i - (cnt - 1) / 2) * 0.18, 620, 12, dmg, 1.6, '#facc15', 99, evo);
+        spawnProj(me, 'boomerang', wid, me.x, me.y, baseA + (i - (cnt - 1) / 2) * 0.20, 660, 13, dmg, 1.5, '#facc15', 99, evo);
       }
     } else if (wid === 'orbital') {
       // Pháo Quỹ Đạo: dmg, haste, area, crit (KHÔNG proj!)
@@ -2324,13 +2328,19 @@ function fireSubWeapon(me, wid, lv, evo, dmg, aimA, effArea, ws, extraP) {
       if (evo) giveShield(me, 200 + me.maxHp * 0.2, 5.0);
       game.zones.push({ kind:'player_aoe', x:me.x, y:me.y, r:rad, life:0.35, maxLife:0.35, color:'#67e8f9' });
     } else if (wid === 'crescent') {
-      // Trăng Khuyết: dmg, haste, crit, proj
+      // Trăng Khuyết (Lioness's Lament) [GỐC LoL Swarm]: bắn lưỡi liềm ngang; tiến hóa (Enveloping Light) bắn đồng thời 2 phía trái-phải tầm xa!
       const cnt = (evo ? 4 : [2, 3, 3, 4, 4][lv - 1]) + extraP;
-      const dirs = evo ? [0, Math.PI] : [Math.cos(aimA) >= 0 ? 0 : Math.PI];
-      for (let i = 0; i < cnt; i++) {
-        const d = dirs[i % dirs.length];
-        scheduleAction(i * 0.12, () => {
-          if (!me.downed) spawnProj(me, 'crescent', wid, me.x, me.y, d, 720, 22, dmg, evo ? 1.7 : 0.85, '#fde047', 99, evo);
+      const baseDir = Math.cos(aimA) >= 0 ? 0 : Math.PI;
+      const waves = evo ? Math.max(2, Math.ceil(cnt / 2)) : cnt;
+      for (let i = 0; i < waves; i++) {
+        scheduleAction(i * 0.11, () => {
+          if (me.downed) return;
+          if (evo) {
+            spawnProj(me, 'crescent', wid, me.x, me.y, 0, 780, 24, dmg, 1250 / 780, '#fde047', 99, true);
+            spawnProj(me, 'crescent', wid, me.x, me.y, Math.PI, 780, 24, dmg, 1250 / 780, '#fde047', 99, true);
+          } else {
+            spawnProj(me, 'crescent', wid, me.x, me.y, baseDir, 720, 22, dmg, 0.85, '#fde047', 99, false);
+          }
         });
       }
     } else if (wid === 'toxic_trail') {
@@ -2345,14 +2355,15 @@ function fireSubWeapon(me, wid, lv, evo, dmg, aimA, effArea, ws, extraP) {
       const rad = (evo ? 385 : [220, 260, 275, 340, 380][lv - 1]) * effArea;
       dealAoE(me, me.x, me.y, rad, dmg + bonus, wid);
     } else if (wid === 'fire_bow') {
-      // Cung Lửa: dmg, haste, area, proj, dur
+      // Cung Lửa (Searing Shortbow) [GỐC LoL Swarm]: bắn mũi tên lửa bay tới mục tiêu, chạm đích bùng vùng lửa cháy trên đất (tiến hóa vùng lửa to dần!)
       const cnt = (evo ? 6 : [1, 2, 3, 4, 5][lv - 1]) + extraP;
+      const tgt = findNearestMonster(me.x, me.y, 1100);
+      const baseA = tgt ? Math.atan2(tgt.y - me.y, tgt.x - me.x) : aimA;
       for (let i = 0; i < cnt; i++) {
-        const tgt = findNearestMonster(me.x, me.y, 1100);
-        const ang = tgt ? Math.atan2(tgt.y - me.y, tgt.x - me.x) + (i - (cnt - 1) / 2) * 0.25 : aimA + i * 0.4;
-        const tx = me.x + Math.cos(ang) * (240 + Math.random() * 260);
-        const ty = me.y + Math.sin(ang) * (240 + Math.random() * 260);
-        game.zones.push({ kind:'dot', wid, from:me.id, x:tx, y:ty, r:200 * effArea, dmg, life:5.0 * ws.dur, maxLife:5.0 * ws.dur, tick:0, color:'#ef4444', grow:evo });
+        const ang = baseA + (i - (cnt - 1) / 2) * 0.24 + (Math.random() - 0.5) * 0.08;
+        const dist = 260 + Math.random() * 280;
+        const pr = spawnProj(me, 'fireball', wid, me.x, me.y, ang, 820, 10, dmg, dist / 820, '#ef4444', 0, evo);
+        if (pr) { pr.fireZoneR = 200 * effArea; pr.fireZoneDur = 5.0 * ws.dur; }
       }
     } else if (wid === 'bolt_blade') {
       // Kiếm Sét: dmg, haste, area, crit, dur (KHÔNG proj)
@@ -2391,20 +2402,16 @@ function fireSubWeapon(me, wid, lv, evo, dmg, aimA, effArea, ws, extraP) {
       game.zones.push({ kind:'player_aoe', x:me.x, y:me.y, r:rad, life:0.35, maxLife:0.35, color:'#f43f5e' });
       SFX.explode(); shake(9, 0.2);
     } else if (wid === 'mini_laser') {
-      // Súng Laser Mini: dmg, haste, crit, proj
+      // Súng Laser Mini (UwU Blaster / OwO Blaster) [GỐC LoL Swarm]: bắn liên thanh từng viên đạn năng lượng nhanh nhắm quái gần nhất (đơn mục tiêu, dồn ST Trùm cực mạnh!)
       const cnt = [1, 1, 2, 2, 3][lv - 1] + extraP;
-      const tgt = findNearestMonster(me.x, me.y, 1200);
-      const baseLa = tgt ? Math.atan2(tgt.y - me.y, tgt.x - me.x) : aimA;
       for (let k = 0; k < cnt; k++) {
-        const la = baseLa + (k - (cnt - 1) / 2) * 0.08;
-        const lx = me.x + Math.cos(la) * 1200, ly = me.y + Math.sin(la) * 1200;
-        game.beams.push({ x1: me.x, y1: me.y, x2: lx, y2: ly, w: evo ? 10 : 6, color: '#22d3ee', life: 0.14, maxLife: 0.14 });
-        queryNear(me.x + Math.cos(la) * 600, me.y + Math.sin(la) * 600, 620, _qBuf);
-        for (let i = 0; i < _qBuf.length; i++) {
-          if (distSeg(_qBuf[i].x, _qBuf[i].y, me.x, me.y, lx, ly) <= _qBuf[i].r + 14) {
-            applyHitToMonster(me, _qBuf[i], dmg, wid);
-          }
-        }
+        scheduleAction(k * (evo ? 0.04 : 0.06), () => {
+          if (me.downed) return;
+          const tgt = findNearestMonster(me.x, me.y, 1200);
+          const la = (tgt ? Math.atan2(tgt.y - me.y, tgt.x - me.x) : getAimAngle(me)) + (Math.random() - 0.5) * 0.05;
+          spawnProj(me, 'bullet', wid, me.x, me.y, la, 1500, evo ? 8 : 6.5, dmg, 1200 / 1500, evo ? '#f472b6' : '#22d3ee', 0, evo);
+          if (k === 0) SFX.shoot();
+        });
       }
     } else if (wid === 'storm_glove') {
       // Găng Bão: dmg, crit, proj (KHÔNG haste!)
@@ -2439,7 +2446,7 @@ function spawnProj(p, kind, wid, x, y, a, spd, r, dmg, life, color, pierce = 0, 
   pr.decay = 0; pr.slowT = 0; pr.slowAmt = 0; pr.rootT = 0; pr.rootOnceSet = null;
   pr.applyCharm = 0; pr.dropFeather = false; pr.featherDur = 8;
   pr.catEvoSub = 0; pr.execCap = 0; pr.explodeOnEnd = false;
-  pr.wolfEvo = false; pr.wolfStage = 0; pr.goldenBat = false; pr.guidingHex = false; pr.hexFlourish = false;
+  pr.wolfEvo = false; pr.wolfStage = 0; pr.goldenBat = false; pr.guidingHex = false; pr.hexFlourish = false; pr.fireZoneR = 0; pr.fireZoneDur = 0;
   return pr;
 }
 
@@ -4626,6 +4633,9 @@ function updateProjectilesAndZones(dt) {
     pr.life -= dt;
     if (pr.life <= 0) {
       if (pr.dropFeather && game.feathers.length < 48) game.feathers.push({ x: pr.x, y: pr.y, life: pr.featherDur || 8 });
+      if (pr.fireZoneR > 0) {
+        game.zones.push({ kind:'dot', wid:'fire_bow', from:pr.from, x:pr.x, y:pr.y, r:pr.fireZoneR, dmg:pr.dmg, life:pr.fireZoneDur || 5, maxLife:pr.fireZoneDur || 5, tick:0, color:'#ef4444', grow:pr.evo });
+      }
       if (pr.explodeOnEnd && pr.blastR > 0) {
         const o = game.players[pr.from];
         if (o) dealAoE(o, pr.x, pr.y, pr.blastR, pr.dmg, pr.wid);
@@ -4690,8 +4700,20 @@ function updateProjectilesAndZones(dt) {
       }
     }
 
+    if (pr.wid === 'bounce_mine') { pr.vx *= 0.992; pr.vy *= 0.992; }
+
     if (pr.kind === 'boomerang' && !pr.returning && pr.life < pr.maxLife * 0.5) {
       pr.returning = true; if (pr.hitIds) pr.hitIds.clear();
+      // Phi Tiêu Hồi tiến hóa (Quad-o-rang) [GỐC LoL Swarm]: bung 4 phi tiêu nhỏ tỏa ra ngay tại điểm xa nhất!
+      if (pr.evo && pr.wid === 'return_dart') {
+        const o = game.players[pr.from];
+        if (o) {
+          for (let k = 0; k < 4; k++) {
+            const qa = Math.atan2(pr.vy, pr.vx) + (k * Math.PI * 0.5) + Math.PI * 0.25;
+            spawnProj(o, 'dagger', 'return_dart', pr.x, pr.y, qa, 580, 8, pr.dmg * 0.65, 0.55, '#fde047', 99, false);
+          }
+        }
+      }
     }
     if (pr.kind === 'boomerang' && pr.returning) {
       const o = game.players[pr.from];
@@ -4763,7 +4785,14 @@ function updateProjectilesAndZones(dt) {
           if (pr.rootOnceSet.has(m.id)) rootUse = 0;
           else pr.rootOnceSet.add(m.id);
         }
-        if (owner) applyHitToMonster(owner, m, hitDmg, pr.wid, pr.slowT || 0, rootUse);
+        if (owner) {
+          applyHitToMonster(owner, m, hitDmg, pr.wid, pr.slowT || 0, rootUse);
+          if (pr.fireZoneR > 0) {
+            game.zones.push({ kind:'dot', wid:'fire_bow', from:pr.from, x:pr.x, y:pr.y, r:pr.fireZoneR, dmg:pr.dmg, life:pr.fireZoneDur || 5, maxLife:pr.fireZoneDur || 5, tick:0, color:'#ef4444', grow:pr.evo });
+            pr.fireZoneR = 0;
+          }
+          if (pr.wid === 'bounce_mine') dealAoE(owner, pr.x, pr.y, Math.max(95, pr.r * 5.5), hitDmg * 0.6, 'bounce_mine');
+        }
         if (pr.decay) pr.dmg *= pr.decay;
         if ((pr.wid === 'bounce_mine' || pr.goldenBat) && pr.bounce > 0) {
           pr.bounce--;
@@ -4979,6 +5008,12 @@ function renderMatch(now) {
       // Sói Gió tiến hóa: bão lốc xoáy mặt đất
     } else if (z.kind === 'dot' && z.wid === 'R' && z.color === '#f59e0b' && drawLoopVfx('lion_r_zone', z.x, z.y, 0, z.r, now)) {
       // Sư Tử Khiên R: vùng mặt trời thiêu đốt
+    } else if (z.kind === 'dot' && z.wid === 'fire_bow' && drawLoopVfx('fire_ground', z.x, z.y, 0, z.r, now)) {
+      // Cung Lửa: vùng lửa cháy mặt đất
+    } else if (z.kind === 'dot' && z.wid === 'toxic_trail' && drawLoopVfx('toxic_trail', z.x, z.y, 0, z.r, now)) {
+      // Vết Chân Độc: mây độc mặt đất
+    } else if (z.kind === 'dot' && z.wid === 'bolt_blade' && drawLoopVfx('bolt_blade', z.x, z.y, 0, z.r, now)) {
+      // Kiếm Sét tiến hóa: bão sét quanh mục tiêu
     } else {
       ctx.fillStyle = (z.color || '#38bdf8') + '33'; ctx.strokeStyle = z.color || '#38bdf8'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -5329,8 +5364,8 @@ function renderMatch(now) {
       vfxName = pr.goldenBat ? 'bat_sig_evo' : 'bat_sig'; vfxR = Math.max(46, pr.r * 4.0);
     } else if (pr.kind === 'crescent' && pr.wid === 'R' && pr.color === '#4ade80') {
       vfxName = 'bunny_r_wave'; vfxR = Math.max(88, pr.r * 3.4);
-    } else if (pr.wid === 'bunny_xbow' || pr.wid === 'return_dart' || pr.wid === 'mirror_bat' || pr.wid === 'fire_bow' || pr.wid === 'storm_glove') {
-      vfxName = pr.wid; vfxR = Math.max(40, pr.r * 3.6);
+    } else if (pr.wid === 'mini_laser' || pr.wid === 'bunny_xbow' || pr.wid === 'return_dart' || pr.wid === 'mirror_bat' || pr.wid === 'fire_bow' || pr.wid === 'storm_glove') {
+      vfxName = pr.wid; vfxR = pr.wid === 'mini_laser' ? Math.max(36, pr.r * 5.2) : Math.max(40, pr.r * 3.6);
     } else if (pr.kind === 'crescent') {
       vfxName = 'crescent'; vfxR = Math.max(56, pr.r * 3.2);
     }
