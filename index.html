@@ -2378,7 +2378,7 @@ function fireSubWeapon(me, wid, lv, evo, dmg, aimA, effArea, ws, extraP) {
           hitS.add(nxt.id);
           game.beams.push({ x1: cx, y1: cy, x2: nxt.x, y2: nxt.y, w: 6, color: '#a855f7', life: 0.22, maxLife: 0.22 });
           applyHitToMonster(me, nxt, dmg, wid);
-          if (evo) game.zones.push({ kind:'dot', wid, from:me.id, x:nxt.x, y:nxt.y, r:100 * effArea, dmg:80 * ws.dmgMult, life:3.0 * ws.dur, maxLife:3.0 * ws.dur, tick:0, color:'#c084fc' });
+          if (evo) pushCappedZone({ kind:'dot', wid, from:me.id, x:nxt.x, y:nxt.y, r:100 * effArea, dmg:80 * ws.dmgMult, life:3.0 * ws.dur, maxLife:3.0 * ws.dur, tick:0, color:'#c084fc' }, 8);
           cx = nxt.x; cy = nxt.y;
         }
       }
@@ -3482,14 +3482,41 @@ function spawnPillar(x, y, color = '#facc15') {
 }
 
 // ============ BỘ PHÁT HIỆU ỨNG BLENDER VFX (PHẦN 4) ============
+const GROUND_VFX_SET = new Set([
+  'wolf_sig_evo_ground', 'radiant', 'fire_ground', 'toxic_trail', 'lion_r_zone',
+  'bolt_blade', 'fox_r', 'dove_e_shield', 'lion_e_aura', 'shark_e_aura', 'bunny_r_aura', 'wolf_r'
+]);
+
+function pushCappedZone(zone, maxSame) {
+  if (maxSame > 0) {
+    let cnt = 0, firstIdx = -1;
+    for (let i = 0; i < game.zones.length; i++) {
+      if (game.zones[i].kind === zone.kind && game.zones[i].wid === zone.wid && game.zones[i].from === zone.from) {
+        cnt++;
+        if (firstIdx < 0) firstIdx = i;
+      }
+    }
+    if (cnt >= maxSame && firstIdx >= 0) game.zones.splice(firstIdx, 1);
+  }
+  game.zones.push(zone);
+}
+
 function spawnVfx(name, x, y, angle = 0, worldRadius = 100, follow = null) {
   if (game.simMode) return;
   const entry = SPRITES.vfx[name];
   if (!entry) return;
   if ((game.curFps || 60) < 45 && (name === 'hit_spark' || name === 'exp_pickup')) return;
   if (!game.vfx) game.vfx = [];
-  if (game.vfx.length >= 150) {
-    const idx = game.vfx.findIndex(v => v.name === 'hit_spark' || v.name === 'exp_pickup');
+  // Chống chói & lag: giới hạn tối đa 4 vụ nổ lớn cùng tên trên màn hình cùng lúc
+  if (worldRadius > 180) {
+    let same = 0, oldest = -1;
+    for (let i = 0; i < game.vfx.length; i++) {
+      if (game.vfx[i].name === name) { same++; if (oldest < 0) oldest = i; }
+    }
+    if (same >= 4 && oldest >= 0) game.vfx.splice(oldest, 1);
+  }
+  if (game.vfx.length >= 120) {
+    const idx = game.vfx.findIndex(v => v.name === 'hit_spark' || v.name === 'exp_pickup' || v.name === 'enemy_death');
     game.vfx.splice(idx >= 0 ? idx : 0, 1);
   }
   game.vfx.push({ name, x, y, angle, worldRadius, follow, t: 0, meta: entry.meta, img: entry.img });
@@ -3502,9 +3529,11 @@ function drawLoopVfx(name, x, y, angle, worldRadius, nowMs) {
   const fi = Math.floor((nowMs * 0.001) * (m.fps || 30)) % m.frames;
   const scale = worldRadius / Math.max(1, m.unitRadius || (m.w * 0.4));
   const dw = m.w * scale, dh = m.h * scale;
+  const isGround = GROUND_VFX_SET.has(name);
   ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  if (worldRadius > 250) ctx.globalAlpha = 0.6; // vùng lớn trên mặt đất: giảm chói để còn thấy quái
+  // Dùng source-over (không dùng lighter cộng dồn) để nhiều chiêu chồng lên KHÔNG BAO GIỜ bị lóa trắng xóa!
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = isGround ? (worldRadius > 280 ? 0.30 : 0.38) : 0.88;
   ctx.translate(x, y);
   if (angle) ctx.rotate(angle);
   ctx.drawImage(entry.img, fi * m.w, 0, m.w, m.h, -dw * 0.5, -dh * 0.5, dw, dh);
@@ -4634,7 +4663,7 @@ function updateProjectilesAndZones(dt) {
     if (pr.life <= 0) {
       if (pr.dropFeather && game.feathers.length < 48) game.feathers.push({ x: pr.x, y: pr.y, life: pr.featherDur || 8 });
       if (pr.fireZoneR > 0) {
-        game.zones.push({ kind:'dot', wid:'fire_bow', from:pr.from, x:pr.x, y:pr.y, r:pr.fireZoneR, dmg:pr.dmg, life:pr.fireZoneDur || 5, maxLife:pr.fireZoneDur || 5, tick:0, color:'#ef4444', grow:pr.evo });
+        pushCappedZone({ kind:'dot', wid:'fire_bow', from:pr.from, x:pr.x, y:pr.y, r:pr.fireZoneR, dmg:pr.dmg, life:pr.fireZoneDur || 5, maxLife:pr.fireZoneDur || 5, tick:0, color:'#ef4444', grow:pr.evo }, 10);
       }
       if (pr.explodeOnEnd && pr.blastR > 0) {
         const o = game.players[pr.from];
@@ -4643,7 +4672,7 @@ function updateProjectilesAndZones(dt) {
         spawnParts(pr.x, pr.y, pr.color, 18, 220, 0.4, 6); SFX.explode();
       }
       if (pr.wolfEvo) {
-        game.zones.push({ kind:'dot', wid:'sig_wolf', from:pr.from, x:pr.x, y:pr.y, r:pr.wolfArea, dmg:62.5, life:pr.wolfDur, maxLife:pr.wolfDur, tick:0, color:'#67e8f9', tickRate:0.25 });
+        pushCappedZone({ kind:'dot', wid:'sig_wolf', from:pr.from, x:pr.x, y:pr.y, r:pr.wolfArea, dmg:62.5, life:pr.wolfDur, maxLife:pr.wolfDur, tick:0, color:'#67e8f9', tickRate:0.25 }, 6);
       }
       pr.active = false; continue;
     }
@@ -4653,7 +4682,7 @@ function updateProjectilesAndZones(dt) {
       const elapsedP = pr.maxLife - pr.life;
       if (pr.wolfStage === 0 && elapsedP >= 0.7) {
         pr.wolfStage = 1; if (pr.hitIds) pr.hitIds.clear();
-        game.zones.push({ kind:'dot', wid:'sig_wolf', from:pr.from, x:pr.x, y:pr.y, r:pr.wolfArea, dmg:62.5, life:pr.wolfDur, maxLife:pr.wolfDur, tick:0, color:'#67e8f9', tickRate:0.25 });
+        pushCappedZone({ kind:'dot', wid:'sig_wolf', from:pr.from, x:pr.x, y:pr.y, r:pr.wolfArea, dmg:62.5, life:pr.wolfDur, maxLife:pr.wolfDur, tick:0, color:'#67e8f9', tickRate:0.25 }, 6);
       }
       if (pr.wolfStage === 1 && elapsedP >= 1.6) { pr.wolfStage = 2; if (pr.hitIds) pr.hitIds.clear(); }
       const turn = pr.wolfStage === 1 ? 2.4 : (pr.wolfStage === 2 ? -2.4 : 0);
@@ -4788,7 +4817,7 @@ function updateProjectilesAndZones(dt) {
         if (owner) {
           applyHitToMonster(owner, m, hitDmg, pr.wid, pr.slowT || 0, rootUse);
           if (pr.fireZoneR > 0) {
-            game.zones.push({ kind:'dot', wid:'fire_bow', from:pr.from, x:pr.x, y:pr.y, r:pr.fireZoneR, dmg:pr.dmg, life:pr.fireZoneDur || 5, maxLife:pr.fireZoneDur || 5, tick:0, color:'#ef4444', grow:pr.evo });
+            pushCappedZone({ kind:'dot', wid:'fire_bow', from:pr.from, x:pr.x, y:pr.y, r:pr.fireZoneR, dmg:pr.dmg, life:pr.fireZoneDur || 5, maxLife:pr.fireZoneDur || 5, tick:0, color:'#ef4444', grow:pr.evo }, 10);
             pr.fireZoneR = 0;
           }
           if (pr.wid === 'bounce_mine') dealAoE(owner, pr.x, pr.y, Math.max(95, pr.r * 5.5), hitDmg * 0.6, 'bounce_mine');
@@ -4989,18 +5018,15 @@ function renderMatch(now) {
   }
   drawSpire(now);
 
-  // 3. Zones
+  // 3. Zones (vẽ vùng kỹ năng người chơi trước, vẽ vùng cảnh báo đỏ của trùm đè lên trên để luôn né được)
   for (const z of game.zones) {
+    if (z.kind === 'warn_circle' || z.kind === 'warn_line') continue;
     const a = Math.max(0, z.life / z.maxLife);
-    if (z.kind === 'warn_circle' || z.kind === 'mine' || z.kind === 'solar_strike') {
-      ctx.fillStyle = 'rgba(239,68,68,0.22)'; ctx.strokeStyle = z.kind === 'warn_circle' ? '#ef4444' : '#facc15'; ctx.lineWidth = 3;
+    if (z.kind === 'mine' || z.kind === 'solar_strike') {
+      ctx.fillStyle = 'rgba(250,204,21,0.16)'; ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(239,68,68,0.32)';
+      ctx.fillStyle = 'rgba(250,204,21,0.22)';
       ctx.beginPath(); ctx.arc(z.x, z.y, z.r * (1 - a), 0, Math.PI * 2); ctx.fill();
-    } else if (z.kind === 'warn_line') {
-      ctx.save(); ctx.translate(z.x, z.y); ctx.rotate(z.a);
-      ctx.fillStyle = 'rgba(239,68,68,0.26)'; ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3;
-      ctx.fillRect(0, -z.w / 2, z.len, z.w); ctx.strokeRect(0, -z.w / 2, z.len, z.w); ctx.restore();
     } else if (z.kind === 'cone') {
       ctx.fillStyle = z.color + '44'; ctx.strokeStyle = z.color; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.moveTo(z.x, z.y); ctx.arc(z.x, z.y, z.r, z.a - 0.85, z.a + 0.85); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -5015,8 +5041,22 @@ function renderMatch(now) {
     } else if (z.kind === 'dot' && z.wid === 'bolt_blade' && drawLoopVfx('bolt_blade', z.x, z.y, 0, z.r, now)) {
       // Kiếm Sét tiến hóa: bão sét quanh mục tiêu
     } else {
-      ctx.fillStyle = (z.color || '#38bdf8') + '33'; ctx.strokeStyle = z.color || '#38bdf8'; ctx.lineWidth = 2.5;
+      ctx.fillStyle = (z.color || '#38bdf8') + '28'; ctx.strokeStyle = z.color || '#38bdf8'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+  }
+  for (const z of game.zones) {
+    if (z.kind !== 'warn_circle' && z.kind !== 'warn_line') continue;
+    const a = Math.max(0, z.life / z.maxLife);
+    if (z.kind === 'warn_circle') {
+      ctx.fillStyle = 'rgba(239,68,68,0.24)'; ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(239,68,68,0.34)';
+      ctx.beginPath(); ctx.arc(z.x, z.y, z.r * (1 - a), 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.save(); ctx.translate(z.x, z.y); ctx.rotate(z.a);
+      ctx.fillStyle = 'rgba(239,68,68,0.28)'; ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 4;
+      ctx.fillRect(0, -z.w / 2, z.len, z.w); ctx.strokeRect(0, -z.w / 2, z.len, z.w); ctx.restore();
     }
   }
 
@@ -5427,7 +5467,7 @@ function renderMatch(now) {
     }
   }
 
-  // 7c. Hiệu ứng Blender VFX sprite sheet (lighter glow, tỉ lệ chuẩn worldRadius / unitRadius)
+  // 7c. Hiệu ứng Blender VFX sprite sheet (source-over sắc nét, KHÔNG dùng lighter cộng dồn để tránh lóa trắng!)
   if (game.vfx && game.vfx.length) {
     for (let i = 0; i < game.vfx.length; i++) {
       const v = game.vfx[i];
@@ -5436,10 +5476,10 @@ function renderMatch(now) {
       const scale = v.worldRadius / Math.max(1, m.unitRadius || (m.w * 0.4));
       const dw = m.w * scale, dh = m.h * scale;
       ctx.save();
-      // Mờ dần ở cuối + hiệu ứng lớn (nổ, chiêu R) hơi trong để không che mất nhân vật và quái
+      ctx.globalCompositeOperation = 'source-over';
       const vDur = m.frames / Math.max(1, m.fps || 30);
       const fade = Math.max(0, Math.min(1, (vDur - v.t) / (vDur * 0.35)));
-      ctx.globalAlpha = fade * (v.worldRadius > 300 ? 0.72 : 0.92);
+      ctx.globalAlpha = fade * (v.worldRadius > 260 ? 0.48 : 0.78);
       ctx.translate(v.x, v.y);
       if (v.angle) ctx.rotate(v.angle);
       ctx.drawImage(v.img, fi * m.w, 0, m.w, m.h, -dw * 0.5, -dh * 0.5, dw, dh);
