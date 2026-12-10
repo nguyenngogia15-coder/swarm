@@ -3453,6 +3453,7 @@ function drawLoopVfx(name, x, y, angle, worldRadius, nowMs) {
   const dw = m.w * scale, dh = m.h * scale;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
+  if (worldRadius > 250) ctx.globalAlpha = 0.6; // vùng lớn trên mặt đất: giảm chói để còn thấy quái
   ctx.translate(x, y);
   if (angle) ctx.rotate(angle);
   ctx.drawImage(entry.img, fi * m.w, 0, m.w, m.h, -dw * 0.5, -dh * 0.5, dw, dh);
@@ -5333,7 +5334,10 @@ function renderMatch(now) {
       const scale = v.worldRadius / Math.max(1, m.unitRadius || (m.w * 0.4));
       const dw = m.w * scale, dh = m.h * scale;
       ctx.save();
-      ctx.globalAlpha = 1;
+      // Mờ dần ở cuối + hiệu ứng lớn (nổ, chiêu R) hơi trong để không che mất nhân vật và quái
+      const vDur = m.frames / Math.max(1, m.fps || 30);
+      const fade = Math.max(0, Math.min(1, (vDur - v.t) / (vDur * 0.35)));
+      ctx.globalAlpha = fade * (v.worldRadius > 300 ? 0.72 : 0.92);
       ctx.translate(v.x, v.y);
       if (v.angle) ctx.rotate(v.angle);
       ctx.drawImage(v.img, fi * m.w, 0, m.w, m.h, -dw * 0.5, -dh * 0.5, dw, dh);
