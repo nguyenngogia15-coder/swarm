@@ -286,10 +286,10 @@
     </div>
 
     <div class="tabs">
-      <button class="tab-btn active" data-tab="play">⚔️ Chiến Đấu</button>
-      <button class="tab-btn" data-tab="shop">🛒 Cửa Hàng</button>
-      <button class="tab-btn" data-tab="mastery">⭐ Thông Thạo Tướng</button>
-      <button class="tab-btn" data-tab="quests">📜 Nhiệm Vụ</button>
+      <button class="tab-btn active" data-tab="play"><svg width="15" height="15" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:5px;"><path d="M5 19L19 5M14 5h5v5M5 5l5 5M14 14l5 5" fill="none" stroke="#22d3ee" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Chiến Đấu</button>
+      <button class="tab-btn" data-tab="shop"><svg width="15" height="15" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:5px;"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" stroke-width="2"/><path d="M12 7v10M7 12h10" stroke="#fde047" stroke-width="2.2" stroke-linecap="round"/></svg>Cửa Hàng</button>
+      <button class="tab-btn" data-tab="mastery"><svg width="15" height="15" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:5px;"><polygon points="12,2 15,9 22,9.5 16.5,14 18.2,21 12,17.2 5.8,21 7.5,14 2,9.5 9,9" fill="rgba(250,204,21,0.22)" stroke="#facc15" stroke-width="2" stroke-linejoin="round"/></svg>Thông Thạo Tướng</button>
+      <button class="tab-btn" data-tab="quests"><svg width="15" height="15" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:5px;"><rect x="4" y="3" width="16" height="18" rx="3" fill="rgba(244,114,182,0.16)" stroke="#f472b6" stroke-width="2"/><path d="M8 9h8M8 13h8M8 17h5" stroke="#67e8f9" stroke-width="2" stroke-linecap="round"/></svg>Nhiệm Vụ</button>
     </div>
 
     <!-- TAB 1: PLAY -->
@@ -642,8 +642,7 @@ const BALANCE = {
     { id:'gold',   name:'Vàng Nhận',       icon:'🪙', max:5,   costs:[150,350,750,1500,3000],  per:0.10, fmt:v=>`+${Math.round(v*100)}%`, desc:'+10% Vàng nhận mỗi nấc.' },
     { id:'boon',   name:'Thời Gian Phúc Lợi',icon:'🌟',max:2,  costs:[400,1200],               per:0.25, fmt:v=>`+${Math.round(v*100)}%`, desc:'+25% thời gian Phúc Lợi 15s.' },
     { id:'anima',  name:'Sức Mạnh Đặc Nhiệm',icon:'⚡',max:100,base:3000, flat:true, per:1, fmt:v=>`+${v} Haste/+${v}% ST/Tốc/Hút`, desc:'100 nấc (3000 vàng/nấc): +1 Hồi chiêu, +1% ST, +1% Tốc, +1% Tầm hút. Mở khóa khi nâng đủ 80% các mục cơ bản.' },
-    { id:'reroll', name:'Lượt Đổi Thẻ',    icon:'🎲', max:5,   costs:[150,350,700,1400,2500],  per:1,    fmt:v=>`${v} lượt`, desc:'Đổi sang 3 thẻ mới khi lên cấp.' },
-    { id:'banish', name:'Lượt Loại Bỏ',    icon:'🚫', max:5,   costs:[150,350,700,1400,2500],  per:1,    fmt:v=>`${v} lượt`, desc:'Loại bỏ 1 thẻ không muốn xuất hiện.' }
+    { id:'reroll', name:'Lượt Đổi Thẻ',    icon:'🎲', max:5,   costs:[150,350,700,1400,2500],  per:1,    fmt:v=>`${v} lượt`, desc:'Đổi sang 3 thẻ mới khi lên cấp.' }
   ],
   // [GỐC] Bảng thông số 20 vũ khí phụ (lv 1..5)
   weapons: {
@@ -1411,7 +1410,7 @@ function makePlayer(id, name, heroId, slot = 0) {
     standT: 0, standStacks: 0, megaMagT: 60,
     // Revive
     downed: false, downCount: 0, autoReviveT: 0, allyReviveP: 0,
-    freeRevives: Math.floor(shopVal('revive')),
+    freeRevives: 0, // [GỐC] bản gốc Swarm không bán hồi sinh miễn phí trong Cửa Hàng
     choosing: false,
     snapshots: [{ t: performance.now(), x: WORLD_SIZE / 2, y: WORLD_SIZE / 2 }]
   };
@@ -6035,27 +6034,48 @@ function renderShop() {
   });
 }
 
+function uiNeonBadge(kind, size = 20) {
+  if (kind === 'quest_done') return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" style="vertical-align:-4px;margin-right:6px;flex-shrink:0;"><polygon points="12,1.5 21,6.5 21,17.5 12,22.5 3,17.5 3,6.5" fill="rgba(74,222,128,0.2)" stroke="#4ade80" stroke-width="2"/><path d="M7.5 12.5 L10.8 15.8 L16.8 9" fill="none" stroke="#bbf7d0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  if (kind === 'quest_todo') return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" style="vertical-align:-4px;margin-right:6px;flex-shrink:0;"><polygon points="12,1.5 21,6.5 21,17.5 12,22.5 3,17.5 3,6.5" fill="#0b1326" stroke="#475569" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="#38bdf8" opacity="0.6"/></svg>`;
+  if (kind === 'reward') return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" style="vertical-align:-4px;margin-right:4px;"><polygon points="12,2 15,8.5 22,9.2 16.8,14 18.2,21 12,17.4 5.8,21 7.2,14 2,9.2 9,8.5" fill="rgba(250,204,21,0.22)" stroke="#facc15" stroke-width="2" stroke-linejoin="round"/></svg>`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" style="vertical-align:-4px;margin-right:4px;"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="rgba(34,211,238,0.18)" stroke="#22d3ee" stroke-width="2"/><circle cx="12" cy="12" r="3.5" fill="#fde047"/></svg>`;
+}
+
 function renderMastery() {
   const pk = document.getElementById('mastery-hero-picker'); pk.innerHTML = '';
   for (const h of HEROES) {
     const b = document.createElement('button');
     b.className = selMasteryHero === h.id ? 'btn-cyan' : 'btn-dark';
-    b.textContent = `${h.icon} ${h.name}`;
+    b.style.cssText = 'display:inline-flex;align-items:center;gap:6px;padding:6px 10px;';
+    const uri = ASSETS['heroes/' + h.id];
+    b.innerHTML = `${uri ? `<img src="${uri}" alt="" style="width:22px;height:22px;object-fit:contain;border-radius:50%;background:#0b1326;border:1px solid ${h.color};" />` : uiNeonBadge('mastery', 18)}<span>${h.name}</span>`;
     b.addEventListener('click', () => { selMasteryHero = h.id; renderMastery(); });
     pk.appendChild(b);
   }
   const h = HEROES.find(x => x.id === selMasteryHero) || HEROES[0];
   const m = getMastery(h.id);
+  const heroUri = ASSETS['heroes/' + h.id];
   const nodes = [
-    { lv:2,  t:'Nút 1: +3% Sát thương gốc' }, { lv:5,  t:'Nút 2: +40 Máu tối đa' },
-    { lv:10, t:'Nhánh Lv10: Kỹ năng E +20% vùng / -15% hồi chiêu' }, { lv:15, t:'Nút 4: +5% Chí mạng' },
-    { lv:20, t:'Nhánh Lv20: Chiêu R +25% ST / +15% Tốc chạy' }, { lv:25, t:'Nút 6: Nội tại kích hoạt nhanh hơn' },
-    { lv:30, t:'Nhánh Lv30: Vũ khí đặc trưng +15% ST / +1 Đạn' }, { lv:35, t:`Phần thưởng: ${h.masteryReward || 'Mở vũ khí đặc biệt'}` }
+    { lv:2,  ic:'dmg',   t:'Nút 1: +3% Sát thương gốc' },
+    { lv:5,  ic:'maxhp', t:'Nút 2: +40 Máu tối đa' },
+    { lv:10, ic:'area',  t:'Nhánh Lv10: Kỹ năng E +20% vùng / -15% hồi chiêu' },
+    { lv:15, ic:'crit',  t:'Nút 4: +5% Chí mạng' },
+    { lv:20, ic:'spd',   t:'Nhánh Lv20: Chiêu R +25% ST / +15% Tốc chạy' },
+    { lv:25, ic:'haste', t:'Nút 6: Nội tại kích hoạt nhanh hơn' },
+    { lv:30, ic:'proj',  t:'Nhánh Lv30: Vũ khí đặc trưng +15% ST / +1 Đạn' },
+    { lv:35, ic:'boon',  t:`Phần thưởng: ${h.masteryReward || 'Mở vũ khí đặc biệt'}` }
   ];
+  const pct = Math.min(100, Math.round((m.xp / Math.max(1, m.lv * 180)) * 100));
   document.getElementById('mastery-content').innerHTML = `
     <div style="background:#0b1224;padding:12px;border-radius:12px;border:1px solid #334155;">
-      <b>${h.icon} ${h.name}</b> — Thông thạo cấp <b style="color:#fde047;">${m.lv}/40</b> (EXP: ${Math.floor(m.xp)}/${m.lv * 180})
-      <div class="mastery-nodes">${nodes.map(n => `<div class="m-node ${m.lv >= n.lv ? 'unlocked' : ''}"><b>Lv.${n.lv}</b><br/>${n.t}</div>`).join('')}</div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+        ${heroUri ? `<img src="${heroUri}" alt="" style="width:42px;height:42px;object-fit:contain;border-radius:10px;background:#131c33;border:2px solid ${h.color};padding:2px;" />` : uiNeonBadge('mastery', 36)}
+        <div style="flex:1;">
+          <div style="font-size:14px;"><b>${h.name}</b> — Thông thạo cấp <b style="color:#fde047;">${m.lv}/40</b> <span style="font-size:11px;color:#94a3b8;">(EXP: ${Math.floor(m.xp)}/${m.lv * 180})</span></div>
+          <div class="anima-bar" style="margin-top:4px;max-width:280px;"><div class="anima-bar-fill" style="width:${pct}%;"></div></div>
+        </div>
+      </div>
+      <div class="mastery-nodes">${nodes.map(n => `<div class="m-node ${m.lv >= n.lv ? 'unlocked' : ''}">${shopIconSvg(n.ic, 28)}<div style="margin-top:4px;"><b>Lv.${n.lv}</b><br/>${n.t}</div></div>`).join('')}</div>
     </div>
   `;
 }
@@ -6064,8 +6084,8 @@ function renderQuests() {
   const qEl = document.getElementById('quest-list');
   qEl.innerHTML = QUESTS.map(q => `
     <div class="quest-row ${save.quests[q.id] ? 'done' : ''}">
-      <span>${save.quests[q.id] ? '✅' : '⬜'} <b>${q.desc}</b></span>
-      <span style="color:#fde047;font-weight:800;">${q.reward}</span>
+      <span style="display:inline-flex;align-items:center;">${uiNeonBadge(save.quests[q.id] ? 'quest_done' : 'quest_todo', 20)}<b>${q.desc}</b></span>
+      <span style="color:#fde047;font-weight:800;display:inline-flex;align-items:center;">${uiNeonBadge('reward', 16)}${q.reward}</span>
     </div>
   `).join('');
 }
