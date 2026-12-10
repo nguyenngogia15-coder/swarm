@@ -579,10 +579,10 @@ const BALANCE = {
   enemies: {
     earlyRamp: t => Math.min(1, 0.5 + 0.5 * t / 3), // [TỰ ĐẶT] 3 phút đầu quái yếu dần lên từ 50% -> 100%
     hpAtMin: t => 40 * Math.pow(1 + 0.25 * t, 1.75) * Math.min(1, 0.5 + 0.5 * t / 3),
-    dmgAtMin: t => 15 * (1 + 0.08 * t) * Math.min(1, 0.5 + 0.5 * t / 3),
+    dmgAtMin: t => 17 * Math.pow(1 + 0.08 * t, 1.35) * Math.min(1, 0.5 + 0.5 * t / 3), // [TỰ ĐẶT] siêu tuyến tính bậc 1.35: đầu trận dễ thở, phút 8–15 áp lực tăng vọt
     eliteHpMult: 15,
     miniBossHpMult: 120,
-    bigBossHpMult: 600,
+    bigBossHpMult: 1050, // [TỰ ĐẶT] nâng mốc DPS Check Đại Trùm lên ~185–220s (tạo áp lực đồng hồ Nổi Giận 300s)
     ccEliteMult: 0.5,
     ccBossMult: 0.2,
     bossEnrageSec: 300,
@@ -670,7 +670,7 @@ const BALANCE = {
   // [GỐC] Ma trận tương tác Chỉ số -> Vũ khí (chỉ số KHÔNG có trong danh sách thì KHÔNG tác động lên vũ khí đó; có 'crit' mới chí mạng được)
   // [TỰ ĐẶT] Hệ số cân bằng theo tướng (nhân TOÀN BỘ sát thương của tướng đó). Số gốc của chiêu/vũ khí giữ nguyên;
   // hệ số này chỉ để bù chênh lệch sức mạnh, chỉnh theo kết quả ?sim=1. 1 = đúng như gốc.
-  heroTune: { cat_gunner: 2.4, dove_singer: 1, lion_shield: 0.75, bear_tentacle: 0.9, shark_blood: 0.95, wolf_wind: 0.95, bunny_blade: 0.6, fox_portal: 2.2, bat_feather: 1 },
+  heroTune: { cat_gunner: 2.75, dove_singer: 0.78, lion_shield: 0.66, bear_tentacle: 0.84, shark_blood: 0.86, wolf_wind: 0.74, bunny_blade: 0.62, fox_portal: 3.05, bat_feather: 0.55 },
   weaponScales: {
     // 20 Vũ khí phụ
     ring_mine:   ['dmg','haste','area','proj'],
@@ -1002,7 +1002,7 @@ const HEROES = [
   {
     id:'dove_singer', idx:2, name:'Ca Sĩ Bồ Câu', role:'Hỗ trợ', icon:'🕊️', color:'#f472b6', ear:'wing',
     hp:1000, spd:330, armor:0, crit:0,
-    passiveName:'Sân Khấu', passiveDesc:'25% cơ hội lặp lại đạn của MỌI vũ khí sau 0.25s từ vị trí mới.',
+    passiveName:'Sân Khấu', passiveDesc:'33% cơ hội lặp lại đạn của MỌI vũ khí sau 0.25s từ vị trí mới.',
     sig: { id:'sig_dove', name:'Sóng Âm', evoName:'Vang Vọng', icon:'🎵', evoPas:'proj', cd:3.0, dmg:90, color:'#f472b6' },
     e: { name:'Âm Thanh Vòm', icon:'🔊', cd:16 }, r: { name:'Nốt Nhạc Hoàn Hảo', icon:'🎼', cd:90 },
     masteryReward:'Cấp 25: mở nội tại Số đạn', unlockedDefault:true, unlockDesc:'Có sẵn'
@@ -5836,7 +5836,7 @@ function toggleStatsOverlay(force) {
   const h = HEROES.find(x => x.id === me.heroId);
   const allW = [h.sig, ...Object.values(SUB_WEAPONS)];
   document.getElementById('recipe-list').innerHTML = allW.map(w =>
-    `<div class="recipe-item">${w.icon} <b>${w.name}</b> + ${PASSIVES[w.evoPas]?.icon || ''} ${PASSIVES[w.evoPas]?.name || ''} → <b style="color:#fde047;">${w.evoName}</b></div>`
+    `<div class="recipe-item" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">${weaponIconHtml(w.id, w.icon)} <b>${w.name}</b> + ${shopIconSvg(w.evoPas, 16)} ${PASSIVES[w.evoPas]?.name || ''} → <b style="color:#fde047;">${w.evoName}</b></div>`
   ).join('');
 }
 
