@@ -728,7 +728,7 @@ function wStats(wid, st, areaRnd = 1) {
     dur:        has('dur')    ? st.dur     : 1,
     armor:      has('armor')  ? st.armor   : 0,
     maxHp:      has('maxhp')  ? st.maxHp   : 0,
-    spdMult:    has('spd')    ? (st.spd / BALANCE.player.baseSpeed) : 1,
+    spdMult:    has('spd')    ? ((st.speed || BALANCE.player.baseSpeed) / BALANCE.player.baseSpeed) : 1,
     pickupMult: has('pickup') ? (st.pickup / BALANCE.player.basePickup) : 1,
     expMult:    has('exp')    ? st.expMult : 1
   };
@@ -2017,6 +2017,7 @@ function updateWeapons(me, dt) {
 
   tickFlame(me, dt, st, aimA);
   tickToxic(me, st);
+  tickMechaBear(me, dt);
 
   // Bắn từng vũ khí theo hồi chiêu
   for (const [wid, lv] of Object.entries(me.weapons)) {
@@ -2172,6 +2173,42 @@ function updateWeapons(me, dt) {
 }
 
 // Súng Phun Lửa Đôi [GỐC]: mỗi 0.264s gây sát thương trong nón 28°; tiến hóa: làm chậm 25% cộng 4 lần (4s), đủ 4 lần choáng 6s, quái bị choáng nhận +15%
+// Gấu Máy: đi theo người chơi, lao tới quái gần nhất trong tầm 475 quanh người chơi và cào vùng
+// [TỰ ĐẶT] nhịp cào 1.25s và tốc chạy 430 (nguồn không ghi)
+function tickMechaBear(me, dt) {
+  const b = me.bear;
+  if (!b || b.t <= 0) return;
+  b.t -= dt; b.swipeT -= dt; if (b.swingT > 0) b.swingT -= dt;
+  if (b.t <= 0) { spawnParts(b.x, b.y, '#f59e0b', 10, 160, 0.35, 4); return; }
+  let tgt = null, bd = 475 * 475;
+  for (const m of monsterPool) {
+    if (!m.active || m.type === 15) continue;
+    const d = (m.x - me.x) ** 2 + (m.y - me.y) ** 2;
+    if (d < bd) { bd = d; tgt = m; }
+  }
+  const gx = tgt ? tgt.x : me.x - 90, gy = tgt ? tgt.y : me.y + 30;
+  const dx = gx - b.x, dy = gy - b.y, dist = Math.hypot(dx, dy) || 1;
+  const stopAt = tgt ? Math.max(30, tgt.r * 0.6) : 50;
+  if (dist > stopAt) {
+    const step = Math.min(dist - stopAt, b.spd * (dist > 700 ? 2 : 1) * dt);
+    moveCircle(b, b.x + dx / dist * step, b.y + dy / dist * step, 30);
+    if (Math.hypot(b.x - me.x, b.y - me.y) > 1200) { b.x = me.x - 90; b.y = me.y + 30; }
+  }
+  if (Math.abs(dx) > 4) b.face = dx > 0 ? 1 : -1;
+  if (tgt && dist < b.r * 0.9 && b.swipeT <= 0) {
+    b.swipeT = 1.25; b.swingT = 0.25;
+    dealAoE(me, b.x, b.y, b.r, b.dmg, 'mecha_bear');
+    spawnVfx('mecha_bear_swipe', b.x, b.y, Math.atan2(dy, dx), b.r);
+  }
+}
+
+function getIconImg(wid) {
+  const ic = SPRITES.icons[wid];
+  if (!ic || !ic.url) return null;
+  if (!ic.img) { ic.img = new Image(); ic.img.src = ic.url; }
+  return ic.img.complete && ic.img.naturalWidth ? ic.img : null;
+}
+
 function tickFlame(me, dt, st, aimA) {
   if (!me.weapons.twin_flame || !(me.flameT > 0)) return;
   me.flameT -= dt; me.flameTick -= dt;
@@ -2330,11 +2367,12 @@ function fireSubWeapon(me, wid, lv, evo, dmg, aimA, effArea, ws, extraP) {
       }
     } else if (wid === 'mecha_bear') {
       // Gấu Máy: dmg, haste, dur, spd (KHÔNG area, KHÔNG crit)
-      const tgt = findNearestMonster(me.x, me.y, 650 * ws.spdMult, true);
-      const bx = tgt ? tgt.x : me.x + 120, by = tgt ? tgt.y : me.y;
-      game.bearPos = { x: bx, y: by, t: 1.5 * ws.dur, evo };
+      // [GỐC] mỗi 13s triệu hồi gấu, gấu tồn tại 20/22/24/26/28s (× Thời gian hiệu lực) -> gấu gần như luôn có mặt
       const r = evo ? 712.5 * 0.45 : [375, 375, 425, 425, 475][lv - 1] * 0.45;
-      dealAoE(me, bx, by, r, dmg, wid);
+      const life = (evo ? 28 : [20, 22, 24, 26, 28][lv - 1]) * ws.dur;
+      if (me.bear && me.bear.t > 0) Object.assign(me.bear, { t: life, evo, r, dmg, spd: 430 * (Number.isFinite(ws.spdMult) ? ws.spdMult : 1) });
+      else me.bear = { x: me.x + 90, y: me.y + 20, t: life, swipeT: 0.4, evo, r, dmg, spd: 430 * (Number.isFinite(ws.spdMult) ? ws.spdMult : 1), face: 1, swingT: 0 };
+      spawnParts(me.bear.x, me.bear.y, '#f59e0b', 14, 200, 0.4, 5);
     } else if (wid === 'obliterate') {
       // Đòn Hủy Diệt: dmg, haste, area (KHÔNG proj, KHÔNG crit)
       const rad = 1700 * effArea; // [GỐC] bán kính 1700
@@ -5086,8 +5124,31 @@ function renderMatch(now) {
       }
     }
     if (p.weapons.cat_drone && p.id === net.uid) {
-      ctx.fillStyle = '#f472b6'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(game.dronePos.x, game.dronePos.y, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      const dimg = getIconImg('cat_drone');
+      const bob = Math.sin(now * 0.006) * 6;
+      if (dimg) {
+        ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(game.dronePos.x, game.dronePos.y + 34, 22, 7, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.drawImage(dimg, game.dronePos.x - 32, game.dronePos.y - 32 + bob, 64, 64);
+      } else {
+        ctx.fillStyle = '#f472b6'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(game.dronePos.x, game.dronePos.y, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    }
+    if (p.bear && p.bear.t > 0) {
+      const b = p.bear, bimg = getIconImg('mecha_bear');
+      const sz = b.evo ? 118 : 96, sw = b.swingT > 0 ? 1 + b.swingT * 0.8 : 1;
+      const bob = Math.abs(Math.sin(now * 0.012)) * 5;
+      const fadeIn = b.t < 1 ? b.t : 1;
+      ctx.save(); ctx.globalAlpha = fadeIn;
+      ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(b.x, b.y + sz * 0.42, sz * 0.36, sz * 0.12, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.translate(b.x, b.y - bob); ctx.scale(b.face * sw, sw);
+      if (bimg) ctx.drawImage(bimg, -sz / 2, -sz / 2, sz, sz);
+      else {
+        ctx.fillStyle = '#b45309'; ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(-sz * 0.28, -sz * 0.3, sz * 0.14, 0, Math.PI * 2); ctx.arc(sz * 0.28, -sz * 0.3, sz * 0.14, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, 0, sz * 0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
     }
     yEntities.push({ kind: 'player', y: p.y, obj: p });
   }
