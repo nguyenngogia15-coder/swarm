@@ -538,7 +538,7 @@ const BALANCE = {
     baseCritDmg: 2.0,     // [GỐC] sát thương chí mạng 200%
     radius: 65,           // [GỐC] bán kính va chạm 65
     maxLevel: 99,         // [GỐC] cấp tối đa 99
-    iFramesNormal: 0.4,   // [TỰ ĐẶT] bất tử 0.4s sau khi bị quái thường chạm
+    iFramesNormal: 0.4,   // [TỰ ĐẶT] bất tử 0.4s sau khi bị va chạm thân từ mọi loại quái/tinh anh/trùm
     cardTimeout: 30       // [GỐC] 30s chọn thẻ lên cấp
   },
   // [GỐC] Độ khó
@@ -4609,7 +4609,7 @@ function updateMonsters(dt) {
 
     if (dist < m.r + BALANCE.player.radius) {
       const enrageM = (m.type === 14 && (m.enrageT || 0) >= BALANCE.enemies.bossEnrageSec) ? 1.2 : 1.0;
-      damagePlayer(tgt, m.dmg * enrageM, m.type >= 10);
+      damagePlayer(tgt, m.dmg * enrageM, false); // [TỰ ĐẶT] va chạm thân mọi quái/tinh anh/trùm đều dùng iFramesNormal 0.4s
     }
   }
 }
@@ -4721,7 +4721,7 @@ function updateProjectilesAndZones(dt) {
       if (pr.ghost) continue; // đạn quái nhận từ chủ phòng: chỉ để nhìn
       for (const tp of Object.values(game.players)) {
         if (tp.downed || Math.hypot(tp.x - pr.x, tp.y - pr.y) >= 20 + pr.r) continue;
-        damagePlayer(tp, pr.dmg); pr.active = false; break;
+        damagePlayer(tp, pr.dmg, Boolean(pr.isBossShot)); pr.active = false; break;
       }
       continue;
     }
@@ -4799,18 +4799,18 @@ function updateProjectilesAndZones(dt) {
       SFX.explode();
     } else if (z.kind === 'warn_circle' && z.life <= 0) {
       spawnParts(z.x, z.y, '#ef4444', 18, 210, 0.4, 6);
-      if (!z.ghost) for (const tp of Object.values(game.players)) if (!tp.downed && Math.hypot(tp.x - z.x, tp.y - z.y) <= z.r + 20) damagePlayer(tp, z.dmg);
+      if (!z.ghost) for (const tp of Object.values(game.players)) if (!tp.downed && Math.hypot(tp.x - z.x, tp.y - z.y) <= z.r + 20) damagePlayer(tp, z.dmg, true);
       if (z.ringShots && !z.ghost) {
         for (let k = 0; k < 14; k++) {
           const a = (k / 14) * Math.PI * 2;
           const pr = allocProj();
-          if (pr) Object.assign(pr, { active:true, kind:'ebullet', isEnemy:true, x:z.x, y:z.y, vx:Math.cos(a)*260, vy:Math.sin(a)*260, r:9, dmg:z.dmg*0.6, life:2.6, maxLife:2.6, color:'#ef4444' });
+          if (pr) Object.assign(pr, { active:true, kind:'ebullet', isEnemy:true, isBossShot:true, x:z.x, y:z.y, vx:Math.cos(a)*260, vy:Math.sin(a)*260, r:9, dmg:z.dmg*0.6, life:2.6, maxLife:2.6, color:'#ef4444' });
         }
       }
     } else if (z.kind === 'warn_line' && z.life <= 0) {
       const ex = z.x + Math.cos(z.a) * z.len, ey = z.y + Math.sin(z.a) * z.len;
       if (z.mob && z.mob.active) { z.mob.x = Math.max(50, Math.min(WORLD_SIZE - 50, ex)); z.mob.y = Math.max(50, Math.min(WORLD_SIZE - 50, ey)); }
-      if (!z.ghost) for (const tp of Object.values(game.players)) if (!tp.downed && distSeg(tp.x, tp.y, z.x, z.y, ex, ey) <= z.w * 0.5 + 20) damagePlayer(tp, z.dmg);
+      if (!z.ghost) for (const tp of Object.values(game.players)) if (!tp.downed && distSeg(tp.x, tp.y, z.x, z.y, ex, ey) <= z.w * 0.5 + 20) damagePlayer(tp, z.dmg, true);
     }
     if (z.life <= 0) game.zones.splice(i, 1);
   }
