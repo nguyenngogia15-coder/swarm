@@ -98,14 +98,21 @@
     @media (max-width: 720px) { .shop-layout { grid-template-columns: 1fr; } }
     .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
     .shop-item {
-      padding: 8px 6px; border-radius: 10px; background: #162038; border: 2px solid #334155;
-      text-align: center; cursor: pointer;
+      padding: 10px 6px 8px; border-radius: 10px; background: #141e36; border: 2px solid #2b3a55;
+      text-align: center; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      min-height: 92px; transition: border-color 0.15s, background 0.15s, transform 0.12s;
     }
-    .shop-item.selected { border-color: #facc15; background: #1f2b47; }
-    .shop-item.locked { opacity: 0.45; }
-    .pips { display: flex; gap: 2px; justify-content: center; margin-top: 4px; flex-wrap: wrap; }
-    .pip { width: 8px; height: 5px; border-radius: 2px; background: #334155; }
-    .pip.on { background: #4ade80; }
+    .shop-item:hover { border-color: #38bdf8; background: #1a2744; transform: translateY(-1px); }
+    .shop-item.selected { border-color: #facc15; background: #1f2b47; box-shadow: 0 0 12px rgba(250, 204, 21, 0.22); }
+    .shop-item.locked { opacity: 0.55; border-style: dashed; border-color: #475569; }
+    .shop-icon-wrap { display: inline-flex; align-items: center; justify-content: center; }
+    .pips { display: flex; gap: 3px; justify-content: center; margin-top: 6px; width: 100%; }
+    .pip { width: 11px; height: 5px; border-radius: 2px; background: #2b3a55; }
+    .pip.on { background: #4ade80; box-shadow: 0 0 6px rgba(74, 222, 128, 0.55); }
+    .anima-bar-wrap { width: 88%; margin-top: 5px; }
+    .anima-bar { width: 100%; height: 6px; border-radius: 99px; background: #1e293b; overflow: hidden; border: 1px solid #334155; }
+    .anima-bar-fill { height: 100%; background: linear-gradient(90deg, #22d3ee, #facc15); border-radius: 99px; }
+    .anima-lbl { font-size: 10px; font-weight: 800; color: #fde047; margin-top: 2px; }
     .shop-detail {
       background: #0b1224; border: 1.5px solid #334155; border-radius: 12px; padding: 14px;
       display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
@@ -618,25 +625,25 @@ const BALANCE = {
   camera: {
     defaultViewW: 2400, minViewW: 1800, maxViewW: 3600, cullMargin: 300 // [ĐO TỪ ẢNH GỐC] khung nhìn trên minimap gốc ≈ 27% bề ngang bản đồ (9000) → ~2400
   },
-  // [GỐC] Cửa hàng nâng cấp vĩnh viễn + Sức Mạnh Đặc Nhiệm (100 nấc x 3000 vàng)
+  // [GỐC] & [TỰ ĐẶT] Cửa hàng nâng cấp vĩnh viễn + Sức Mạnh Đặc Nhiệm (100 nấc x 3000 vàng)
   shop: [
-    { id:'dmg',    name:'Sát Thương',      icon:'💥', max:8,   base:100,  per:0.10, fmt:v=>`+${Math.round(v*100)}%`, desc:'+10% Sát thương mỗi nấc.' },
-    { id:'armor',  name:'Giáp',            icon:'🛡️', max:5,   base:80,   per:5,    fmt:v=>`+${v}`, desc:'+5 Giáp mỗi nấc.' },
-    { id:'maxhp',  name:'Máu Tối Đa',      icon:'❤️', max:5,   base:100,  per:0.10, fmt:v=>`+${Math.round(v*100)}%`, desc:'+10% Máu tối đa mỗi nấc.' },
-    { id:'regen',  name:'Hồi Máu',         icon:'💚', max:5,   base:80,   per:3,    fmt:v=>`+${v}/s`, desc:'+3 Hồi máu/giây mỗi nấc.' },
-    { id:'spd',    name:'Tốc Chạy',        icon:'👟', max:4,   base:150,  per:0.05, fmt:v=>`+${Math.round(v*100)}%`, desc:'+5% Tốc chạy mỗi nấc.' },
-    { id:'pickup', name:'Tầm Hút',         icon:'🧲', max:3,   base:60,   per:0.25, fmt:v=>`+${Math.round(v*100)}%`, desc:'+25% Tầm hút mỗi nấc.' },
-    { id:'area',   name:'Kích Thước Vùng', icon:'📐', max:4,   base:150,  per:0.05, fmt:v=>`+${Math.round(v*100)}%`, desc:'+5% Kích thước vùng mỗi nấc.' },
-    { id:'dur',    name:'Thời Gian HL',    icon:'⏳', max:4,   base:150,  per:0.05, fmt:v=>`+${Math.round(v*100)}%`, desc:'+5% Thời gian hiệu lực mỗi nấc.' },
-    { id:'crit',   name:'Chí Mạng',        icon:'🎯', max:4,   base:150,  per:5,    fmt:v=>`+${v}%`, desc:'+5% Chí mạng mỗi nấc.' },
-    { id:'haste',  name:'Giảm Hồi Chiêu',  icon:'⏱️', max:5,   base:200,  per:5,    fmt:v=>`+${v}`, desc:'+5 Giảm hồi chiêu mỗi nấc.' },
-    { id:'exp',    name:'EXP Nhận',        icon:'📘', max:5,   base:120,  per:0.05, fmt:v=>`+${Math.round(v*100)}%`, desc:'+5% EXP nhận mỗi nấc.' },
-    { id:'proj',   name:'Số Đạn',          icon:'✨', max:2,   base:2000, per:1,    fmt:v=>`+${v}`, desc:'+1 Số đạn mỗi nấc.' },
-    { id:'gold',   name:'Vàng Nhận',       icon:'🪙', max:3,   base:200,  per:0.15, fmt:v=>`+${Math.round(v*100)}%`, desc:'+15% Vàng nhận mỗi nấc.' },
-    { id:'boon',   name:'Thời Gian Phúc Lợi',icon:'🌟',max:2,  base:300,  per:0.25, fmt:v=>`+${Math.round(v*100)}%`, desc:'+25% thời gian Phúc Lợi 15s.' },
-    { id:'anima',  name:'Sức Mạnh Đặc Nhiệm',icon:'⚡',max:100,base:3000, flat:true, per:1, fmt:v=>`+${v} Haste/+${v}% ST/Tốc/Hút`, desc:'100 nấc (3000 vàng/nấc): +1 Hồi chiêu, +1% ST, +1% Tốc, +1% Tầm hút.' },
-    { id:'reroll', name:'Lượt Đổi Thẻ',    icon:'🎲', max:5,   base:150,  per:1,    fmt:v=>`${v} lượt`, desc:'Đổi sang 3 thẻ mới khi lên cấp.' },
-    { id:'banish', name:'Lượt Loại Bỏ',    icon:'🚫', max:5,   base:150,  per:1,    fmt:v=>`${v} lượt`, desc:'Loại bỏ 1 thẻ không muốn xuất hiện.' }
+    { id:'dmg',    name:'Sát Thương',      icon:'💥', max:5,   costs:[100,250,500,1000,2000],  per:0.10, fmt:v=>`+${Math.round(v*100)}%`, desc:'+10% Sát thương mỗi nấc.' },
+    { id:'armor',  name:'Giáp',            icon:'🛡️', max:5,   costs:[100,250,500,1000,2000],  per:5,    fmt:v=>`+${v}`, desc:'+5 Giáp mỗi nấc.' },
+    { id:'maxhp',  name:'Máu Tối Đa',      icon:'❤️', max:5,   costs:[100,250,500,1000,2000],  per:0.10, fmt:v=>`+${Math.round(v*100)}%`, desc:'+10% Máu tối đa mỗi nấc.' },
+    { id:'regen',  name:'Hồi Máu',         icon:'💚', max:5,   costs:[100,250,500,1000,2000],  per:3,    fmt:v=>`+${v}/s`, desc:'+3 Hồi máu/giây mỗi nấc.' },
+    { id:'spd',    name:'Tốc Chạy',        icon:'👟', max:5,   costs:[150,350,700,1400,2500],  per:0.05, fmt:v=>`+${Math.round(v*100)}%`, desc:'+5% Tốc chạy mỗi nấc.' },
+    { id:'pickup', name:'Tầm Hút',         icon:'🧲', max:5,   costs:[100,250,500,1000,2000],  per:0.20, fmt:v=>`+${Math.round(v*100)}%`, desc:'+20% Tầm hút mỗi nấc.' },
+    { id:'area',   name:'Kích Thước Vùng', icon:'📐', max:5,   costs:[150,350,700,1400,2500],  per:0.05, fmt:v=>`+${Math.round(v*100)}%`, desc:'+5% Kích thước vùng mỗi nấc.' },
+    { id:'dur',    name:'Thời Gian HL',    icon:'⏳', max:5,   costs:[150,350,700,1400,2500],  per:0.05, fmt:v=>`+${Math.round(v*100)}%`, desc:'+5% Thời gian hiệu lực mỗi nấc.' },
+    { id:'crit',   name:'Chí Mạng',        icon:'🎯', max:5,   costs:[150,350,700,1400,2500],  per:5,    fmt:v=>`+${v}%`, desc:'+5% Chí mạng mỗi nấc.' },
+    { id:'haste',  name:'Giảm Hồi Chiêu',  icon:'⏱️', max:5,   costs:[150,350,700,1400,2500],  per:5,    fmt:v=>`+${v}`, desc:'+5 Giảm hồi chiêu mỗi nấc.' },
+    { id:'exp',    name:'EXP Nhận',        icon:'📘', max:5,   costs:[120,300,600,1200,2400],  per:0.05, fmt:v=>`+${Math.round(v*100)}%`, desc:'+5% EXP nhận mỗi nấc.' },
+    { id:'proj',   name:'Số Đạn',          icon:'✨', max:2,   costs:[4000,12000],             per:1,    fmt:v=>`+${v}`, desc:'+1 Số đạn mỗi nấc (nâng cấp cao cấp).' },
+    { id:'gold',   name:'Vàng Nhận',       icon:'🪙', max:5,   costs:[150,350,750,1500,3000],  per:0.10, fmt:v=>`+${Math.round(v*100)}%`, desc:'+10% Vàng nhận mỗi nấc.' },
+    { id:'boon',   name:'Thời Gian Phúc Lợi',icon:'🌟',max:2,  costs:[400,1200],               per:0.25, fmt:v=>`+${Math.round(v*100)}%`, desc:'+25% thời gian Phúc Lợi 15s.' },
+    { id:'anima',  name:'Sức Mạnh Đặc Nhiệm',icon:'⚡',max:100,base:3000, flat:true, per:1, fmt:v=>`+${v} Haste/+${v}% ST/Tốc/Hút`, desc:'100 nấc (3000 vàng/nấc): +1 Hồi chiêu, +1% ST, +1% Tốc, +1% Tầm hút. Mở khóa khi nâng đủ 80% các mục cơ bản.' },
+    { id:'reroll', name:'Lượt Đổi Thẻ',    icon:'🎲', max:5,   costs:[150,350,700,1400,2500],  per:1,    fmt:v=>`${v} lượt`, desc:'Đổi sang 3 thẻ mới khi lên cấp.' },
+    { id:'banish', name:'Lượt Loại Bỏ',    icon:'🚫', max:5,   costs:[150,350,700,1400,2500],  per:1,    fmt:v=>`${v} lượt`, desc:'Loại bỏ 1 thẻ không muốn xuất hiện.' }
   ],
   // [GỐC] Bảng thông số 20 vũ khí phụ (lv 1..5)
   weapons: {
@@ -1250,7 +1257,7 @@ function completeQuest(qid) {
 function shopVal(id) {
   const item = SHOP_ITEMS.find(x => x.id === id);
   if (!item) return 0;
-  return (save.shop[id] || 0) * item.per;
+  return Math.min(item.max, save.shop[id] || 0) * item.per;
 }
 
 // ============================================================================
@@ -5940,33 +5947,89 @@ function renderMenu() {
   renderQuests();
 }
 
+// Bộ biểu tượng neon phong cách Anima Squad cho 17 mục Cửa Hàng
+function shopIconSvg(id, size = 34) {
+  const cfg = {
+    dmg:    { c:'#fb7185', c2:'#fde047', p:'<polygon points="24,6 29,17 41,15 32,25 38,37 25,31 15,39 18,26 8,19 20,18" fill="none" stroke="C1" stroke-width="2.6" stroke-linejoin="round"/><circle cx="24" cy="24" r="4" fill="C2"/>' },
+    armor:  { c:'#38bdf8', c2:'#e0f2fe', p:'<path d="M24 7 L38 13 V24 C38 33 31 39 24 42 C17 39 10 33 10 24 V13 Z" fill="rgba(56,189,248,0.18)" stroke="C1" stroke-width="2.8" stroke-linejoin="round"/><path d="M24 12 V36 M15 21 H33" stroke="C2" stroke-width="2" stroke-linecap="round"/>' },
+    maxhp:  { c:'#f43f5e', c2:'#fda4af', p:'<path d="M24 39 C13 31 9 24 9 18 A8 8 0 0 1 24 14 A8 8 0 0 1 39 18 C39 24 35 31 24 39 Z" fill="rgba(244,63,94,0.22)" stroke="C1" stroke-width="2.8" stroke-linejoin="round"/><path d="M24 19 V29 M19 24 H29" stroke="C2" stroke-width="2.6" stroke-linecap="round"/>' },
+    regen:  { c:'#4ade80', c2:'#bbf7d0', p:'<path d="M24 39 C13 31 9 24 9 18 A8 8 0 0 1 24 14 A8 8 0 0 1 39 18 C39 24 35 31 24 39 Z" fill="rgba(74,222,128,0.2)" stroke="C1" stroke-width="2.6"/><path d="M16 25 H21 L23 19 L26 29 L28 25 H33" fill="none" stroke="C2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' },
+    spd:    { c:'#22d3ee', c2:'#ffffff', p:'<path d="M10 30 L28 14 L39 18 L24 34 Z" fill="rgba(34,211,238,0.22)" stroke="C1" stroke-width="2.6" stroke-linejoin="round"/><path d="M8 21 H17 M11 14 H19 M7 36 H38" stroke="C2" stroke-width="2.4" stroke-linecap="round"/>' },
+    pickup: { c:'#e879f9', c2:'#22d3ee', p:'<path d="M14 14 V26 A10 10 0 0 0 34 26 V14" fill="none" stroke="C1" stroke-width="4" stroke-linecap="round"/><rect x="11" y="10" width="6" height="6" rx="1" fill="C2"/><rect x="31" y="10" width="6" height="6" rx="1" fill="C2"/>' },
+    area:   { c:'#a78bfa', c2:'#ddd6fe', p:'<circle cx="24" cy="24" r="15" fill="rgba(167,139,250,0.16)" stroke="C1" stroke-width="2.5" stroke-dasharray="5 3"/><circle cx="24" cy="24" r="7" fill="none" stroke="C2" stroke-width="2.4"/><path d="M24 5 V11 M24 37 V43 M5 24 H11 M37 24 H43" stroke="C2" stroke-width="2.2" stroke-linecap="round"/>' },
+    dur:    { c:'#fbbf24', c2:'#67e8f9', p:'<path d="M14 9 H34 L25 24 L34 39 H14 L23 24 Z" fill="rgba(251,191,36,0.18)" stroke="C1" stroke-width="2.6" stroke-linejoin="round"/><path d="M18 35 H30" stroke="C2" stroke-width="2.6" stroke-linecap="round"/>' },
+    crit:   { c:'#f97316', c2:'#fef08a', p:'<circle cx="24" cy="24" r="13" fill="none" stroke="C1" stroke-width="2.6"/><circle cx="24" cy="24" r="6" fill="none" stroke="C2" stroke-width="2.2"/><path d="M24 6 V14 M24 34 V42 M6 24 H14 M34 24 H42" stroke="C1" stroke-width="2.6" stroke-linecap="round"/><circle cx="24" cy="24" r="2.4" fill="C2"/>' },
+    haste:  { c:'#38bdf8', c2:'#fde047', p:'<circle cx="24" cy="26" r="13" fill="rgba(56,189,248,0.16)" stroke="C1" stroke-width="2.6"/><path d="M20 8 H28 M24 8 V13 M24 26 L30 20 M24 26 V18" stroke="C2" stroke-width="2.6" stroke-linecap="round"/>' },
+    exp:    { c:'#60a5fa', c2:'#67e8f9', p:'<polygon points="24,7 37,24 24,41 11,24" fill="rgba(96,165,250,0.22)" stroke="C1" stroke-width="2.8" stroke-linejoin="round"/><polygon points="24,14 30,24 24,34 18,24" fill="C2" opacity="0.85"/>' },
+    proj:   { c:'#facc15', c2:'#ffffff', p:'<path d="M11 33 L21 15 L25 24 L15 36 Z M24 35 L35 12 L39 22 L29 38 Z" fill="rgba(250,204,21,0.25)" stroke="C1" stroke-width="2.4" stroke-linejoin="round"/><circle cx="15" cy="14" r="2.5" fill="C2"/><circle cx="37" cy="34" r="2.5" fill="C2"/>' },
+    gold:   { c:'#facc15', c2:'#fef08a', p:'<circle cx="24" cy="24" r="14" fill="rgba(250,204,21,0.22)" stroke="C1" stroke-width="2.8"/><circle cx="24" cy="24" r="9" fill="none" stroke="C2" stroke-width="1.8" stroke-dasharray="3 2"/><polygon points="24,17 28,24 24,31 20,24" fill="C2"/>' },
+    boon:   { c:'#fde047', c2:'#f472b6', p:'<polygon points="24,7 28,18 40,18 30,26 34,38 24,31 14,38 18,26 8,18 20,18" fill="rgba(253,224,71,0.22)" stroke="C1" stroke-width="2.5" stroke-linejoin="round"/><circle cx="24" cy="24" r="4" fill="C2"/>' },
+    anima:  { c:'#22d3ee', c2:'#facc15', p:'<polygon points="26,6 11,26 22,26 19,42 37,21 25,21" fill="rgba(250,204,21,0.28)" stroke="C2" stroke-width="2.6" stroke-linejoin="round"/><circle cx="24" cy="24" r="18" fill="none" stroke="C1" stroke-width="1.8" stroke-dasharray="6 4"/>' },
+    reroll: { c:'#22d3ee', c2:'#e0f2fe', p:'<path d="M35 20 A12 12 0 1 0 36 27" fill="none" stroke="C1" stroke-width="2.8" stroke-linecap="round"/><polygon points="36,12 37,21 28,19" fill="C2"/><circle cx="24" cy="24" r="3" fill="C2"/>' },
+    banish: { c:'#f43f5e', c2:'#fecdd3', p:'<circle cx="24" cy="24" r="14" fill="rgba(244,63,94,0.18)" stroke="C1" stroke-width="2.8"/><path d="M15 15 L33 33" stroke="C2" stroke-width="3.2" stroke-linecap="round"/>' }
+  };
+  const s = cfg[id] || cfg.dmg;
+  const body = s.p.replace(/"C1"/g, `"${s.c}"`).replace(/"C2"/g, `"${s.c2}"`);
+  return `<span class="shop-icon-wrap"><svg width="${size}" height="${size}" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><polygon points="24,2 44,13 44,35 24,46 4,35 4,13" fill="#0b1326" stroke="${s.c}" stroke-width="1.8" stroke-opacity="0.75"/>${body}</svg></span>`;
+}
+
+function getAnimaUnlockStatus() {
+  // [TỰ ĐẶT] Mở khóa Sức Mạnh Đặc Nhiệm khi tổng số nấc đã nâng ở các mục cơ bản đạt >= 80% (hoặc đã có sẵn từ save cũ)
+  const basic = SHOP_ITEMS.filter(x => x.id !== 'anima');
+  let curSum = 0, maxSum = 0;
+  for (const b of basic) { curSum += Math.min(b.max, save.shop[b.id] || 0); maxSum += b.max; }
+  const req = Math.ceil(maxSum * 0.8);
+  const unlocked = curSum >= req || (save.shop.anima || 0) > 0;
+  return { unlocked, curSum, req, maxSum };
+}
+
+function getShopCost(it, cur) {
+  if (it.costs && cur < it.costs.length) return it.costs[cur];
+  return it.flat ? it.base : Math.round((it.base || 150) * Math.pow(1.5, cur));
+}
+
 function renderShop() {
   const g = document.getElementById('shop-grid'); g.innerHTML = '';
+  const animaSt = getAnimaUnlockStatus();
   for (const it of SHOP_ITEMS) {
-    const cur = save.shop[it.id] || 0;
+    const cur = Math.min(it.max, save.shop[it.id] || 0);
+    const isLocked = it.id === 'anima' && !animaSt.unlocked;
     const d = document.createElement('div');
-    d.className = `shop-item ${selShopId === it.id ? 'selected' : ''}`;
-    let pips = '';
-    for (let i = 0; i < it.max; i++) pips += `<span class="pip ${i < cur ? 'on' : ''}"></span>`;
-    d.innerHTML = `<div style="font-size:22px;">${it.icon}</div><div style="font-size:11px;font-weight:800;margin-top:2px;">${it.name}</div><div class="pips">${pips}</div>`;
+    d.className = `shop-item ${selShopId === it.id ? 'selected' : ''} ${isLocked ? 'locked' : ''}`;
+    let progressHtml = '';
+    if (it.max > 10) {
+      // Hiển thị gọn dạng thanh tiến trình + X / 100 (không vẽ 100 chấm li ti)
+      const pct = Math.round((cur / it.max) * 100);
+      progressHtml = isLocked
+        ? `<div class="anima-lbl" style="color:#94a3b8;">🔒 ${animaSt.curSum}/${animaSt.req} nấc</div>`
+        : `<div class="anima-bar-wrap"><div class="anima-bar"><div class="anima-bar-fill" style="width:${pct}%;"></div></div><div class="anima-lbl">${cur} / ${it.max}</div></div>`;
+    } else {
+      let pips = '';
+      for (let i = 0; i < it.max; i++) pips += `<span class="pip ${i < cur ? 'on' : ''}"></span>`;
+      progressHtml = `<div class="pips">${pips}</div>`;
+    }
+    d.innerHTML = `${shopIconSvg(it.id, 34)}<div style="font-size:11px;font-weight:800;margin-top:4px;line-height:1.2;">${it.name}</div>${progressHtml}`;
     d.addEventListener('click', () => { selShopId = it.id; renderShop(); });
     g.appendChild(d);
   }
   const it = SHOP_ITEMS.find(x => x.id === selShopId) || SHOP_ITEMS[0];
-  const cur = save.shop[it.id] || 0;
-  const cost = it.flat ? it.base : Math.round(it.base * Math.pow(1.5, cur));
+  const cur = Math.min(it.max, save.shop[it.id] || 0);
+  const isLocked = it.id === 'anima' && !animaSt.unlocked;
+  const cost = getShopCost(it, cur);
   const maxed = cur >= it.max;
   const det = document.getElementById('shop-detail');
   det.innerHTML = `
     <div>
-      <div style="font-size:28px;">${it.icon} <b style="font-size:16px;color:#fde047;">${it.name}</b></div>
-      <p style="font-size:12px;color:#94a3b8;margin:8px 0;">${it.desc}</p>
-      <div style="font-size:14px;font-weight:900;color:#22d3ee;">${it.fmt(cur * it.per)} ${maxed ? '(TỐI ĐA)' : `→ ${it.fmt((cur + 1) * it.per)}`}</div>
+      <div style="display:flex;align-items:center;gap:10px;">${shopIconSvg(it.id, 44)}<div><b style="font-size:16px;color:#fde047;">${it.name}</b><div style="font-size:11px;color:#94a3b8;">Cấp ${cur} / ${it.max}</div></div></div>
+      <p style="font-size:12px;color:#94a3b8;margin:10px 0;">${it.desc}</p>
+      ${isLocked
+        ? `<div style="font-size:12px;font-weight:800;color:#fb7185;">🔒 Chưa mở khóa: cần nâng ${animaSt.curSum}/${animaSt.req} nấc ở các mục cơ bản (80%).</div>`
+        : `<div style="font-size:14px;font-weight:900;color:#22d3ee;">${it.fmt(cur * it.per)} ${maxed ? '(TỐI ĐA)' : `→ ${it.fmt((cur + 1) * it.per)}`}</div>`}
     </div>
-    <button id="btn-buy-shop" class="btn-gold" ${maxed || save.gold < cost ? 'disabled' : ''}>${maxed ? 'ĐÃ TỐI ĐA' : `Mua (${cost} 🪙)`}</button>
+    <button id="btn-buy-shop" class="btn-gold" ${isLocked || maxed || save.gold < cost ? 'disabled' : ''}>${isLocked ? 'CHƯA MỞ KHÓA' : (maxed ? 'ĐÃ TỐI ĐA' : `Mua (${cost.toLocaleString('vi-VN')} 🪙)`)}</button>
   `;
   document.getElementById('btn-buy-shop').addEventListener('click', () => {
-    if (maxed || save.gold < cost) return;
+    if (isLocked || maxed || save.gold < cost) return;
     save.gold -= cost; save.shop[it.id] = cur + 1;
     SFX.levelUp(); persistSave(); renderMenu();
   });
