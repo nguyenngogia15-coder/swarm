@@ -2378,7 +2378,7 @@ function fireSubWeapon(me, wid, lv, evo, dmg, aimA, effArea, ws, extraP) {
           hitS.add(nxt.id);
           game.beams.push({ x1: cx, y1: cy, x2: nxt.x, y2: nxt.y, w: 6, color: '#a855f7', life: 0.22, maxLife: 0.22 });
           applyHitToMonster(me, nxt, dmg, wid);
-          if (evo) pushCappedZone({ kind:'dot', wid, from:me.id, x:nxt.x, y:nxt.y, r:100 * effArea, dmg:80 * ws.dmgMult, life:3.0 * ws.dur, maxLife:3.0 * ws.dur, tick:0, color:'#c084fc' }, 8);
+          if (evo) game.zones.push({ kind:'dot', wid, from:me.id, x:nxt.x, y:nxt.y, r:100 * effArea, dmg:80 * ws.dmgMult, life:3.0 * ws.dur, maxLife:3.0 * ws.dur, tick:0, color:'#c084fc' });
           cx = nxt.x; cy = nxt.y;
         }
       }
@@ -3486,20 +3486,6 @@ const GROUND_VFX_SET = new Set([
   'wolf_sig_evo_ground', 'radiant', 'fire_ground', 'toxic_trail', 'lion_r_zone',
   'bolt_blade', 'fox_r', 'dove_e_shield', 'lion_e_aura', 'shark_e_aura', 'bunny_r_aura', 'wolf_r'
 ]);
-
-function pushCappedZone(zone, maxSame) {
-  if (maxSame > 0) {
-    let cnt = 0, firstIdx = -1;
-    for (let i = 0; i < game.zones.length; i++) {
-      if (game.zones[i].kind === zone.kind && game.zones[i].wid === zone.wid && game.zones[i].from === zone.from) {
-        cnt++;
-        if (firstIdx < 0) firstIdx = i;
-      }
-    }
-    if (cnt >= maxSame && firstIdx >= 0) game.zones.splice(firstIdx, 1);
-  }
-  game.zones.push(zone);
-}
 
 function spawnVfx(name, x, y, angle = 0, worldRadius = 100, follow = null) {
   if (game.simMode) return;
@@ -4663,7 +4649,7 @@ function updateProjectilesAndZones(dt) {
     if (pr.life <= 0) {
       if (pr.dropFeather && game.feathers.length < 48) game.feathers.push({ x: pr.x, y: pr.y, life: pr.featherDur || 8 });
       if (pr.fireZoneR > 0) {
-        pushCappedZone({ kind:'dot', wid:'fire_bow', from:pr.from, x:pr.x, y:pr.y, r:pr.fireZoneR, dmg:pr.dmg, life:pr.fireZoneDur || 5, maxLife:pr.fireZoneDur || 5, tick:0, color:'#ef4444', grow:pr.evo }, 10);
+        game.zones.push({ kind:'dot', wid:'fire_bow', from:pr.from, x:pr.x, y:pr.y, r:pr.fireZoneR, dmg:pr.dmg, life:pr.fireZoneDur || 5, maxLife:pr.fireZoneDur || 5, tick:0, color:'#ef4444', grow:pr.evo });
       }
       if (pr.explodeOnEnd && pr.blastR > 0) {
         const o = game.players[pr.from];
@@ -4672,7 +4658,7 @@ function updateProjectilesAndZones(dt) {
         spawnParts(pr.x, pr.y, pr.color, 18, 220, 0.4, 6); SFX.explode();
       }
       if (pr.wolfEvo) {
-        pushCappedZone({ kind:'dot', wid:'sig_wolf', from:pr.from, x:pr.x, y:pr.y, r:pr.wolfArea, dmg:62.5, life:pr.wolfDur, maxLife:pr.wolfDur, tick:0, color:'#67e8f9', tickRate:0.25 }, 6);
+        game.zones.push({ kind:'dot', wid:'sig_wolf', from:pr.from, x:pr.x, y:pr.y, r:pr.wolfArea, dmg:62.5, life:pr.wolfDur, maxLife:pr.wolfDur, tick:0, color:'#67e8f9', tickRate:0.25 });
       }
       pr.active = false; continue;
     }
@@ -4682,7 +4668,7 @@ function updateProjectilesAndZones(dt) {
       const elapsedP = pr.maxLife - pr.life;
       if (pr.wolfStage === 0 && elapsedP >= 0.7) {
         pr.wolfStage = 1; if (pr.hitIds) pr.hitIds.clear();
-        pushCappedZone({ kind:'dot', wid:'sig_wolf', from:pr.from, x:pr.x, y:pr.y, r:pr.wolfArea, dmg:62.5, life:pr.wolfDur, maxLife:pr.wolfDur, tick:0, color:'#67e8f9', tickRate:0.25 }, 6);
+        game.zones.push({ kind:'dot', wid:'sig_wolf', from:pr.from, x:pr.x, y:pr.y, r:pr.wolfArea, dmg:62.5, life:pr.wolfDur, maxLife:pr.wolfDur, tick:0, color:'#67e8f9', tickRate:0.25 });
       }
       if (pr.wolfStage === 1 && elapsedP >= 1.6) { pr.wolfStage = 2; if (pr.hitIds) pr.hitIds.clear(); }
       const turn = pr.wolfStage === 1 ? 2.4 : (pr.wolfStage === 2 ? -2.4 : 0);
@@ -4817,7 +4803,7 @@ function updateProjectilesAndZones(dt) {
         if (owner) {
           applyHitToMonster(owner, m, hitDmg, pr.wid, pr.slowT || 0, rootUse);
           if (pr.fireZoneR > 0) {
-            pushCappedZone({ kind:'dot', wid:'fire_bow', from:pr.from, x:pr.x, y:pr.y, r:pr.fireZoneR, dmg:pr.dmg, life:pr.fireZoneDur || 5, maxLife:pr.fireZoneDur || 5, tick:0, color:'#ef4444', grow:pr.evo }, 10);
+            game.zones.push({ kind:'dot', wid:'fire_bow', from:pr.from, x:pr.x, y:pr.y, r:pr.fireZoneR, dmg:pr.dmg, life:pr.fireZoneDur || 5, maxLife:pr.fireZoneDur || 5, tick:0, color:'#ef4444', grow:pr.evo });
             pr.fireZoneR = 0;
           }
           if (pr.wid === 'bounce_mine') dealAoE(owner, pr.x, pr.y, Math.max(95, pr.r * 5.5), hitDmg * 0.6, 'bounce_mine');
