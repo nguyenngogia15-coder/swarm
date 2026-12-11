@@ -3085,6 +3085,7 @@ function inviteLink(code) {
 function attachRoom(code) {
   clearUnsubs(); closeAllPeers();
   net.seenEvIds.clear(); net.lastMobSeq = -1;
+  getRtcCfg(); // lấy trước thông tin TURN (nếu có) để chủ phòng và khách không phải chờ nối tiếp nhau
   const { db, dbM } = net.fb;
 
   net.unsubs.push(dbM.onValue(dbM.ref(db, `rooms/${code}/players`), (snap) => {
