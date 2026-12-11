@@ -2760,6 +2760,70 @@ function pickupOrb(me, o) {
 // ============================================================================
 const MAX_ROOM = 5; // [TỰ ĐẶT] bản gốc tối đa 4 người
 const RTC_CFG = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
+// TURN Cloudflare qua Worker riêng (thư mục worker-turn/). Để trống = chỉ dùng STUN như cũ, rồi rơi về Firebase.
+// Điền URL Worker sau khi deploy, ví dụ 'https://ten-worker.ten-ban.workers.dev/ice'. Không bao giờ để khóa TURN ở đây.
+const TURN_ENDPOINT = '';
+const TURN_TIMEOUT_MS = 3000;          // [TỰ ĐẶT] quá 3 giây không có TURN -> chạy chỉ với STUN
+const TURN_REFRESH_BEFORE_MS = 600000; // [TỰ ĐẶT] lấy thông tin TURN mới khi còn dưới 10 phút là hết hạn
+const TURN_RETRY_MS = 60000;           // [TỰ ĐẶT] gọi Worker lỗi -> 60 giây sau mới thử lại (không làm chậm mỗi lần nối)
+const turnCache = { servers: null, exp: 0, failAt: 0, pending: null };
+
+function withTimeout(p, ms) {
+  let t; return Promise.race([p, new Promise(res => { t = setTimeout(() => res(null), ms); })]).finally(() => clearTimeout(t));
+}
+
+async function fetchTurnServers() {
+  const user = net.fb?.auth?.currentUser;
+  if (!user) return null;
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const job = (async () => {
+    const token = await user.getIdToken();
+    const res = await fetch(TURN_ENDPOINT, { method: 'GET', headers: { Authorization: `Bearer ${token}` }, signal: ctl?.signal, cache: 'no-store' });
+    if (!res.ok) throw new Error(`TURN ${res.status}`);
+    const data = await res.json();
+    // Theo tài liệu Cloudflare: đưa nguyên mảng iceServers trả về vào RTCPeerConnection
+    if (!data || !Array.isArray(data.iceServers) || !data.iceServers.length || !data.iceServers.every(s => s && s.urls)) throw new Error('TURN: dữ liệu lạ');
+    return { servers: data.iceServers, ttlMs: (Number(data.ttl) > 0 ? Number(data.ttl) : 0) * 1000 };
+  })();
+  job.catch(() => {});
+  const r = await withTimeout(job.catch(e => { console.warn('[net] TURN lỗi, dùng STUN:', e && e.message); return null; }), TURN_TIMEOUT_MS);
+  if (!r) { try { ctl && ctl.abort(); } catch (_) {} return null; }
+  return r;
+}
+
+// Cấu hình ICE cho RTCPeerConnection: STUN hiện có + TURN (nếu lấy được). Không bao giờ chờ quá TURN_TIMEOUT_MS.
+async function getRtcCfg() {
+  if (!TURN_ENDPOINT) return RTC_CFG;
+  const now = Date.now();
+  if (turnCache.servers && now < turnCache.exp) return { iceServers: [...RTC_CFG.iceServers, ...turnCache.servers] };
+  if (turnCache.failAt && now - turnCache.failAt < TURN_RETRY_MS) return RTC_CFG;
+  if (!turnCache.pending) {
+    turnCache.pending = fetchTurnServers().then(r => {
+      if (r && r.ttlMs > TURN_REFRESH_BEFORE_MS) { turnCache.servers = r.servers; turnCache.exp = Date.now() + r.ttlMs - TURN_REFRESH_BEFORE_MS; turnCache.failAt = 0; }
+      else if (r) { turnCache.servers = r.servers; turnCache.exp = 0; turnCache.failAt = 0; return r.servers; } // ttl lạ: dùng 1 lần, không cache
+      else { turnCache.servers = null; turnCache.exp = 0; turnCache.failAt = Date.now(); }
+      return turnCache.servers;
+    }).catch(() => { turnCache.failAt = Date.now(); return null; }).finally(() => { turnCache.pending = null; });
+  }
+  const servers = await turnCache.pending;
+  return servers ? { iceServers: [...RTC_CFG.iceServers, ...servers] } : RTC_CFG;
+}
+
+// Kết nối đang đi qua TURN (relay)? Đọc từ getStats; chỉ để hiển thị chữ "(relay)".
+async function detectRelay(peer) {
+  try {
+    const stats = await peer.pc.getStats();
+    let pair = null, pairId = null;
+    stats.forEach(r => { if (r.type === 'transport' && r.selectedCandidatePairId) pairId = r.selectedCandidatePairId; });
+    if (pairId) pair = stats.get(pairId);
+    if (!pair) stats.forEach(r => { if (!pair && r.type === 'candidate-pair' && (r.selected || (r.nominated && r.state === 'succeeded'))) pair = r; });
+    if (!pair) return;
+    const lc = stats.get(pair.localCandidateId), rc = stats.get(pair.remoteCandidateId);
+    peer.relay = Boolean((lc && lc.candidateType === 'relay') || (rc && rc.candidateType === 'relay'));
+    if (peer.relay) console.log('[net] P2P đang đi qua TURN (relay)');
+    renderOnlineLobbyBox(); showPing();
+  } catch (_) {}
+}
 
 const net = {
   solo: false, fb: null, uid: null, roomCode: null, isHost: false, account: null,
@@ -3082,7 +3146,7 @@ function renderOnlineLobbyBox() {
   const list = Object.values(game.players).sort((a, b) => a.slot - b.slot);
   const hostId = game.meta?.host;
   document.getElementById('wait-players').innerHTML = `${list.length}/${MAX_ROOM} người: ` + list.map(p => {
-    const link = p.id === net.uid ? '' : (net.isHost ? (net.peers[p.id]?.open ? ' 🔗' : ' ☁️') : '');
+    const link = p.id === net.uid ? '' : (net.isHost ? (net.peers[p.id]?.open ? (net.peers[p.id].relay ? ' 🔗<small>(relay)</small>' : ' 🔗') : ' ☁️') : '');
     return `${p.id === hostId ? '👑 ' : ''}${escapeHtml(p.name || '')}${link}`;
   }).join(' • ');
   document.getElementById('wait-link').textContent = inviteLink(net.roomCode);
@@ -3091,8 +3155,13 @@ function renderOnlineLobbyBox() {
   const note = document.getElementById('wait-note');
   if (note) {
     if (!net.isHost && net.hostLostAt) note.textContent = '⏳ Chủ phòng đang mất kết nối…';
-    else if (net.isHost) note.textContent = '👑 Bạn là chủ phòng: máy bạn tính quái cho cả phòng. Khi chơi hãy giữ tab này mở (không thu nhỏ).';
-    else note.textContent = net.hostPeer?.open ? '🔗 Đã nối thẳng tới chủ phòng.' : '☁️ Đang nối tới chủ phòng…';
+    else if (net.isHost) {
+      // Kết nối qua TURN vẫn là kênh P2P -> đếm là nối thẳng
+      const ids = Object.keys(game.players).filter(id => id !== net.uid);
+      const direct = ids.filter(id => net.peers[id]?.open).length, relay = ids.filter(id => net.peers[id]?.open && net.peers[id].relay).length;
+      note.textContent = `👑 Bạn là chủ phòng: máy bạn tính quái cho cả phòng. Khi chơi hãy giữ tab này mở (không thu nhỏ). · 🔗 ${direct}/${ids.length} nối thẳng${relay ? ` (${relay} relay)` : ''}`;
+    }
+    else note.textContent = net.hostPeer?.open ? `🔗 Đã nối thẳng tới chủ phòng${net.hostPeer.relay ? ' (relay)' : ''}.` : '☁️ Đang nối tới chủ phòng…';
   }
 }
 
@@ -3122,6 +3191,7 @@ function setupChannel(peer, ch) {
     if (peer.open) {
       if (!net.isHost) showNetToast('🔗 Đã nối thẳng tới chủ phòng!', 2500);
       net.lastHeavy = ''; net.lastFlagN = -1; syncMobListener(); renderOnlineLobbyBox();
+      detectRelay(peer);
     }
   };
   ch.onclose = () => {
@@ -3155,10 +3225,12 @@ function startHostSignaling(code) {
 }
 
 async function hostAcceptPeer(code, cuid, offer) {
+  const cfg = await getRtcCfg();
+  if (!net.fb || net.roomCode !== code) return;
   if (net.peers[cuid]) closePeer(net.peers[cuid]);
   const { db, dbM } = net.fb;
   const base = `rooms/${code}/rtc/${cuid}`;
-  const pc = new RTCPeerConnection(RTC_CFG);
+  const pc = new RTCPeerConnection(cfg);
   const peer = { uid: cuid, pc, u: null, r: null, open: false, unsubs: [], pend: [], hasRemote: false, offerSdp: offer.sdp };
   net.peers[cuid] = peer;
   pc.onicecandidate = (e) => { if (e.candidate) dbM.push(dbM.ref(db, `${base}/hc`), e.candidate.toJSON()).catch(() => {}); };
@@ -3181,10 +3253,14 @@ async function hostAcceptPeer(code, cuid, offer) {
 
 async function startClientP2P(code, hostUid) {
   if (typeof RTCPeerConnection === 'undefined' || !net.fb) return;
-  if (net.hostPeer) closePeer(net.hostPeer);
+  if (net.p2pStarting) return; // đang lấy cấu hình ICE: tránh tạo 2 kết nối khi meta đổi liên tục
+  net.p2pStarting = true;
+  let cfg;
+  try { cfg = await getRtcCfg(); } finally { net.p2pStarting = false; }
+  if (!net.fb || net.roomCode !== code || net.isHost || net.hostPeer) return;
   const { db, dbM } = net.fb;
   const base = `rooms/${code}/rtc/${net.uid}`;
-  const pc = new RTCPeerConnection(RTC_CFG);
+  const pc = new RTCPeerConnection(cfg);
   const peer = { uid: hostUid, pc, open: false, unsubs: [], pend: [], hasRemote: false };
   net.hostPeer = peer;
   peer.u = pc.createDataChannel('u', { ordered: false, maxRetransmits: 0 });
@@ -3387,9 +3463,10 @@ function showPing() {
   if (net.isHost) {
     const ids = Object.keys(game.players).filter(id => id !== net.uid);
     const direct = ids.filter(id => net.peers[id]?.open).length;
-    txt = `👑 Chủ phòng · 🔗 ${direct}/${ids.length} nối thẳng`; col = direct === ids.length ? '#4ade80' : '#facc15';
+    const relay = ids.filter(id => net.peers[id]?.open && net.peers[id].relay).length;
+    txt = `👑 Chủ phòng · 🔗 ${direct}/${ids.length} nối thẳng${relay ? ` (${relay} relay)` : ''}`; col = direct === ids.length ? '#4ade80' : '#facc15';
   } else {
-    const via = net.hostPeer?.open ? '🔗 Nối thẳng' : '☁️ Qua máy chủ';
+    const via = net.hostPeer?.open ? `🔗 Nối thẳng${net.hostPeer.relay ? ' (relay)' : ''}` : '☁️ Qua máy chủ';
     txt = `${via} · 📶 ${net.ping} ms`; col = net.ping < 60 ? '#4ade80' : net.ping < 130 ? '#facc15' : '#f87171';
   }
   el.textContent = txt; el.style.color = col; el.style.display = 'block';
