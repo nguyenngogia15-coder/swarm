@@ -3647,7 +3647,16 @@ const GROUND_VFX_SET = new Set([
 function spawnVfx(name, x, y, angle = 0, worldRadius = 100, follow = null) {
   if (game.simMode) return;
   const entry = SPRITES.vfx[name];
-  if (!entry) { SPRITES.ensureVfx(name); return; } // chưa tải: tải ngay, lần sau sẽ có
+  if (!entry) {
+    // Chưa tải xong: tải gấp và phát hiệu ứng ngay khi ảnh về (nếu còn kịp), thay vì bỏ mất
+    const t0 = performance.now(), round = game.matchSerial;
+    SPRITES.ensureVfx(name).then((ok) => {
+      if (ok && game.phase === 'playing' && game.matchSerial === round && performance.now() - t0 <= VFX_LATE_MS) {
+        spawnVfx(name, follow ? follow.x : x, follow ? follow.y : y, angle, worldRadius, follow);
+      }
+    });
+    return;
+  }
   if ((game.curFps || 60) < 45 && (name === 'hit_spark' || name === 'exp_pickup')) return;
   if (!game.vfx) game.vfx = [];
   // Chống chói & lag: giới hạn tối đa 4 vụ nổ lớn cùng tên trên màn hình cùng lúc
@@ -3745,6 +3754,8 @@ const VFX_META = {"bat_r":{"frames":10,"w":320,"h":320,"fps":30,"loop":false,"un
 
 const ASSET_RETRY_MS = 1000;     // [TỰ ĐẶT] ảnh tải lỗi -> thử lại 1 lần sau 1 giây
 const VFX_BG_CONCURRENCY = 4;    // [TỰ ĐẶT] tải nền tối đa 4 ảnh hiệu ứng cùng lúc
+const VFX_RETRY_COOLDOWN_MS = 3000; // [TỰ ĐẶT] hiệu ứng tải lỗi -> chờ 3 giây rồi mới cho tải lại
+const VFX_LATE_MS = 1500;          // [TỰ ĐẶT] chiêu tung khi hiệu ứng chưa tải: vẫn phát nếu ảnh về trong 1,5 giây
 const SPRITES = {
   heroes: {},      // id (and id+'_atk') -> { img: Canvas, white: Canvas }
   mobs: {},        // id -> { img: Canvas, white: Canvas }
@@ -3801,41 +3812,76 @@ const SPRITES = {
     });
   },
 
-  // ---- Hiệu ứng VFX: tải lười. Chỉ tải khi cần lần đầu, hoặc tải nền khi vào trận ----
+  // ---- Hiệu ứng VFX: tải nền ngay từ menu (không chặn màn hình tải), ưu tiên tướng đang chọn ----
   vfxSrc: {},       // name -> { uri, meta } (chưa tải)
-  _vfxLoading: {},  // name -> Promise
-  _vfxQueue: [],
+  _vfxLoading: {},  // name -> Promise (đang tải hoặc đang chờ trong hàng)
+  _vfxJobs: {},     // name -> hàm bắt đầu tải (chỉ có khi còn chờ trong hàng)
+  _vfxPrio: {},     // name -> độ ưu tiên (số nhỏ tải trước)
+  _vfxFailAt: {},   // name -> lúc tải lỗi gần nhất (ms)
   _vfxActive: 0,
-  ensureVfx(name, urgent = true) {
-    if (this.vfx[name] || this._vfxLoading[name]) return this._vfxLoading[name] || Promise.resolve(true);
+  ensureVfx(name, urgent = true, prio = 1, noPump = false) {
+    if (this.vfx[name]) return Promise.resolve(true);
+    const pending = this._vfxLoading[name];
+    if (pending) {
+      // Đang chờ trong hàng: cần gấp thì cho tải ngay; không thì chỉ nâng độ ưu tiên
+      if (this._vfxJobs[name]) {
+        if (urgent) this._startVfxJob(name);
+        else if (prio < (this._vfxPrio[name] ?? 9)) this._vfxPrio[name] = prio;
+      }
+      return pending;
+    }
     const src = this.vfxSrc[name]; if (!src) return Promise.resolve(false);
+    const failAt = this._vfxFailAt[name];
+    if (failAt && performance.now() - failAt < VFX_RETRY_COOLDOWN_MS) return Promise.resolve(false);
     const p = new Promise((resolve) => {
-      const job = () => {
+      this._vfxJobs[name] = () => {
         this._vfxActive++;
         this._fetchImg(src.uri).then(async (img) => {
           if (img) {
             try { if (img.decode) await img.decode(); } catch (_) {}
             this.vfx[name] = { img, meta: src.meta };
+            delete this._vfxFailAt[name];
+          } else {
+            // Lỗi mạng: bỏ đánh dấu "đang tải" để lần cần sau được tải lại
+            this._vfxFailAt[name] = performance.now();
+            delete this._vfxLoading[name];
           }
           this._vfxActive--; resolve(Boolean(img)); this._pumpVfx();
         });
       };
-      if (urgent) job(); else { this._vfxQueue.push(job); this._pumpVfx(); }
     });
     this._vfxLoading[name] = p;
+    this._vfxPrio[name] = prio;
+    if (urgent) this._startVfxJob(name); else if (!noPump) this._pumpVfx();
     return p;
   },
-  _pumpVfx() {
-    while (this._vfxActive < VFX_BG_CONCURRENCY && this._vfxQueue.length) this._vfxQueue.shift()();
+  _startVfxJob(name) {
+    const job = this._vfxJobs[name];
+    if (!job) return;
+    delete this._vfxJobs[name];
+    job();
   },
-  // Vào trận: tải nền hiệu ứng, ưu tiên hiệu ứng của tướng có trong trận và hiệu ứng dùng chung
+  _pumpVfx() {
+    while (this._vfxActive < VFX_BG_CONCURRENCY) {
+      let best = null, bestP = Infinity;
+      for (const n in this._vfxJobs) { const pr = this._vfxPrio[n] ?? 9; if (pr < bestP) { bestP = pr; best = n; } }
+      if (!best) break;
+      this._startVfxJob(best);
+    }
+  },
+  // Tải nền mọi hiệu ứng: hiệu ứng của tướng truyền vào (tướng đang chọn / tướng trong trận) tải trước,
+  // rồi hiệu ứng dùng chung, rồi của các tướng khác. Gọi lại được nhiều lần để đổi thứ tự ưu tiên.
   prefetchVfx(heroIds = []) {
     const heroPrefixes = new Set(HEROES.map(h => h.id.split('_')[0]));
-    const mine = new Set(heroIds.map(id => String(id).split('_')[0]));
-    const names = Object.keys(this.vfxSrc).filter(n => !this.vfx[n] && !this._vfxLoading[n]);
+    const mine = new Set(heroIds.filter(Boolean).map(id => String(id).split('_')[0]));
     const rank = (n) => { const pre = n.split('_')[0]; return mine.has(pre) ? 0 : (heroPrefixes.has(pre) ? 2 : 1); };
-    names.sort((a, b) => rank(a) - rank(b));
-    for (const n of names) this.ensureVfx(n, false);
+    for (const n of Object.keys(this.vfxSrc)) {
+      if (this.vfx[n]) continue;
+      const pr = rank(n);
+      if (this._vfxLoading[n]) { if (this._vfxJobs[n]) this._vfxPrio[n] = pr; }
+      else this.ensureVfx(n, false, pr, true);
+    }
+    this._pumpVfx();
   },
 
   _updateBar() {
@@ -3915,6 +3961,8 @@ const SPRITES = {
     if (overlay) { overlay.classList.add('hidden'); setTimeout(() => { overlay.style.display = 'none'; }, 280); }
     renderMenu();
     if (game.phase === 'playing') renderHudSlots();
+    // Tải nền hiệu ứng ngay từ menu để vào trận là có sẵn (tướng đang chọn tải trước)
+    if (!PARAM_SIM) this.prefetchVfx([HEROES[selHeroIdx] && HEROES[selHeroIdx].id]);
   },
 
   floorPattern(mapIdx) {
@@ -4142,6 +4190,7 @@ function getObjectives(me) {
 }
 
 function startMatchLocal() {
+  game.matchSerial = (game.matchSerial || 0) + 1;
   if (!game.simMode) SPRITES.prefetchVfx(Object.values(game.players || {}).map(p => p.heroId));
   for (const m of monsterPool) m.active = false;
   for (const p of projPool) p.active = false;
@@ -6196,7 +6245,7 @@ function renderMenu() {
       <div class="hero-role">${h.role} | ${h.sig.name}</div>
       <div class="hero-desc">${ok ? h.passiveDesc : `Mở khóa: ${h.unlockDesc}`}</div>
     `;
-    if (ok) d.addEventListener('click', () => { selHeroIdx = i; renderMenu(); });
+    if (ok) d.addEventListener('click', () => { selHeroIdx = i; SPRITES.prefetchVfx([HEROES[i].id]); renderMenu(); });
     hg.appendChild(d);
   });
 
