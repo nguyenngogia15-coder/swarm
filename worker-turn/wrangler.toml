@@ -2,7 +2,9 @@ name = "neon-fang-turn"
 main = "src/index.js"
 compatibility_date = "2025-01-01" # [TỰ ĐẶT]
 
-# Không phải bí mật. Hai khóa TURN đặt bằng "wrangler secret put", không ghi ở đây.
+# Không phải bí mật. TURN_KEY_ID, TURN_KEY_API_TOKEN, CF_ACCOUNT_ID, CF_ANALYTICS_TOKEN đặt bằng "wrangler secret put", không ghi ở đây.
 [vars]
 ALLOWED_ORIGIN = "https://nguyenngogia15-coder.github.io"
 FIREBASE_PROJECT_ID = "neon-fang"
+# Ngưỡng GB egress TURN trong tháng (UTC); vượt thì Worker ngừng cấp TURN. [TỰ ĐẶT]
+USAGE_LIMIT_GB = "900"
