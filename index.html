@@ -1289,7 +1289,7 @@ for (let i = 0; i < MAX_PROJS; i++) {
 }
 
 function allocMonster() { for (let i = 0; i < MAX_MONSTERS; i++) if (!monsterPool[i].active) return monsterPool[i]; return null; }
-function allocProj() { for (let i = 0; i < MAX_PROJS; i++) if (!projPool[i].active) { projPool[i].ghost = false; return projPool[i]; } return null; }
+function allocProj() { for (let i = 0; i < MAX_PROJS; i++) if (!projPool[i].active) { projPool[i].ghost = false; projPool[i].isBossShot = false; projPool[i].ringHit = null; return projPool[i]; } return null; }
 
 // Spatial Grid
 const sGrid = new Map();
@@ -4971,6 +4971,7 @@ function updateProjectilesAndZones(dt) {
       if (pr.ghost) continue; // đạn quái nhận từ chủ phòng: chỉ để nhìn
       for (const tp of Object.values(game.players)) {
         if (tp.downed || Math.hypot(tp.x - pr.x, tp.y - pr.y) >= 20 + pr.r) continue;
+        if (pr.ringHit) { if (pr.ringHit[tp.id]) continue; pr.ringHit[tp.id] = 1; } // [TỰ ĐẶT] mỗi người chỉ trúng tối đa 1 viên của cùng một vòng đạn trùm (trước đây đứng sát tâm trùm ăn cả 14 viên trong 1 khung hình)
         damagePlayer(tp, pr.dmg, Boolean(pr.isBossShot)); pr.active = false; break;
       }
       continue;
@@ -5058,10 +5059,11 @@ function updateProjectilesAndZones(dt) {
       spawnParts(z.x, z.y, '#ef4444', 18, 210, 0.4, 6);
       if (!z.ghost) for (const tp of Object.values(game.players)) if (!tp.downed && Math.hypot(tp.x - z.x, tp.y - z.y) <= z.r + 20) damagePlayer(tp, z.dmg, true);
       if (z.ringShots && !z.ghost) {
+        const ringHit = {};
         for (let k = 0; k < 14; k++) {
           const a = (k / 14) * Math.PI * 2;
           const pr = allocProj();
-          if (pr) Object.assign(pr, { active:true, kind:'ebullet', isEnemy:true, isBossShot:true, x:z.x, y:z.y, vx:Math.cos(a)*260, vy:Math.sin(a)*260, r:9, dmg:z.dmg*0.6, life:2.6, maxLife:2.6, color:'#ef4444' });
+          if (pr) Object.assign(pr, { active:true, kind:'ebullet', isEnemy:true, isBossShot:true, ringHit, x:z.x, y:z.y, vx:Math.cos(a)*260, vy:Math.sin(a)*260, r:9, dmg:z.dmg*0.6, life:2.6, maxLife:2.6, color:'#ef4444' });
         }
       }
     } else if (z.kind === 'warn_line' && z.life <= 0) {
