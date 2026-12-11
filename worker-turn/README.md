@@ -3,12 +3,31 @@
 Worker này nhận `GET /ice` từ trang game, kiểm tra Firebase ID token (project `neon-fang`),
 rồi gọi Cloudflare Realtime TURN để tạo thông tin đăng nhập TURN ngắn hạn và trả `{ iceServers, ttl }`.
 
-Khóa không nằm trong repo. Worker đọc 4 secret:
+Khóa không nằm trong repo. Worker đọc 5 secret:
 
 - `TURN_KEY_ID`
 - `TURN_KEY_API_TOKEN`
 - `CF_ACCOUNT_ID`: Account ID của tài khoản Cloudflare
 - `CF_ANALYTICS_TOKEN`: API token chỉ có quyền đọc Analytics
+- `ALLOWED_EMAILS`: email Google được mời chơi online, cách nhau bằng dấu phẩy (không phân biệt hoa thường)
+
+## Chỉ tài khoản được mời
+
+Worker chỉ cấp TURN khi ID token có `email_verified` là `true` và email nằm trong `ALLOWED_EMAILS`.
+Không có trong danh sách: trả `403 {"error":"not invited"}`, game báo "Tài khoản này chưa được mời chơi online".
+Chưa đặt `ALLOWED_EMAILS`: không cấp TURN cho ai (`503`).
+
+Danh sách email không ghi trong repo vì repo công khai. Đặt nó là **secret** (không dùng biến thường trên dashboard,
+vì `wrangler deploy` ghi đè các biến thường bằng `[vars]` trong `wrangler.toml`):
+
+```
+npx wrangler secret put ALLOWED_EMAILS
+```
+
+Khi được hỏi giá trị, dán cả danh sách, ví dụ `ban1@gmail.com,ban2@gmail.com`. Thêm người thì chạy lại lệnh với danh sách mới đầy đủ.
+Secret có hiệu lực ngay, không cần deploy lại.
+
+Luật Firebase Realtime Database cũng phải có cùng danh sách, nếu không người lạ vẫn vào được phòng (chỉ không có TURN).
 
 ## Tự ngừng cấp TURN khi gần hết mức miễn phí
 

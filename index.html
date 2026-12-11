@@ -2779,6 +2779,10 @@ async function fetchTurnServers() {
   const job = (async () => {
     const token = await user.getIdToken();
     const res = await fetch(TURN_ENDPOINT, { method: 'GET', headers: { Authorization: `Bearer ${token}` }, signal: ctl?.signal, cache: 'no-store' });
+    if (res.status === 403) {
+      const body = await res.json().catch(() => null);
+      if (body && body.error === 'not invited') notifyNotInvited();
+    }
     if (!res.ok) throw new Error(`TURN ${res.status}`);
     const data = await res.json();
     // Theo tài liệu Cloudflare: đưa nguyên mảng iceServers trả về vào RTCPeerConnection
@@ -3028,13 +3032,38 @@ function stopMobListener(why) {
   console.log(`[net] mobs listener OFF: ${why}`);
 }
 
+// Chỉ tài khoản được mời mới chơi online. Danh sách email nằm ở luật Firebase và Worker, không nằm trong file này.
+const NOT_INVITED_MSG = 'Tài khoản này chưa được mời chơi online. Bạn vẫn chơi Solo được.';
+function isPermissionDenied(e) {
+  return !!e && (e.code === 'PERMISSION_DENIED' || /permission[_ ]denied/i.test(String(e.message || e)));
+}
+function notifyNotInvited() {
+  if (net.notInvitedShown) return;
+  net.notInvitedShown = true;
+  showNetToast(NOT_INVITED_MSG, 6000);
+}
+// Bị từ chối quyền khi đang tạo/vào phòng: trả lại trạng thái như chưa vào phòng
+function denyOnline(e) {
+  if (!isPermissionDenied(e)) return e;
+  if (net.roomCode) leaveRoom();
+  net.solo = false; net.roomCode = null; net.isHost = false;
+  return new Error(NOT_INVITED_MSG);
+}
+
 async function createRoom(name, heroId, mapIdx, diff) {
   await requireLogin();
+  try { return await createRoomInner(name, heroId, mapIdx, diff); }
+  catch (e) { throw denyOnline(e); }
+}
+
+async function createRoomInner(name, heroId, mapIdx, diff) {
   const { db, dbM } = net.fb;
   let code = '';
   for (let i = 0; i < 6; i++) {
     code = String(1000 + Math.floor(Math.random() * 9000));
-    const ex = await dbM.get(dbM.ref(db, `rooms/${code}/meta`)).catch(() => null);
+    let ex = null;
+    try { ex = await dbM.get(dbM.ref(db, `rooms/${code}/meta`)); }
+    catch (e) { if (isPermissionDenied(e)) throw e; }
     if (!ex || !ex.exists() || ex.val().status === 'ended') break;
   }
   net.solo = false; net.uid = net.account.uid; net.roomCode = code; net.isHost = true;
@@ -3049,6 +3078,11 @@ async function createRoom(name, heroId, mapIdx, diff) {
 
 async function joinRoom(code, name, heroId) {
   await requireLogin();
+  try { return await joinRoomInner(code, name, heroId); }
+  catch (e) { throw denyOnline(e); }
+}
+
+async function joinRoomInner(code, name, heroId) {
   const { db, dbM } = net.fb;
   const snap = await dbM.get(dbM.ref(db, `rooms/${code}`));
   if (!snap.exists() || !snap.val().meta) throw new Error(`Không tìm thấy phòng ${code}.`);
@@ -3104,6 +3138,11 @@ function attachRoom(code) {
       else net.hostLostAt = 0;
     }
     renderOnlineLobbyBox();
+  }, (err) => {
+    // Luật Firebase từ chối (tài khoản không được mời): rời phòng, quay về menu
+    if (!isPermissionDenied(err)) return;
+    leaveRoom();
+    menuError(NOT_INVITED_MSG);
   }));
 
   net.unsubs.push(dbM.onValue(dbM.ref(db, `rooms/${code}/meta`), (snap) => {

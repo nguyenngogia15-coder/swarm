@@ -2,6 +2,7 @@
 // Khóa TURN KHÔNG nằm trong code: TURN_KEY_ID và TURN_KEY_API_TOKEN là Worker secrets.
 // Chặn chi phí: trước khi cấp TURN, Worker đọc tổng egress TURN của tài khoản trong tháng (UTC) qua
 // GraphQL Analytics (dataset callsTurnUsageAdaptiveGroups). CF_ACCOUNT_ID và CF_ANALYTICS_TOKEN cũng là secrets.
+// Chỉ tài khoản được mời mới nhận TURN: ALLOWED_EMAILS (secret, các email cách nhau bằng dấu phẩy).
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 
 const DEFAULT_PROJECT_ID = 'neon-fang';
@@ -79,6 +80,14 @@ export async function verifyFirebaseIdToken(token, projectId, keySet = googleJwk
   return payload;
 }
 
+// Danh sách email được mời, so sánh chữ thường. Không cấu hình = không ai được.
+export function parseAllowedEmails(raw) {
+  return new Set(String(raw || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean));
+}
+export function isInvited(payload, allowed) {
+  return payload && payload.email_verified === true && typeof payload.email === 'string' && allowed.has(payload.email.trim().toLowerCase());
+}
+
 function corsHeaders(origin) {
   return {
     'Access-Control-Allow-Origin': origin,
@@ -136,8 +145,13 @@ export function makeHandler({ keySet = googleJwks, fetchImpl = (...a) => fetch(.
     const auth = request.headers.get('Authorization') || '';
     const m = /^Bearer\s+(.+)$/.exec(auth);
     if (!m) return json({ error: 'missing token' }, 401, cors);
-    try { await verifyFirebaseIdToken(m[1].trim(), projectId, keySet); }
+    let claims;
+    try { claims = await verifyFirebaseIdToken(m[1].trim(), projectId, keySet); }
     catch (_) { return json({ error: 'invalid token' }, 401, cors); }
+
+    const allowedEmails = parseAllowedEmails(env.ALLOWED_EMAILS);
+    if (!allowedEmails.size) return json({ error: 'allowlist not configured' }, 503, cors);
+    if (!isInvited(claims, allowedEmails)) return json({ error: 'not invited' }, 403, cors);
 
     if (!env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN) return json({ error: 'TURN not configured' }, 500, cors);
     // Thiếu secrets đọc mức dùng thì không cấp TURN (game tự dùng STUN và Firebase)
