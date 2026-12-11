@@ -2768,8 +2768,16 @@ const net = {
   lastMSync: 0, lastFbMSync: 0, lastClean: 0, lastDownCheck: 0,
   peers: {}, hostPeer: null, evSeq: 0,
   hitBuf: [], killBuf: [], lastHitFlush: 0, lastKillFlush: 0,
-  mobSeq: 0, lastMobSeq: -1, ping: 0, lastPing: 0, hostLostAt: 0, phitT: {}
+  mobSeq: 0, lastMobSeq: -1, ping: 0, lastPing: 0, hostLostAt: 0, phitT: {},
+  mobsUnsub: null,                       // khách: hàm hủy listener rooms/{code}/mobs (null = đang không nghe)
+  roomFallback: true, lastFlagAt: 0,     // khách: chủ phòng báo phòng còn ai đi dự phòng không (gói 'f')
+  lastFlagSend: 0, lastFlagN: -1         // chủ phòng: lần gửi gói 'f' gần nhất
 };
+// Tần số Firebase (chỉ dùng khi cần dự phòng / giữ chỗ trong phòng)
+const FB_MOBS_MS = 200;          // [TỰ ĐẶT] chủ phòng ghi quái lên Firebase 5 lần/giây khi có khách đi dự phòng (trước là 10 lần/giây)
+const FB_HEARTBEAT_MS = 5000;    // [TỰ ĐẶT] ghi players 1 lần/5 giây khi cả phòng đã nối P2P
+const ROOM_FLAG_MS = 1000;       // [TỰ ĐẶT] chủ phòng nhắc trạng thái dự phòng của phòng qua P2P mỗi 1 giây
+const ROOM_FLAG_STALE_MS = 3000; // [TỰ ĐẶT] khách không nhận nhắc quá 3 giây -> coi như phòng còn người dự phòng
 
 // ---------- Đăng nhập & hồ sơ ----------
 async function ensureFb() {
@@ -2933,7 +2941,28 @@ function renderAccountBar() {
 }
 
 // ---------- Phòng ----------
-function clearUnsubs() { for (const u of net.unsubs) try { u(); } catch (_) {} net.unsubs = []; }
+function clearUnsubs() { for (const u of net.unsubs) try { u(); } catch (_) {} net.unsubs = []; stopMobListener('rời phòng'); }
+
+// Khách chỉ nghe quái trên Firebase khi kênh P2P của chính mình CHƯA mở hoặc đã đóng.
+// P2P mở -> hủy listener (không tải ảnh chụp quái qua Firebase). P2P rớt -> đăng ký lại.
+function syncMobListener() {
+  if (net.solo || !net.fb || !net.roomCode || net.isHost) { stopMobListener('không cần'); return; }
+  const want = !(net.hostPeer && net.hostPeer.open);
+  if (want && !net.mobsUnsub) {
+    const { db, dbM } = net.fb;
+    net.mobsUnsub = dbM.onValue(dbM.ref(db, `rooms/${net.roomCode}/mobs`), (snap) => {
+      if (net.isHost) return;
+      const v = snap.val(); if (v) applyMobSnapshot(v);
+    });
+    console.log('[net] mobs listener ON: chưa có P2P, nghe quái qua Firebase');
+  } else if (!want && net.mobsUnsub) stopMobListener('đã nối P2P');
+}
+function stopMobListener(why) {
+  if (!net.mobsUnsub) return;
+  try { net.mobsUnsub(); } catch (_) {}
+  net.mobsUnsub = null;
+  console.log(`[net] mobs listener OFF: ${why}`);
+}
 
 async function createRoom(name, heroId, mapIdx, diff) {
   await requireLogin();
@@ -3035,10 +3064,8 @@ function attachRoom(code) {
     handleNetEvent(ev);
   }));
 
-  net.unsubs.push(dbM.onValue(dbM.ref(db, `rooms/${code}/mobs`), (snap) => {
-    if (net.isHost) return;
-    const v = snap.val(); if (v) applyMobSnapshot(v);
-  }));
+  // Quái: khách chỉ nghe qua Firebase khi chưa có P2P (xem syncMobListener)
+  syncMobListener();
 }
 
 function renderOnlineLobbyBox() {
@@ -3094,12 +3121,12 @@ function setupChannel(peer, ch) {
     peer.open = !!(peer.u && peer.r && peer.u.readyState === 'open' && peer.r.readyState === 'open');
     if (peer.open) {
       if (!net.isHost) showNetToast('🔗 Đã nối thẳng tới chủ phòng!', 2500);
-      net.lastHeavy = ''; renderOnlineLobbyBox();
+      net.lastHeavy = ''; net.lastFlagN = -1; syncMobListener(); renderOnlineLobbyBox();
     }
   };
   ch.onclose = () => {
     if (peer.open) { peer.open = false; if (!net.isHost && game.phase === 'playing') showNetToast('Mất nối thẳng, chuyển sang chơi qua máy chủ.'); }
-    renderOnlineLobbyBox();
+    net.lastFlagN = -1; syncMobListener(); renderOnlineLobbyBox();
   };
   ch.onmessage = (e) => handleP2P(peer, e.data);
 }
@@ -3136,7 +3163,7 @@ async function hostAcceptPeer(code, cuid, offer) {
   net.peers[cuid] = peer;
   pc.onicecandidate = (e) => { if (e.candidate) dbM.push(dbM.ref(db, `${base}/hc`), e.candidate.toJSON()).catch(() => {}); };
   pc.ondatachannel = (e) => { const ch = e.channel; if (ch.label === 'u') peer.u = ch; else peer.r = ch; setupChannel(peer, ch); };
-  pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' || pc.connectionState === 'closed') { peer.open = false; renderOnlineLobbyBox(); } };
+  pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' || pc.connectionState === 'closed') { peer.open = false; net.lastFlagN = -1; renderOnlineLobbyBox(); } };
   peer.unsubs.push(dbM.onChildAdded(dbM.ref(db, `${base}/cc`), (s) => addCand(peer, s.val())));
   // Máy khách tạo lại kết nối (vd: tải lại trang) -> offer mới
   peer.unsubs.push(dbM.onValue(dbM.ref(db, `${base}/offer`), (s) => {
@@ -3167,7 +3194,7 @@ async function startClientP2P(code, hostUid) {
   dbM.onDisconnect(dbM.ref(db, base)).remove();
   pc.onicecandidate = (e) => { if (e.candidate) dbM.push(dbM.ref(db, `${base}/cc`), e.candidate.toJSON()).catch(() => {}); };
   pc.onconnectionstatechange = () => {
-    if (pc.connectionState === 'failed') { peer.open = false; renderOnlineLobbyBox(); }
+    if (pc.connectionState === 'failed') { peer.open = false; syncMobListener(); renderOnlineLobbyBox(); }
   };
   const off = await pc.createOffer();
   await pc.setLocalDescription(off);
@@ -3202,6 +3229,7 @@ function handleP2P(peer, data) {
     case 'e': handleNetEvent(msg.ev); break;
     case 'p': p2pSend(peer, 'r', JSON.stringify({ k: 'P', t: msg.t })); break;
     case 'P': net.ping = Math.round(performance.now() - msg.t); showPing(); break;
+    case 'f': if (!net.isHost) { net.roomFallback = msg.n > 0; net.lastFlagAt = performance.now(); } break; // số khách đang đi dự phòng
   }
 }
 
@@ -3374,6 +3402,17 @@ function syncNet(now) {
   const me = game.players[net.uid];
   const others = Object.keys(game.players).filter(id => id !== net.uid);
   const fallback = net.isHost ? others.some(id => !net.peers[id]?.open) : !net.hostPeer?.open;
+  // Cả phòng đã nối P2P? Chủ phòng tự biết; khách dựa vào gói 'f' chủ phòng gửi qua P2P
+  const allP2P = net.isHost ? !fallback : (!fallback && !net.roomFallback && now - net.lastFlagAt < ROOM_FLAG_STALE_MS);
+  if (!net.isHost) syncMobListener();
+  if (net.isHost) {
+    const nFb = others.filter(id => !net.peers[id]?.open).length;
+    if (nFb !== net.lastFlagN || now - net.lastFlagSend >= ROOM_FLAG_MS) {
+      net.lastFlagN = nFb; net.lastFlagSend = now;
+      const fstr = JSON.stringify({ k: 'f', n: nFb });
+      for (const id of others) p2pSend(net.peers[id], 'r', fstr);
+    }
+  }
 
   // 1) Trạng thái của mình: 30 lần/giây qua nối thẳng
   if (me && now - net.lastPSync >= 1000 / 30) {
@@ -3385,8 +3424,9 @@ function syncNet(now) {
     const str = JSON.stringify(s), ch = sendHeavy ? 'r' : 'u';
     if (net.isHost) { for (const id of others) p2pSend(net.peers[id], ch, str); }
     else p2pSend(net.hostPeer, ch, str);
-    // Firebase: 15 lần/giây khi có người chưa nối thẳng, còn lại 2 lần/giây (để ghép phòng & dự phòng)
-    if (now - net.lastFbPSync >= (fallback ? 1000 / 15 : 500)) {
+    // Firebase: 15 lần/giây khi mình đi dự phòng (khách) / có khách dự phòng (chủ phòng);
+    // cả phòng đã nối P2P -> chỉ ghi nhịp tim mỗi 5 giây (đủ cho phòng chờ & người vào sau); còn lại 2 lần/giây như cũ
+    if (now - net.lastFbPSync >= (fallback ? 1000 / 15 : (allP2P ? FB_HEARTBEAT_MS : 500))) {
       net.lastFbPSync = now;
       const upd = { x: s.x, y: s.y, hp: s.hp, shield: s.sh, level: s.lv, downed: me.downed, ts: s.ts };
       if (sendHeavy || now - (net.lastFbHeavy || 0) > 3000) { net.lastFbHeavy = now; upd.maxHp = Math.round(me.maxHp); upd.weapons = me.weapons; upd.passives = me.passives; upd.augments = me.augments; }
@@ -3402,13 +3442,13 @@ function syncNet(now) {
   }
 
   if (net.isHost) {
-    // 3) Chủ phòng: ảnh chụp quái 20 lần/giây qua nối thẳng; Firebase 10 lần/giây chỉ khi có người chưa nối thẳng
+    // 3) Chủ phòng: ảnh chụp quái 20 lần/giây qua nối thẳng; Firebase 5 lần/giây chỉ khi có ít nhất 1 khách chưa nối thẳng
     if (game.phase === 'playing' && now - net.lastMSync >= 50) {
       net.lastMSync = now;
       const snap = buildMobSnapshot();
       const str = JSON.stringify(snap);
       for (const id of others) p2pSend(net.peers[id], 'u', str);
-      if (fallback && now - net.lastFbMSync >= 100) {
+      if (fallback && now - net.lastFbMSync >= FB_MOBS_MS) {
         net.lastFbMSync = now;
         dbM.set(dbM.ref(db, `rooms/${net.roomCode}/mobs`), { q: snap.q, a: snap.a, ep: snap.ep, wz: snap.wz, fl: snap.fl }).catch(() => {});
       }
@@ -4527,7 +4567,11 @@ function updateMonsters(dt) {
   for (const m of monsterPool) {
     if (!m.active) continue;
     if (m.hitFlash > 0) m.hitFlash -= dt;
-    if (!net.isHost) { m.x += (m.tx - m.x) * Math.min(1, dt * 18); m.y += (m.ty - m.y) * Math.min(1, dt * 18); continue; }
+    if (!net.isHost) {
+      // Nội suy phía khách: qua Firebase chỉ có 5 ảnh/giây nên kéo chậm hơn cho đều tay (8 [TỰ ĐẶT]); qua P2P 20 ảnh/giây giữ 18 như cũ
+      const lr = net.mobsUnsub ? 8 : 18;
+      m.x += (m.tx - m.x) * Math.min(1, dt * lr); m.y += (m.ty - m.y) * Math.min(1, dt * lr); continue;
+    }
 
     if (m.sunMarkT > 0) m.sunMarkT -= dt;
     if (m.charmT > 0) { m.charmT -= dt; if (m.charmT <= 0) m.charmed = false; }
