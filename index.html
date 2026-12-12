@@ -2888,7 +2888,7 @@ function pickupOrb(me, o) {
 //    Firebase: đăng nhập Google, lưu tiến độ lên tài khoản, ghép phòng, đường dự phòng.
 //    WebRTC: trong trận các máy nối THẲNG tới máy chủ phòng (không qua máy chủ, không tốn hạn mức).
 // ============================================================================
-const GAME_VERSION = '2026-12-12f'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
+const GAME_VERSION = '2026-12-12g'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
 const MAX_ROOM = 5; // [TỰ ĐẶT] bản gốc tối đa 4 người
 const RTC_CFG = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 // TURN Cloudflare qua Worker riêng (thư mục worker-turn/). Để trống = chỉ dùng STUN như cũ, rồi rơi về Firebase.
@@ -4335,9 +4335,9 @@ function startSpire(me, t) {
 function makeYuumiQuest(me, t) {
   const g = YUUMI_GAMES[Math.floor(Math.random() * YUUMI_GAMES.length)];
   const q = { kind: 'yuumi', g, time: 50, done: false, fail: false, x: t.x, y: t.y };
-  if (g === 'net') { q.title = 'Sút Bóng Vào Gôn'; q.ball = { x: t.x + 150, y: t.y, vx: 0, vy: 0 }; q.goal = rndAround(t.x, t.y, 900, 1200); q.goal.r = 170; q.hint = 'Chạy vào quả bóng để đẩy nó vào khung thành'; }
+  if (g === 'net') { q.title = 'Sút Bóng Vào Gôn'; q.ball = Object.assign(snapWalk(t.x + 150, t.y), { vx: 0, vy: 0 }); q.goal = reachableAround(t.x, t.y, 900, 1200); q.goal.r = 170; q.hint = 'Chạy vào quả bóng để đẩy nó vào khung thành'; }
   if (g === 'vases') { q.title = 'Đập Bình Cổ'; q.time = 40; q.vases = []; for (let i = 0; i < 8; i++) { const pp = rndAround(t.x, t.y, 150, 550); const v = spawnMob(15, pp.x, pp.y); if (v) { v.x = pp.x; v.y = pp.y; q.vases.push(v.id); } } q.hint = 'Dùng vũ khí phá hết bình (bấm C để ngắm tay)'; }
-  if (g === 'yarn') { q.title = 'Lăn Cuộn Len'; q.ball = { x: t.x + 150, y: t.y, vx: 0, vy: 0 }; q.rolled = 0; q.need = 2500; q.hint = 'Đẩy cuộn len lăn đủ quãng đường'; }
+  if (g === 'yarn') { q.title = 'Lăn Cuộn Len'; q.ball = Object.assign(snapWalk(t.x + 150, t.y), { vx: 0, vy: 0 }); q.rolled = 0; q.need = 2500; q.hint = 'Đẩy cuộn len lăn đủ quãng đường'; }
   if (g === 'chumper') { q.title = 'Bắt Kẻ Phá Phách'; q.time = 60; const b = spawnMob(13, t.x, t.y); if (b) { const pp = rndAround(t.x, t.y, 300, 500); b.x = pp.x; b.y = pp.y; q.boss = b.id; } q.hint = 'Hạ trùm nhỏ vừa xuất hiện'; }
   if (g === 'boxes') { q.title = 'Trốn Vào Hộp'; q.time = 60; q.boxes = []; for (let i = 0; i < 4; i++) { const pp = rndAround(t.x, t.y, 400, 900); q.boxes.push({ x: pp.x, y: pp.y, got: 0 }); } q.final = null; q.hint = 'Đứng trong mỗi hộp 1 giây, rồi tới điểm cuối'; }
   if (g === 'beach') { q.title = 'Đỡ Bóng Bãi Biển'; q.time = 60; q.left = 5; q.caught = 0; q.mark = null; q.hint = 'Đứng vào vòng tròn trước khi bóng rơi (cần 4/5)'; }
@@ -4356,12 +4356,33 @@ function makeTrial(me, t) {
   return q;
 }
 function boxTouch(o, me, r) { return Math.hypot(me.x - o.x, me.y - o.y) < r; }
+// Bóng / cuộn len: va tường như người chơi (không lăn xuyên tường), chạm tường thì nảy lại
+const BALL_R = 50; // [TỰ ĐẶT] bán kính va chạm, hình vẽ 55
+function ballMoveOk(b, nx, ny) { return !circleBlocked(nx, ny, BALL_R) || (circleBlocked(b.x, b.y, BALL_R) && !isSolid(nx, ny)); }
 function pushBall(b, me, dt) {
+  if (isSolid(b.x, b.y)) { const s0 = snapWalk(b.x, b.y); b.x = s0.x; b.y = s0.y; }
   const d = Math.hypot(b.x - me.x, b.y - me.y);
   if (d < 110) { const a = Math.atan2(b.y - me.y, b.x - me.x); b.vx = Math.cos(a) * 520; b.vy = Math.sin(a) * 520; }
-  b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= 0.96; b.vy *= 0.96;
-  b.x = Math.max(80, Math.min(WORLD_SIZE - 80, b.x)); b.y = Math.max(80, Math.min(WORLD_SIZE - 80, b.y));
-  return Math.hypot(b.vx * dt, b.vy * dt);
+  let moved = 0;
+  const steps = Math.max(1, Math.ceil(Math.hypot(b.vx, b.vy) * dt / 20)), sdt = dt / steps;
+  for (let i = 0; i < steps; i++) {
+    const nx = b.x + b.vx * sdt;
+    if (ballMoveOk(b, nx, b.y)) { moved += Math.abs(nx - b.x); b.x = nx; } else b.vx *= -0.55; // [TỰ ĐẶT] nảy lại mất 45% tốc độ
+    const ny = b.y + b.vy * sdt;
+    if (ballMoveOk(b, b.x, ny)) { moved += Math.abs(ny - b.y); b.y = ny; } else b.vy *= -0.55;
+  }
+  b.vx *= 0.96; b.vy *= 0.96;
+  return moved;
+}
+// Chọn điểm đích đi tới được từ chỗ người chơi (không nằm trong khu bị tường bao kín)
+function reachableAround(x, y, dMin, dMax) {
+  let p = null;
+  for (let k = 0; k < 30; k++) {
+    p = rndAround(x, y, dMin, dMax);
+    const cx = Math.floor(p.x / CELL), cy = Math.floor(p.y / CELL);
+    if (cx >= 0 && cy >= 0 && cx < GRID_N && cy < GRID_N && FLOW[cy * GRID_N + cx] >= 0) return p;
+  }
+  return p;
 }
 function tickQuest(me, q, dt) {
   q.time -= dt;
