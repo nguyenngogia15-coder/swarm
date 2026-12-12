@@ -1805,6 +1805,7 @@ function triggerHeroE() {
       queryNear((me.x + ex) / 2, (me.y + ey) / 2, 460, _qBuf);
       const d = perLv(me, 100, 5) * st2.dmgMult;
       for (const m of _qBuf) if (distSeg(m.x, m.y, me.x, me.y, ex, ey) <= 105 * st2.area + m.r) applyHitToMonster(me, m, d, 'E', 0, 1.5);
+      hitCratesSeg(me.x, me.y, ex, ey, 105 * st2.area, d);
       spawnVfx('bear_e', (me.x + ex) * 0.5, (me.y + ey) * 0.5, aa, 240 * st2.area);
       spawnVfx('bear_tentacle', ex, ey, aa, 180 * st2.area);
       game.beams.push({ x1:me.x, y1:me.y, x2:ex, y2:ey, w:32, color:'#c084fc', life:0.25, maxLife:0.25 });
@@ -1829,6 +1830,7 @@ function triggerHeroE() {
     const ex = me.x + Math.cos(a) * 475, ey = me.y + Math.sin(a) * 475;
     queryNear((me.x + ex) / 2, (me.y + ey) / 2, 260, _qBuf);
     for (const m of _qBuf) if (distSeg(m.x, m.y, me.x, me.y, ex, ey) <= 55 + m.r) applyHitToMonster(me, m, d1, 'E');
+    hitCratesSeg(me.x, me.y, ex, ey, 55, d1);
     me.dashOnEnd = () => {
       const st2 = computeStats(me);
       dealAoE(me, me.x, me.y, 270 * st2.area, perLv(me, 95, 5) * st2.dmgMult, 'E');
@@ -2056,6 +2058,7 @@ function updateWeapons(me, dt) {
       // Quật theo đường thẳng hướng về quái gần nhất (đúng bản gốc LoL Swarm)
       queryNear((t.x + sx2) * 0.5, (t.y + sy2) * 0.5, slamLen * 0.75 + 60, _qBuf);
       const hitDmg = tDmg * ws.dmgMult * petM;
+      hitCratesSeg(t.x, t.y, sx2, sy2, (t.giant ? 78 : 54) * ws.area, hitDmg);
       for (const m of _qBuf) {
         if (distSeg(m.x, m.y, t.x, t.y, sx2, sy2) <= (t.giant ? 78 : 54) * ws.area + m.r) {
           applyHitToMonster(me, m, hitDmg, 'sig_bear');
@@ -2307,6 +2310,7 @@ function tickFlame(me, dt, st, aimA) {
   const bw = BALANCE.weapons.twin_flame;
   const reach = evo ? bw.evoRange : bw.range[lv - 1];
   const dmg = (evo ? bw.evoDmg : bw.dmg[lv - 1]) * ws.dmgMult;
+  hitCratesCone(me.x, me.y, aimA, reach, 0.244, dmg);
   queryNear(me.x, me.y, reach, _qBuf);
   const hits = _qBuf.slice();
   for (const m of hits) {
@@ -2531,6 +2535,48 @@ function spawnProj(p, kind, wid, x, y, a, spd, r, dmg, life, color, pierce = 0, 
   return pr;
 }
 
+// Thùng vật phẩm: vỡ khi trúng đòn của người chơi (đạn, vùng nổ, chém hình quạt, chiêu đường thẳng).
+// Thùng vẫn là đồ riêng trên từng máy như trước, nên không đổi dữ liệu đồng bộ online.
+const CRATE_R = 16;
+function breakCrate(i) {
+  const c = game.crates[i];
+  if (!c) return;
+  game.crates.splice(i, 1);
+  save.stats.crates++;
+  if (save.stats.crates >= 200) completeQuest('q_exp');
+  const r = Math.random();
+  game.orbs.push({ x: c.x, y: c.y, val: r < 0.5 ? 25 : (r < 0.85 ? 45 : 1), kind: r < 0.5 ? 'gold' : (r < 0.85 ? 'heal' : 'magnet') });
+  spawnParts(c.x, c.y, '#fbbf24', 14, 170, 0.4, 4);
+}
+function crateDmg(dmg) { return Math.max(34, dmg || 0); } // [TỰ ĐẶT] đòn yếu nhất cũng phá thùng sau 3 lần
+function hitCrateAt(i, dmg) {
+  const c = game.crates[i];
+  c.hp -= crateDmg(dmg); c.flash = 0.1;
+  if (c.hp <= 0) breakCrate(i);
+}
+function hitCrates(x, y, r, dmg) {
+  for (let i = game.crates.length - 1; i >= 0; i--) {
+    const c = game.crates[i];
+    const dx = c.x - x, dy = c.y - y, rr = r + CRATE_R;
+    if (dx * dx + dy * dy <= rr * rr) hitCrateAt(i, dmg);
+  }
+}
+function hitCratesSeg(x1, y1, x2, y2, w, dmg) {
+  for (let i = game.crates.length - 1; i >= 0; i--) {
+    const c = game.crates[i];
+    if (distSeg(c.x, c.y, x1, y1, x2, y2) <= w + CRATE_R) hitCrateAt(i, dmg);
+  }
+}
+function hitCratesCone(x, y, a, r, halfArc, dmg) {
+  for (let i = game.crates.length - 1; i >= 0; i--) {
+    const c = game.crates[i];
+    if (Math.hypot(c.x - x, c.y - y) > r + CRATE_R) continue;
+    let diff = Math.abs(Math.atan2(c.y - y, c.x - x) - a);
+    if (diff > Math.PI) diff = Math.PI * 2 - diff;
+    if (diff <= halfArc) hitCrateAt(i, dmg);
+  }
+}
+
 function applyHitToMonster(attacker, m, baseDmg, wid, slow = 0, stun = 0, bleed = 0, applySunMark = false) {
   if (!m.active) return;
   const st = computeStats(attacker);
@@ -2578,6 +2624,7 @@ function applyHitToMonster(attacker, m, baseDmg, wid, slow = 0, stun = 0, bleed 
 }
 
 function dealAoE(p, x, y, r, dmg, wid, slow = 0, stun = 0) {
+  if (p) hitCrates(x, y, r, dmg);
   queryNear(x, y, r, _qBuf);
   for (let i = 0; i < _qBuf.length; i++) applyHitToMonster(p, _qBuf[i], dmg, wid, slow, stun);
   if (r >= 90 && !game.simMode) {
@@ -2593,6 +2640,7 @@ function dealAoE(p, x, y, r, dmg, wid, slow = 0, stun = 0) {
 }
 
 function dealCone(p, a, r, halfArc, dmg, wid, bleed = 0, slow = 0, stun = 0, applySunMark = false) {
+  hitCratesCone(p.x, p.y, a, r, halfArc, dmg);
   queryNear(p.x, p.y, r, _qBuf);
   let hitAny = false;
   for (let i = 0; i < _qBuf.length; i++) {
@@ -2840,7 +2888,7 @@ function pickupOrb(me, o) {
 //    Firebase: đăng nhập Google, lưu tiến độ lên tài khoản, ghép phòng, đường dự phòng.
 //    WebRTC: trong trận các máy nối THẲNG tới máy chủ phòng (không qua máy chủ, không tốn hạn mức).
 // ============================================================================
-const GAME_VERSION = '2026-12-12c'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
+const GAME_VERSION = '2026-12-12d'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
 const MAX_ROOM = 5; // [TỰ ĐẶT] bản gốc tối đa 4 người
 const RTC_CFG = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 // TURN Cloudflare qua Worker riêng (thư mục worker-turn/). Để trống = chỉ dùng STUN như cũ, rồi rơi về Firebase.
@@ -4468,7 +4516,7 @@ function startMatchLocal() {
   // Sinh thùng phá được & pin năng lượng (Map 2)
   for (let i = 0; i < 24; i++) {
     const cp = snapWalk(240 + Math.random() * (WORLD_SIZE - 480), 240 + Math.random() * (WORLD_SIZE - 480));
-    game.crates.push({ x: cp.x, y: cp.y, hp: 100 }); // [GỐC] Hộp: 100 máu
+    game.crates.push({ id: i, x: cp.x, y: cp.y, hp: 100, flash: 0 }); // [GỐC] Hộp: 100 máu
   }
   if (game.mapIdx === 1) {
     for (let i = 0; i < 3; i++) {
@@ -4795,20 +4843,10 @@ function updateMatch(dt, now) {
         }
       }
 
-      // Phá thùng khi lại gần hoặc bắn trúng
+      // Phá thùng khi lại gần (trúng đòn thì xem hitCrates)
       for (let i = game.crates.length - 1; i >= 0; i--) {
         const c = game.crates[i];
-        if (Math.hypot(me.x - c.x, me.y - c.y) < 42) {
-          c.hp -= 120 * dt;
-          if (c.hp <= 0) {
-            game.crates.splice(i, 1);
-            save.stats.crates++;
-            if (save.stats.crates >= 200) completeQuest('q_exp');
-            const r = Math.random();
-            game.orbs.push({ x: c.x, y: c.y, val: r < 0.5 ? 25 : (r < 0.85 ? 45 : 1), kind: r < 0.5 ? 'gold' : (r < 0.85 ? 'heal' : 'magnet') });
-            spawnParts(c.x, c.y, '#fbbf24', 10, 140, 0.35, 4);
-          }
-        }
+        if (Math.hypot(me.x - c.x, me.y - c.y) < 42) { c.hp -= 120 * dt; if (c.hp <= 0) breakCrate(i); }
       }
 
       // Gộp cầu EXP khi > 150 cầu trên đất
@@ -5317,6 +5355,16 @@ function updateProjectilesAndZones(dt) {
       continue;
     }
 
+    if (pr.hitIds && game.crates.length) {
+      for (let ci = game.crates.length - 1; ci >= 0; ci--) {
+        const c = game.crates[ci], ck = 'c' + c.id;
+        if (pr.hitIds.has(ck)) continue;
+        const dx = c.x - pr.x, dy = c.y - pr.y, rr = pr.r + 6 + CRATE_R;
+        if (dx * dx + dy * dy > rr * rr) continue;
+        pr.hitIds.add(ck);
+        if (pr.blastR > 0) hitCrates(pr.x, pr.y, pr.blastR, pr.dmg); else hitCrateAt(ci, pr.dmg);
+      }
+    }
     queryNear(pr.x, pr.y, pr.r + 6, _qBuf);
     let gone = false;
     const owner = game.players[pr.from];
@@ -5605,8 +5653,10 @@ function renderMatch(now) {
 
   // 4. Crates, Feathers, Tentacles, Orbs
   for (const c of game.crates) {
-    ctx.fillStyle = '#92400e'; ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.5;
-    ctx.fillRect(c.x - 14, c.y - 14, 28, 28); ctx.strokeRect(c.x - 14, c.y - 14, 28, 28);
+    const hit = c.flash > 0; if (hit) c.flash -= 1 / 60;
+    const k = hit ? 3 : 0; // rung nhẹ khi trúng đòn
+    ctx.fillStyle = hit ? '#fde68a' : '#92400e'; ctx.strokeStyle = hit ? '#ffffff' : '#facc15'; ctx.lineWidth = 2.5;
+    ctx.fillRect(c.x - 14 + (Math.random() - 0.5) * k, c.y - 14, 28, 28); ctx.strokeRect(c.x - 14, c.y - 14, 28, 28);
   }
   for (const f of game.feathers) {
     ctx.save();
