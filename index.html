@@ -563,7 +563,7 @@ const BALANCE = {
     hpAt:  t => 6 + 7 * Math.pow(Math.max(0, t) / 15, 1.4),     // hệ số máu quái theo phút t (thay cho hpMult cố định)
     dmgAt: t => 3 + 1.5 * Math.min(1.2, t / 15),    // hệ số sát thương va chạm theo phút t
     skillAt: t => 2 + 1.0 * Math.min(1.2, t / 15),   // hệ số sát thương đòn kỹ năng (tinh anh, trùm) theo phút t
-    bossHpMult: 20,   // hệ số máu Đại Trùm (cố định): Địa Ngục cho nhiều EXP hơn nên DPS cuối trận ~2.8 lần Cực Hạn, trùm cần dày tương ứng
+    bossHpMult: 16,   // [TỰ ĐẶT] hệ số máu Đại Trùm (x1.25 trận Đại Trùm = 20 như bản trước), không tăng theo tiến độ để người chơi đầy cửa hàng thắng được: Địa Ngục cho nhiều EXP hơn nên DPS cuối trận ~2.8 lần Cực Hạn, trùm cần dày tương ứng
     rateMult: 1.15,       // nhịp sinh quái x
     capMult: 1.25,         // trần số quái x
     wavePeriod: 90, waveRise: 72, waveAmp: 0.8, waveLow: 0.35, // sóng dâng 72s rồi lắng 18s
@@ -572,6 +572,27 @@ const BALANCE = {
     reliefAfterMini: 8,        // hạ Trùm nhỏ: ngưng sinh quái 8s
     contactStack: 0.2, contactMaxK: 6 // bị vây k quái cùng lúc: sát thương va chạm x(1 + 0.2(k-1)), tối đa k = 6
   },
+  // [TỰ ĐẶT] Đ1: hệ số máu quái tăng theo phút t, m(t) = hpA + hpB*(t/15)^hpP; máu Đại Trùm giữ hệ số cũ (bossHp)
+  curve: {
+    hard:    { hpA: 2.2, hpB: 1.6, hpP: 1.4, bossHp: 3 },   // 2.2 -> 2.8 (7:30) -> 3.8 (15:00)
+    extreme: { hpA: 4.5, hpB: 5.0, hpP: 1.4, bossHp: 7 }    // 4.5 -> 6.4 (7:30) -> 9.5 (15:00)
+  },
+  // [TỰ ĐẶT] Đ3 + Đ4: sóng quái (chu kỳ 90s: dâng 72s, lắng 18s) và bị vây k quái thì đòn va chạm x(1 + stack(k-1))
+  pressure: {
+    hard:    { waveAmp: 0.5, waveLow: 0.5, stack: 0.10, maxK: 4 },
+    extreme: { waveAmp: 0.5, waveLow: 0.5, stack: 0.15, maxK: 5 }
+  },
+  // [TỰ ĐẶT] Đ2: điểm tiến độ s (0..1) từ cửa hàng + thông thạo tướng; quái mạnh thêm theo s ở Khó, Cực Hạn, Địa Ngục
+  progress: {
+    w: { basic: 0.40, extra: 0.20, anima: 0.25, mastery: 0.15 },
+    basicIds: ['dmg', 'armor', 'maxhp', 'regen', 'crit', 'haste', 'area', 'dur', 'spd', 'proj'],
+    extraIds: ['dmg', 'armor', 'maxhp', 'regen', 'crit', 'haste'],
+    scale: { hard: { hp: 0.6, dmg: 0.3 }, extreme: { hp: 0.6, dmg: 0.3 }, hell: { hp: 0.6, dmg: 0.3 } }
+  },
+  // [TỰ ĐẶT] Đ6: khi Đại Trùm còn sống, quái thường sinh x0.5; máu Đại Trùm x1.25 để thời gian hạ trùm gần như cũ
+  bossFight: { spawnMult: 0.5, hpMult: 1.25 },
+  // [TỰ ĐẶT] Đ7: thẻ Tinh Luyện khi hết thẻ: mỗi lần +3% sát thương, +2% máu tối đa (cộng dồn trong trận)
+  refine: { dmg: 0.03, hp: 0.02 },
   // [TỰ ĐẶT] Chơi nhóm
   coop: {
     spawnMult: n => 1 + 0.5 * (n - 1),
@@ -644,16 +665,16 @@ const BALANCE = {
   },
   // [GỐC] & [TỰ ĐẶT] Cửa hàng nâng cấp vĩnh viễn + Sức Mạnh Đặc Nhiệm (100 nấc x 3000 vàng)
   shop: [
-    { id:'dmg',    name:'Sát Thương',      icon:'💥', max:5,   costs:[100,250,500,1000,2000],  per:0.10, fmt:v=>`+${Math.round(v*100)}%`, desc:'+10% Sát thương mỗi nấc.' },
-    { id:'armor',  name:'Giáp',            icon:'🛡️', max:5,   costs:[100,250,500,1000,2000],  per:5,    fmt:v=>`+${v}`, desc:'+5 Giáp mỗi nấc.' },
-    { id:'maxhp',  name:'Máu Tối Đa',      icon:'❤️', max:5,   costs:[100,250,500,1000,2000],  per:0.10, fmt:v=>`+${Math.round(v*100)}%`, desc:'+10% Máu tối đa mỗi nấc.' },
-    { id:'regen',  name:'Hồi Máu',         icon:'💚', max:5,   costs:[100,250,500,1000,2000],  per:3,    fmt:v=>`+${v}/s`, desc:'+3 Hồi máu/giây mỗi nấc.' },
+    { id:'dmg',    name:'Sát Thương',      icon:'💥', max:10, baseMax:5,   costs:[100,250,500,1000,2000,4000,6000,9000,13000,18000],  per:0.10, fmt:v=>`+${Math.round(v*100)}%`, desc:'+10% Sát thương mỗi nấc. Nấc 6-10: Bậc Địa Ngục.' }, // [TỰ ĐẶT] nấc 6-10 (Bậc Địa Ngục) và giá
+    { id:'armor',  name:'Giáp',            icon:'🛡️', max:10, baseMax:5,   costs:[100,250,500,1000,2000,4000,6000,9000,13000,18000],  per:5,    fmt:v=>`+${v}`, desc:'+5 Giáp mỗi nấc. Nấc 6-10: Bậc Địa Ngục.' }, // [TỰ ĐẶT] nấc 6-10 (Bậc Địa Ngục) và giá
+    { id:'maxhp',  name:'Máu Tối Đa',      icon:'❤️', max:10, baseMax:5,   costs:[100,250,500,1000,2000,4000,6000,9000,13000,18000],  per:0.10, fmt:v=>`+${Math.round(v*100)}%`, desc:'+10% Máu tối đa mỗi nấc. Nấc 6-10: Bậc Địa Ngục.' }, // [TỰ ĐẶT] nấc 6-10 (Bậc Địa Ngục) và giá
+    { id:'regen',  name:'Hồi Máu',         icon:'💚', max:10, baseMax:5,   costs:[100,250,500,1000,2000,4000,6000,9000,13000,18000],  per:3,    fmt:v=>`+${v}/s`, desc:'+3 Hồi máu/giây mỗi nấc. Nấc 6-10: Bậc Địa Ngục.' }, // [TỰ ĐẶT] nấc 6-10 (Bậc Địa Ngục) và giá
     { id:'spd',    name:'Tốc Chạy',        icon:'👟', max:5,   costs:[150,350,700,1400,2500],  per:0.05, fmt:v=>`+${Math.round(v*100)}%`, desc:'+5% Tốc chạy mỗi nấc.' },
     { id:'pickup', name:'Tầm Hút',         icon:'🧲', max:5,   costs:[100,250,500,1000,2000],  per:0.20, fmt:v=>`+${Math.round(v*100)}%`, desc:'+20% Tầm hút mỗi nấc.' },
     { id:'area',   name:'Kích Thước Vùng', icon:'📐', max:5,   costs:[150,350,700,1400,2500],  per:0.05, fmt:v=>`+${Math.round(v*100)}%`, desc:'+5% Kích thước vùng mỗi nấc.' },
     { id:'dur',    name:'Thời Gian HL',    icon:'⏳', max:5,   costs:[150,350,700,1400,2500],  per:0.05, fmt:v=>`+${Math.round(v*100)}%`, desc:'+5% Thời gian hiệu lực mỗi nấc.' },
-    { id:'crit',   name:'Chí Mạng',        icon:'🎯', max:5,   costs:[150,350,700,1400,2500],  per:5,    fmt:v=>`+${v}%`, desc:'+5% Chí mạng mỗi nấc.' },
-    { id:'haste',  name:'Giảm Hồi Chiêu',  icon:'⏱️', max:5,   costs:[150,350,700,1400,2500],  per:5,    fmt:v=>`+${v}`, desc:'+5 Giảm hồi chiêu mỗi nấc.' },
+    { id:'crit',   name:'Chí Mạng',        icon:'🎯', max:10, baseMax:5,   costs:[150,350,700,1400,2500,4000,6000,9000,13000,18000],  per:5,    fmt:v=>`+${v}%`, desc:'+5% Chí mạng mỗi nấc. Nấc 6-10: Bậc Địa Ngục.' }, // [TỰ ĐẶT] nấc 6-10 (Bậc Địa Ngục) và giá
+    { id:'haste',  name:'Giảm Hồi Chiêu',  icon:'⏱️', max:10, baseMax:5,   costs:[150,350,700,1400,2500,4000,6000,9000,13000,18000],  per:5,    fmt:v=>`+${v}`, desc:'+5 Giảm hồi chiêu mỗi nấc. Nấc 6-10: Bậc Địa Ngục.' }, // [TỰ ĐẶT] nấc 6-10 (Bậc Địa Ngục) và giá
     { id:'exp',    name:'EXP Nhận',        icon:'📘', max:5,   costs:[120,300,600,1200,2400],  per:0.05, fmt:v=>`+${Math.round(v*100)}%`, desc:'+5% EXP nhận mỗi nấc.' },
     { id:'proj',   name:'Số Đạn',          icon:'✨', max:2,   costs:[4000,12000],             per:1,    fmt:v=>`+${v}`, desc:'+1 Số đạn mỗi nấc (nâng cấp cao cấp).' },
     { id:'gold',   name:'Vàng Nhận',       icon:'🪙', max:5,   costs:[150,350,750,1500,3000],  per:0.10, fmt:v=>`+${Math.round(v*100)}%`, desc:'+10% Vàng nhận mỗi nấc.' },
@@ -687,7 +708,7 @@ const BALANCE = {
   // [GỐC] Ma trận tương tác Chỉ số -> Vũ khí (chỉ số KHÔNG có trong danh sách thì KHÔNG tác động lên vũ khí đó; có 'crit' mới chí mạng được)
   // [TỰ ĐẶT] Hệ số cân bằng theo tướng (nhân TOÀN BỘ sát thương của tướng đó). Số gốc của chiêu/vũ khí giữ nguyên;
   // hệ số này chỉ để bù chênh lệch sức mạnh, chỉnh theo kết quả ?sim=1. 1 = đúng như gốc.
-  heroTune: { cat_gunner: 2.75, dove_singer: 0.78, lion_shield: 0.66, bear_tentacle: 0.84, shark_blood: 0.86, wolf_wind: 0.74, bunny_blade: 0.62, fox_portal: 3.05, bat_feather: 0.55 },
+  heroTune: { cat_gunner: 2.75, dove_singer: 0.90, lion_shield: 0.86, bear_tentacle: 0.92, shark_blood: 0.95, wolf_wind: 0.74, bunny_blade: 0.80, fox_portal: 3.05, bat_feather: 0.55 }, // Đ8 [TỰ ĐẶT] tăng Bồ Câu x1.15, Sư Tử x1.3, Gấu x1.1, Cá Mập x1.1, Thỏ x1.3 (bot đo: các tướng này chỉ gây 25-50% máu Đại Trùm Địa Ngục)
   weaponScales: {
     // 20 Vũ khí phụ
     ring_mine:   ['dmg','haste','area','proj'],
@@ -1129,14 +1150,47 @@ const MAPS = [
 
 const DIFFS = BALANCE.difficulty;
 // Hệ số độ khó theo phút (Địa Ngục thay đổi theo thời gian; các độ khó khác giữ hệ số cố định như cũ)
-function diffHpMult(diff, min) { return diff === 'hell' ? BALANCE.hell.hpAt(min) : (DIFFS[diff] || DIFFS.story).hpMult; }
-function diffDmgMult(diff, min) { return diff === 'hell' ? BALANCE.hell.dmgAt(min) : (DIFFS[diff] || DIFFS.story).dmgMult; }
-function diffSkillMult(diff, min) { return diff === 'hell' ? BALANCE.hell.skillAt(min) : (DIFFS[diff] || DIFFS.story).skillMult; }
+// Đ2: quái mạnh thêm theo điểm tiến độ s của phòng (game.progS, chủ phòng tính lúc vào trận)
+function progScale(diff, key) { const sc = BALANCE.progress.scale[diff]; return sc ? 1 + sc[key] * (game.progS || 0) : 1; }
+function diffHpBase(diff, min) {
+  if (diff === 'hell') return BALANCE.hell.hpAt(min);
+  const c = BALANCE.curve[diff];
+  if (c) return c.hpA + c.hpB * Math.pow(Math.min(1.2, Math.max(0, min) / 15), c.hpP); // Đ1
+  return (DIFFS[diff] || DIFFS.story).hpMult;
+}
+function diffHpMult(diff, min) { return diffHpBase(diff, min) * progScale(diff, 'hp'); }
+function diffDmgMult(diff, min) { return (diff === 'hell' ? BALANCE.hell.dmgAt(min) : (DIFFS[diff] || DIFFS.story).dmgMult) * progScale(diff, 'dmg'); }
+function diffSkillMult(diff, min) { return (diff === 'hell' ? BALANCE.hell.skillAt(min) : (DIFFS[diff] || DIFFS.story).skillMult) * progScale(diff, 'dmg'); }
+// Hệ số máu Đại Trùm (Đ1 giữ hệ số cũ, Đ2 theo tiến độ, Đ6 x1.25); Thử Thách Trùm giữ nguyên như cũ
+function bossHpMult(diff) {
+  if (diff === 'bossrush') return (DIFFS.bossrush).hpMult;
+  const base = diff === 'hell' ? BALANCE.hell.bossHpMult : (BALANCE.curve[diff] ? BALANCE.curve[diff].bossHp : (DIFFS[diff] || DIFFS.story).hpMult);
+  return base * (diff === 'hell' ? 1 : progScale(diff, 'hp')) * BALANCE.bossFight.hpMult;
+}
+// Áp lực (Đ3 sóng quái, Đ4 bị vây): Địa Ngục dùng BALANCE.hell, Khó/Cực Hạn dùng BALANCE.pressure
+function pressureCfg(diff) {
+  if (diff === 'hell') { const H = BALANCE.hell; return { waveAmp: H.waveAmp, waveLow: H.waveLow, stack: H.contactStack, maxK: H.contactMaxK }; }
+  return BALANCE.pressure[diff] || null;
+}
+function roomProgS() {
+  const ps = Object.values(game.players || {}).map(p => p.id === net.uid ? playerProgS(p.heroId) : (typeof p.progS === 'number' ? p.progS : 0));
+  return ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : 0;
+}
+// Điểm tiến độ s của một người chơi: 0 (chưa mua gì) .. 1 (cửa hàng + Bậc Địa Ngục + Sức Mạnh Đặc Nhiệm + thông thạo đầy)
+function playerProgS(heroId) {
+  const P = BALANCE.progress, item = id => SHOP_ITEMS.find(x => x.id === id);
+  let basic = 0, extra = 0;
+  for (const id of P.basicIds) { const it = item(id), bm = it.baseMax || it.max; basic += Math.min(bm, save.shop[id] || 0) / bm; }
+  for (const id of P.extraIds) { const it = item(id), bm = it.baseMax || it.max; extra += Math.max(0, Math.min(it.max, save.shop[id] || 0) - bm) / Math.max(1, it.max - bm); }
+  const s = P.w.basic * basic / P.basicIds.length + P.w.extra * extra / P.extraIds.length
+          + P.w.anima * Math.min(100, save.shop.anima || 0) / 100 + P.w.mastery * (getMastery(heroId).lv - 1) / 39;
+  return Math.max(0, Math.min(1, s));
+}
 function isHardPlus(diff) { return diff === 'hard' || diff === 'extreme' || diff === 'hell'; }
 // Sóng Địa Ngục: dâng tuyến tính 0 -> 1 trong waveRise giây, rồi lắng ở mức waveLow tới hết chu kỳ
-function hellWave(sec) {
-  const H = BALANCE.hell, ph = sec % H.wavePeriod;
-  return ph < H.waveRise ? 1 + H.waveAmp * (ph / H.waveRise) : H.waveLow;
+function hellWave(sec, cfg) {
+  const H = BALANCE.hell, ph = sec % H.wavePeriod, c = cfg || H;
+  return ph < H.waveRise ? 1 + c.waveAmp * (ph / H.waveRise) : c.waveLow;
 }
 const SHOP_ITEMS = BALANCE.shop;
 
@@ -1456,9 +1510,9 @@ function computeStats(p) {
   const pas = p.passives;
   const anima = save.shop.anima || 0;
 
-  let maxHp = (h.hp + (pas.maxhp || 0) * 150 + (mLv - 1) * 6) * (1 + shopVal('maxhp'));
+  let maxHp = (h.hp + (pas.maxhp || 0) * 150 + (mLv - 1) * 6) * (1 + shopVal('maxhp')) * (1 + BALANCE.refine.hp * (p.refine || 0)); // Đ7 Tinh Luyện
   if (hasAug(p, 'regen_tissue')) maxHp *= 1 + 0.005 * (p.tissueStacks || 0); // [GỐC] +0.5% Máu tối đa mỗi gói hồi máu đã nhặt
-  let dmgMult = 1 + (pas.dmg || 0) * 0.10 + shopVal('dmg') + anima * 0.01 + (mLv - 1) * 0.008;
+  let dmgMult = 1 + (pas.dmg || 0) * 0.10 + shopVal('dmg') + anima * 0.01 + (mLv - 1) * 0.008 + BALANCE.refine.dmg * (p.refine || 0); // Đ7 Tinh Luyện
   let armor = h.armor + (pas.armor || 0) * 8 + shopVal('armor') + (p.stackArmorT > 0 ? Math.min(40, p.stackArmor * 4) : 0);
   let crit = BALANCE.player.baseCrit + h.crit + (pas.crit || 0) * 8 + shopVal('crit');
   let critDmg = BALANCE.player.baseCritDmg;
@@ -2786,6 +2840,7 @@ function pickupOrb(me, o) {
 //    Firebase: đăng nhập Google, lưu tiến độ lên tài khoản, ghép phòng, đường dự phòng.
 //    WebRTC: trong trận các máy nối THẲNG tới máy chủ phòng (không qua máy chủ, không tốn hạn mức).
 // ============================================================================
+const GAME_VERSION = '2026-12-12b'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
 const MAX_ROOM = 5; // [TỰ ĐẶT] bản gốc tối đa 4 người
 const RTC_CFG = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 // TURN Cloudflare qua Worker riêng (thư mục worker-turn/). Để trống = chỉ dùng STUN như cũ, rồi rơi về Firebase.
@@ -3096,9 +3151,9 @@ async function createRoomInner(name, heroId, mapIdx, diff) {
   }
   net.solo = false; net.uid = net.account.uid; net.roomCode = code; net.isHost = true;
   await dbM.set(dbM.ref(db, `rooms/${code}`), null).catch(() => {});
-  await dbM.set(dbM.ref(db, `rooms/${code}/meta`), { status:'lobby', host:net.uid, hostName:name, mapIdx, diff, elapsed:0, round:1, result:null, created: Date.now() });
+  await dbM.set(dbM.ref(db, `rooms/${code}/meta`), { status:'lobby', host:net.uid, hostName:name, mapIdx, diff, elapsed:0, round:1, result:null, created: Date.now(), ver: GAME_VERSION });
   const myRef = dbM.ref(db, `rooms/${code}/players/${net.uid}`);
-  await dbM.set(myRef, { name, heroId, slot:0, x:WORLD_SIZE/2, y:WORLD_SIZE/2, hp:400, maxHp:400, shield:0, level:1, downed:false, ts: Date.now() });
+  await dbM.set(myRef, { name, heroId, slot:0, x:WORLD_SIZE/2, y:WORLD_SIZE/2, hp:400, maxHp:400, shield:0, level:1, downed:false, ts: Date.now(), ver: GAME_VERSION, progS: playerProgS(heroId) });
   dbM.onDisconnect(myRef).remove();
   attachRoom(code);
   return code;
@@ -3119,11 +3174,12 @@ async function joinRoomInner(code, name, heroId) {
   const uid = net.account.uid;
   if (val.meta.host !== uid && !existing[val.meta.host]) throw new Error(`Chủ phòng ${val.meta.hostName || ''} chưa vào phòng ${code}.`);
   if (Object.keys(existing).length >= MAX_ROOM && !existing[uid]) throw new Error(`Phòng đã đủ ${MAX_ROOM} người.`);
+  if (val.meta.ver !== GAME_VERSION) throw new Error(`Phòng ${code} đang dùng bản game khác. Hai người cần tải lại trang (Ctrl+F5) để cùng bản mới rồi tạo phòng lại.`);
   const used = new Set(Object.values(existing).map(p => p.slot));
   let slot = 0; while (used.has(slot) && slot < MAX_ROOM) slot++;
   net.solo = false; net.uid = uid; net.roomCode = code; net.isHost = val.meta.host === uid;
   const myRef = dbM.ref(db, `rooms/${code}/players/${uid}`);
-  await dbM.set(myRef, { name, heroId, slot, x:WORLD_SIZE/2, y:WORLD_SIZE/2, hp:400, maxHp:400, shield:0, level:1, downed:false, ts: Date.now() });
+  await dbM.set(myRef, { name, heroId, slot, x:WORLD_SIZE/2, y:WORLD_SIZE/2, hp:400, maxHp:400, shield:0, level:1, downed:false, ts: Date.now(), ver: GAME_VERSION, progS: playerProgS(heroId) });
   dbM.onDisconnect(myRef).remove();
   attachRoom(code);
   return code;
@@ -3155,6 +3211,7 @@ function attachRoom(code) {
     for (const id of Object.keys(game.players)) if (!data[id]) { delete game.players[id]; if (net.peers[id]) closePeer(net.peers[id]); }
     for (const [id, p] of Object.entries(data)) {
       if (!game.players[id]) game.players[id] = makePlayer(id, p.name, p.heroId, p.slot);
+      game.players[id].ver = p.ver; game.players[id].progS = typeof p.progS === 'number' ? p.progS : 0;
       if (id === net.uid) continue;
       applyRemoteState({ id, ts: p.ts || 0, x: p.x, y: p.y, hp: p.hp, sh: p.shield, lv: p.level, dn: p.downed, mhp: p.maxHp,
         w: p.weapons, pa: p.passives, au: p.augments, name: p.name, hero: p.heroId }, now);
@@ -3215,7 +3272,7 @@ function renderOnlineLobbyBox() {
   const hostId = game.meta?.host;
   document.getElementById('wait-players').innerHTML = `${list.length}/${MAX_ROOM} người: ` + list.map(p => {
     const link = p.id === net.uid ? '' : (net.isHost ? (net.peers[p.id]?.open ? (net.peers[p.id].relay ? ' 🔗<small>(relay)</small>' : ' 🔗') : ' ☁️') : '');
-    return `${p.id === hostId ? '👑 ' : ''}${escapeHtml(p.name || '')}${link}`;
+    return `${p.id === hostId ? '👑 ' : ''}${escapeHtml(p.name || '')}${link}${p.ver && p.ver !== GAME_VERSION || (!p.ver && p.id !== net.uid) ? ' ⚠️<small>(bản cũ, cần tải lại trang)</small>' : ''}`;
   }).join(' • ');
   document.getElementById('wait-link').textContent = inviteLink(net.roomCode);
   document.getElementById('btn-start-online').style.display = net.isHost ? 'inline-block' : 'none';
@@ -3746,7 +3803,7 @@ function spawnMob(type, nearX, nearY) {
   const baseHp = BALANCE.enemies.hpAtMin(min);
   const baseDmg = BALANCE.enemies.dmgAtMin(min);
   const coopHpM = type >= 10 ? BALANCE.coop.bossHpMult(pCount) : 1;
-  const hpM = (game.diff === 'hell' && type === 14) ? BALANCE.hell.bossHpMult : diffHpMult(game.diff, min);
+  const hpM = type === 14 ? bossHpMult(game.diff) : diffHpMult(game.diff, min);
   const hp = baseHp * def.hpM * hpM * coopHpM;
   const dmg = baseDmg * def.dmgM * (type >= 10 ? diffSkillMult(game.diff, min) : diffDmgMult(game.diff, min));
 
@@ -4234,6 +4291,9 @@ function startMatchLocal() {
   game.banishesLeft = Math.floor(shopVal('banish'));
   game.spawnAcc = 0; game.nextEliteAt = game.diff === 'hell' ? BALANCE.hell.eliteStart : BALANCE.spawn.eliteStart; game.mini5Done = false; game.mini10Done = false;
   game.reliefT = 0; game.hellMiniDone = 0;
+  // Đ2: điểm tiến độ của phòng = trung bình các người chơi (mỗi máy tự báo điểm của mình khi vào phòng)
+  if (!net.solo && game.meta && typeof game.meta.progS === 'number') game.progS = game.meta.progS; // online: chủ phòng tính, mọi máy dùng chung
+  else game.progS = roomProgS();
   game.bigBossSpawned = false; game.augMinsDone.clear();
 
   // Map objectives
@@ -4269,6 +4329,7 @@ function startMatchLocal() {
 
   const me = game.players[net.uid];
   if (me) {
+    me.refine = 0;
     const st = computeStats(me);
     me.maxHp = st.maxHp; me.hp = st.maxHp; me.shield = 0;
     const sa = (me.slot || 0) * (Math.PI * 2 / 5), sr = net.solo ? 0 : 170; // online: mỗi người đứng 1 góc quanh điểm xuất phát
@@ -4716,17 +4777,21 @@ function updateMatch(dt, now) {
       const min = Math.floor(game.elapsed / 60);
       const minF = game.elapsed / 60;
       const HELL = game.diff === 'hell' ? BALANCE.hell : null;
+      const PR = pressureCfg(game.diff);
       let rateNow = BALANCE.spawn.rateAtMin(minF);
       let capNow = BALANCE.spawn.capAtMin(minF);
+      rateNow *= BALANCE.coop.spawnMult(Math.max(1, Object.keys(game.players).length)); // Đ5: chơi nhóm thêm quái
+      if (PR) rateNow *= hellWave(game.elapsed, PR); // Đ3: sóng quái
       if (HELL) {
-        // Địa Ngục: sóng dâng/lắng, nhân theo số người chơi, ngưng sinh khi vừa hạ Trùm nhỏ
-        rateNow *= HELL.rateMult * hellWave(game.elapsed) * BALANCE.coop.spawnMult(Math.max(1, Object.keys(game.players).length));
+        // Địa Ngục: nhịp và trần quái cao hơn, ngưng sinh khi vừa hạ Trùm nhỏ
+        rateNow *= HELL.rateMult;
         capNow = Math.round(capNow * HELL.capMult);
         if (game.reliefT > 0) { game.reliefT -= timeDt; rateNow = 0; }
       }
+      let aliveCnt = 0, bossAlive = false;
+      for (const mm of monsterPool) { if (!mm.active) continue; if (mm.type < 10) aliveCnt++; else if (mm.type === 14) bossAlive = true; }
+      if (bossAlive) rateNow *= BALANCE.bossFight.spawnMult; // Đ6: trận Đại Trùm tập trung hơn
       game.spawnAcc += timeDt * rateNow;
-      let aliveCnt = 0;
-      for (const mm of monsterPool) if (mm.active && mm.type < 10) aliveCnt++;
       while (game.spawnAcc >= 1) {
         game.spawnAcc -= 1;
         if (aliveCnt >= capNow) continue;
@@ -4819,14 +4884,14 @@ const _hellTouch = new Map();
 function updateMonsters(dt) {
   const pl = Object.values(game.players).filter(p => !p.downed);
   if (!pl.length) return;
-  const hellStack = game.diff === 'hell' && net.isHost;
+  const PR = pressureCfg(game.diff);
+  const hellStack = !!(PR && PR.stack > 0) && net.isHost;
   if (hellStack) _hellTouch.clear();
   updateMonstersInner(dt, pl, hellStack);
   if (hellStack && _hellTouch.size) {
-    // Địa Ngục: bị vây nhiều quái cùng lúc thì đòn va chạm nặng hơn (một đòn mỗi khung hình, vẫn theo bất tử 0.4s)
-    const H = BALANCE.hell;
+    // Đ4 (Khó, Cực Hạn, Địa Ngục): bị vây nhiều quái cùng lúc thì đòn va chạm nặng hơn (một đòn mỗi khung hình, vẫn theo bất tử 0.4s)
     for (const [p, c] of _hellTouch) {
-      const mult = c.bigHit ? 1 : 1 + H.contactStack * (Math.min(c.k, H.contactMaxK) - 1);
+      const mult = c.bigHit ? 1 : 1 + PR.stack * (Math.min(c.k, PR.maxK) - 1);
       damagePlayer(p, c.dmg * mult, false);
     }
   }
@@ -6056,6 +6121,7 @@ function buildLevelUpCards() {
   let chosen = pool.slice(0, 3);
   if (!chosen.length) {
     chosen = [
+      { kind:'refine', id:'r', name:'Tinh Luyện', icon:'💠', desc:`Mọi thứ đã tối đa! +${Math.round(BALANCE.refine.dmg*100)}% sát thương, +${Math.round(BALANCE.refine.hp*100)}% máu tối đa (cộng dồn)` },
       { kind:'max_gold', id:'g', name:'Nhận 25 Vàng', icon:'🪙', desc:'Mọi vũ khí & nội tại đã tối đa!' },
       { kind:'max_heal', id:'h', name:'Hồi 25% Máu', icon:'💚', desc:'Hồi ngay 25% máu tối đa!' }
     ];
@@ -6178,6 +6244,9 @@ function pickCard(c) {
     if (isHardPlus(game.diff) && nPas >= 4) completeQuest('q_slot2');
   } else if (c.kind === 'aug') {
     me.augments.push(c.id);
+  } else if (c.kind === 'refine') {
+    me.refine = (me.refine || 0) + 1;
+    const st = computeStats(me), r = me.hp / Math.max(1, me.maxHp); me.maxHp = st.maxHp; me.hp = Math.min(st.maxHp, r * st.maxHp + st.maxHp * BALANCE.refine.hp);
   } else if (c.kind === 'max_gold') {
     game.goldRun += 25;
   } else if (c.kind === 'max_heal') {
@@ -6360,7 +6429,7 @@ function getAnimaUnlockStatus() {
   // [TỰ ĐẶT] Mở khóa Sức Mạnh Đặc Nhiệm khi tổng số nấc đã nâng ở các mục cơ bản đạt >= 80% (hoặc đã có sẵn từ save cũ)
   const basic = SHOP_ITEMS.filter(x => x.id !== 'anima');
   let curSum = 0, maxSum = 0;
-  for (const b of basic) { curSum += Math.min(b.max, save.shop[b.id] || 0); maxSum += b.max; }
+  for (const b of basic) { const bm = b.baseMax || b.max; curSum += Math.min(bm, save.shop[b.id] || 0); maxSum += bm; } // Bậc Địa Ngục (nấc 6-10) không tính
   const req = Math.ceil(maxSum * 0.8);
   const unlocked = curSum >= req || (save.shop.anima || 0) > 0;
   return { unlocked, curSum, req, maxSum };
@@ -6504,8 +6573,12 @@ document.getElementById('btn-join-room').addEventListener('click', async () => {
 });
 document.getElementById('btn-start-online').addEventListener('click', () => {
   if (!net.isHost || !net.fb) return;
+  const old = Object.values(game.players).filter(p => p.id !== net.uid && p.ver !== GAME_VERSION);
+  if (old.length) { menuError(`${old.map(p => p.name || '?').join(', ')} đang dùng bản game cũ. Nhờ họ tải lại trang (Ctrl+F5) rồi vào lại phòng.`); return; }
+  menuError('');
   net.fb.dbM.update(net.fb.dbM.ref(net.fb.db, `rooms/${net.roomCode}/meta`), {
-    status: 'playing', mapIdx: selMapIdx, diff: document.getElementById('sel-diff').value, elapsed: 0, round: (game.meta?.round || 0) + 1
+    status: 'playing', mapIdx: selMapIdx, diff: document.getElementById('sel-diff').value, elapsed: 0, round: (game.meta?.round || 0) + 1,
+    ver: GAME_VERSION, progS: roomProgS()
   });
 });
 document.getElementById('btn-leave-online').addEventListener('click', () => leaveRoom());
