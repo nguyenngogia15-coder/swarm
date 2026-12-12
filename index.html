@@ -2840,7 +2840,7 @@ function pickupOrb(me, o) {
 //    Firebase: đăng nhập Google, lưu tiến độ lên tài khoản, ghép phòng, đường dự phòng.
 //    WebRTC: trong trận các máy nối THẲNG tới máy chủ phòng (không qua máy chủ, không tốn hạn mức).
 // ============================================================================
-const GAME_VERSION = '2026-12-12b'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
+const GAME_VERSION = '2026-12-12c'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
 const MAX_ROOM = 5; // [TỰ ĐẶT] bản gốc tối đa 4 người
 const RTC_CFG = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 // TURN Cloudflare qua Worker riêng (thư mục worker-turn/). Để trống = chỉ dùng STUN như cũ, rồi rơi về Firebase.
@@ -2855,7 +2855,7 @@ function withTimeout(p, ms) {
   let t; return Promise.race([p, new Promise(res => { t = setTimeout(() => res(null), ms); })]).finally(() => clearTimeout(t));
 }
 
-async function fetchTurnServers() {
+async function fetchTurnServers(waitMs = TURN_TIMEOUT_MS) {
   const user = net.fb?.auth?.currentUser;
   if (!user) return null;
   const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -2873,22 +2873,26 @@ async function fetchTurnServers() {
     return { servers: data.iceServers, ttlMs: (Number(data.ttl) > 0 ? Number(data.ttl) : 0) * 1000 };
   })();
   job.catch(() => {});
-  const r = await withTimeout(job.catch(e => { console.warn('[net] TURN lỗi, dùng STUN:', e && e.message); return null; }), TURN_TIMEOUT_MS);
-  if (!r) { try { ctl && ctl.abort(); } catch (_) {} return null; }
+  const safe = job.catch(e => { console.warn('[net] TURN lỗi, dùng STUN:', e && e.message); net.turnState = 'lỗi'; return null; });
+  // Worker trả lời chậm (khởi động nguội) thì KHÔNG hủy: kết quả về muộn vẫn được lưu cho lần nối lại
+  safe.then(r => { if (r && !turnCache.servers) { turnCache.servers = r.servers; turnCache.exp = Date.now() + Math.max(0, r.ttlMs - TURN_REFRESH_BEFORE_MS); turnCache.failAt = 0; net.turnState = 'có'; } });
+  const r = await withTimeout(safe, waitMs);
+  if (!r) { console.warn('[net] TURN chưa về sau', waitMs, 'ms, tạm dùng STUN'); return null; }
+  net.turnState = 'có';
   return r;
 }
 
 // Cấu hình ICE cho RTCPeerConnection: STUN hiện có + TURN (nếu lấy được). Không bao giờ chờ quá TURN_TIMEOUT_MS.
-async function getRtcCfg() {
+async function getRtcCfg(waitMs = TURN_TIMEOUT_MS) {
   if (!TURN_ENDPOINT) return RTC_CFG;
   const now = Date.now();
   if (turnCache.servers && now < turnCache.exp) return { iceServers: [...RTC_CFG.iceServers, ...turnCache.servers] };
   if (turnCache.failAt && now - turnCache.failAt < TURN_RETRY_MS) return RTC_CFG;
   if (!turnCache.pending) {
-    turnCache.pending = fetchTurnServers().then(r => {
+    turnCache.pending = fetchTurnServers(waitMs).then(r => {
       if (r && r.ttlMs > TURN_REFRESH_BEFORE_MS) { turnCache.servers = r.servers; turnCache.exp = Date.now() + r.ttlMs - TURN_REFRESH_BEFORE_MS; turnCache.failAt = 0; }
       else if (r) { turnCache.servers = r.servers; turnCache.exp = 0; turnCache.failAt = 0; return r.servers; } // ttl lạ: dùng 1 lần, không cache
-      else { turnCache.servers = null; turnCache.exp = 0; turnCache.failAt = Date.now(); }
+      else if (!turnCache.servers) { turnCache.exp = 0; turnCache.failAt = Date.now(); }
       return turnCache.servers;
     }).catch(() => { turnCache.failAt = Date.now(); return null; }).finally(() => { turnCache.pending = null; });
   }
@@ -3286,7 +3290,7 @@ function renderOnlineLobbyBox() {
       const direct = ids.filter(id => net.peers[id]?.open).length, relay = ids.filter(id => net.peers[id]?.open && net.peers[id].relay).length;
       note.textContent = `👑 Bạn là chủ phòng: máy bạn tính quái cho cả phòng. Khi chơi hãy giữ tab này mở (không thu nhỏ). · 🔗 ${direct}/${ids.length} nối thẳng${relay ? ` (${relay} relay)` : ''}`;
     }
-    else note.textContent = net.hostPeer?.open ? `🔗 Đã nối thẳng tới chủ phòng${net.hostPeer.relay ? ' (relay)' : ''}.` : '☁️ Đang nối tới chủ phòng…';
+    else note.textContent = net.hostPeer?.open ? `🔗 Đã nối thẳng tới chủ phòng${net.hostPeer.relay ? ' (relay)' : ''}.` : `☁️ Đang nối tới chủ phòng…${net.turnState ? ` (TURN: ${net.turnState})` : ''}`;
   }
 }
 
@@ -3307,7 +3311,7 @@ function closeAllPeers() {
   for (const p of Object.values(net.peers)) closePeer(p);
   if (net.hostPeer) closePeer(net.hostPeer);
   if (net.hostListenUnsub) { try { net.hostListenUnsub(); } catch (_) {} }
-  net.hostListen = false; net.hostListenUnsub = null; net.peers = {}; net.hostPeer = null;
+  net.hostListen = false; net.hostListenUnsub = null; net.peers = {}; net.hostPeer = null; net.hostOffer = {}; net.p2pTries = 0;
 }
 
 function setupChannel(peer, ch) {
@@ -3350,8 +3354,12 @@ function startHostSignaling(code) {
 }
 
 async function hostAcceptPeer(code, cuid, offer) {
+  // Cùng một offer có thể tới từ 2 listener (khách tải lại / nối lại): chỉ xử lý 1 lần, nếu không 2 answer đè nhau làm hỏng kết nối
+  net.hostOffer = net.hostOffer || {};
+  if (net.hostOffer[cuid] === offer.sdp) return;
+  net.hostOffer[cuid] = offer.sdp;
   const cfg = await getRtcCfg();
-  if (!net.fb || net.roomCode !== code) return;
+  if (!net.fb || net.roomCode !== code || net.hostOffer[cuid] !== offer.sdp) return;
   if (net.peers[cuid]) closePeer(net.peers[cuid]);
   const { db, dbM } = net.fb;
   const base = `rooms/${code}/rtc/${cuid}`;
@@ -3381,7 +3389,7 @@ async function startClientP2P(code, hostUid) {
   if (net.p2pStarting) return; // đang lấy cấu hình ICE: tránh tạo 2 kết nối khi meta đổi liên tục
   net.p2pStarting = true;
   let cfg;
-  try { cfg = await getRtcCfg(); } finally { net.p2pStarting = false; }
+  try { cfg = await getRtcCfg((net.p2pTries || 0) > 0 ? 9000 : TURN_TIMEOUT_MS); } finally { net.p2pStarting = false; } // [TỰ ĐẶT] lần thử lại chờ TURN tới 9 giây
   if (!net.fb || net.roomCode !== code || net.isHost || net.hostPeer) return;
   const { db, dbM } = net.fb;
   const base = `rooms/${code}/rtc/${net.uid}`;
@@ -3408,6 +3416,14 @@ async function startClientP2P(code, hostUid) {
   await dbM.set(dbM.ref(db, `${base}/offer`), { type: off.type, sdp: off.sdp });
   setTimeout(() => {
     if (net.hostPeer === peer && !peer.open && net.roomCode) {
+      const hasTurn = (cfg.iceServers || []).some(sv => [].concat(sv.urls).some(u => /^turns?:/.test(u)));
+      console.warn('[net] chưa nối thẳng sau 12s; ICE:', pc.iceConnectionState, '· TURN:', hasTurn ? 'có' : 'không');
+      if ((net.p2pTries || 0) < 2 && net.roomCode === code && !net.isHost) { // [TỰ ĐẶT] thử lại tối đa 2 lần
+        net.p2pTries = (net.p2pTries || 0) + 1;
+        closePeer(peer); turnCache.failAt = 0;
+        startClientP2P(code, hostUid);
+        return;
+      }
       showNetToast('Không nối thẳng được tới chủ phòng, đang chơi qua máy chủ (vẫn chơi bình thường).', 5000);
     }
   }, 12000);
@@ -3711,6 +3727,131 @@ function spawnParts(x, y, color, n, spd = 150, life = 0.4, sz = 4) {
   }
 }
 
+// ============================================================================
+// CHIÊU RIÊNG CỦA 4 ĐẠI TRÙM (thiết kế nguyên bản của game). Mọi con số ở đây là [TỰ ĐẶT].
+// Chỉ dùng vùng cảnh báo tròn/thẳng + đạn của quái, là những thứ đã đồng bộ online sẵn.
+// bossAttack trả về thời gian hồi (giây) tới chiêu kế tiếp.
+// ============================================================================
+function bossCirc(x, y, r, dmg, life, extra) {
+  const z = { kind:'warn_circle', x:Math.max(30, Math.min(WORLD_SIZE - 30, x)), y:Math.max(30, Math.min(WORLD_SIZE - 30, y)), r, dmg, life, maxLife:life };
+  if (extra) Object.assign(z, extra);
+  game.zones.push(z); return z;
+}
+function bossLine(x, y, a, len, w, dmg, life, extra) {
+  const z = { kind:'warn_line', x, y, a, len, w, dmg, life, maxLife:life };
+  if (extra) Object.assign(z, extra);
+  game.zones.push(z); return z;
+}
+function bossShots(x, y, n, spd, dmg, a0 = 0, color = '#ef4444') {
+  const ringHit = {}; // mỗi loạt: tối đa 1 viên trúng mỗi người
+  for (let k = 0; k < n; k++) {
+    const a = a0 + (k / n) * Math.PI * 2, pr = allocProj();
+    if (pr) Object.assign(pr, { active:true, kind:'ebullet', isEnemy:true, isBossShot:true, ringHit, x, y, vx:Math.cos(a) * spd, vy:Math.sin(a) * spd, r:9, dmg, life:2.6, maxLife:2.6, color });
+  }
+}
+function bossLater(m, t, f) { (m.bq || (m.bq = [])).push({ t, f }); }
+function bossAim(m, tgt) { return Math.atan2(tgt.y - m.y, tgt.x - m.x); }
+
+function bossAttack(m, tgt) {
+  const p2 = !!m.phase2, D = m.dmg, mi = game.mapIdx;
+  m.bossAtk = (m.bossAtk || 0) + 1;
+  const aliveTgt = () => { // người gần nhất còn đứng (mục tiêu có thể đã gục giữa các bước chiêu)
+    let best = tgt, bd = Infinity;
+    for (const p of Object.values(game.players)) { if (p.downed) continue; const d = Math.hypot(p.x - m.x, p.y - m.y); if (d < bd) { bd = d; best = p; } }
+    return best;
+  };
+  if (mi === 0) { // Sâu Đất Khổng Lồ: trồi lên dưới chân, phun axit, rung chấn
+    const k = m.bossAtk % 3;
+    if (k === 1) {
+      const dig = (t0) => bossLater(m, t0, () => { const t = aliveTgt(); bossCirc(t.x, t.y, 170, D * 1.6, 1.2, { mob:m, shots:p2 ? 14 : 10, shotSpd:240, ringShots:true }); });
+      dig(0); if (p2) dig(1.5);
+      return p2 ? 4.4 : 3.2;
+    } else if (k === 2) {
+      const a = bossAim(m, tgt), n = p2 ? 5 : 3;
+      for (let j = 0; j < n; j++) bossLine(m.x, m.y, a + (j - (n - 1) / 2) * 0.32, 560, 70, D * 1.2, 0.9);
+      return p2 ? 2.0 : 2.6;
+    } else {
+      const waves = p2 ? 4 : 3, cx = m.x, cy = m.y;
+      for (let w = 0; w < waves; w++) bossLater(m, w * 0.38, () => {
+        const R = 160 + w * 135, n = 6 + w * 3, off = w * 0.4;
+        for (let j = 0; j < n; j++) { const a = off + (j / n) * Math.PI * 2; bossCirc(cx + Math.cos(a) * R, cy + Math.sin(a) * R, 78, D * 1.2, 0.9); }
+      });
+      return waves * 0.38 + (p2 ? 1.6 : 2.2);
+    }
+  } else if (mi === 1) { // Quái Cá Mập Máu: lao cắn liên hoàn, xoáy máu, vây lướt chữ X
+    const k = m.bossAtk % 3;
+    if (k === 1) {
+      const n = p2 ? 4 : 3;
+      for (let j = 0; j < n; j++) bossLater(m, j * 0.85, () => { const t = aliveTgt(); bossLine(m.x, m.y, bossAim(m, t), 520, 90, D * 1.4, 0.75, { mob:m }); });
+      return n * 0.85 + (p2 ? 1.0 : 1.6);
+    } else if (k === 2) {
+      const cx = m.x, cy = m.y;
+      bossCirc(cx, cy, 230, D * 1.3, 1.0);
+      bossLater(m, 1.0, () => bossShots(cx, cy, 16, 250, D * 0.6, 0, '#ff2a4a'));
+      bossLater(m, 1.35, () => bossShots(cx, cy, 16, 250, D * 0.6, Math.PI / 16, '#ff2a4a'));
+      if (p2) bossLater(m, 1.7, () => bossShots(cx, cy, 16, 300, D * 0.6, 0, '#ff2a4a'));
+      return p2 ? 3.0 : 3.4;
+    } else {
+      const a0 = bossAim(m, tgt) + Math.PI / 4, n = p2 ? 3 : 2, L = 960;
+      for (let j = 0; j < n; j++) { const a = a0 + j * Math.PI / n; bossLine(tgt.x - Math.cos(a) * L / 2, tgt.y - Math.sin(a) * L / 2, a, L, 80, D * 1.3, 1.0); }
+      return p2 ? 2.0 : 2.6;
+    }
+  } else if (mi === 2) { // Nữ Hoàng Hư Không: dạng 1 bắn xa, dạng 2 (dưới 50% máu) thợ săn chớp nhoáng
+    const k = m.bossAtk % (p2 ? 4 : 3);
+    if (k === 1) {
+      const lanes = p2 ? 3 : 1, a = bossAim(m, tgt);
+      for (let l = 0; l < lanes; l++) {
+        const aa = a + (l - (lanes - 1) / 2) * 0.45;
+        for (let j = 0; j < 6; j++) bossLater(m, j * 0.13, () => bossCirc(m.x + Math.cos(aa) * (120 + j * 110), m.y + Math.sin(aa) * (120 + j * 110), 85, D * 1.2, 0.9));
+      }
+      return p2 ? 2.2 : 2.8;
+    } else if (k === 2) {
+      const cx = tgt.x, cy = tgt.y, L = 1000;
+      const cross = (a0, t0) => bossLater(m, t0, () => { for (let j = 0; j < 2; j++) { const a = a0 + j * Math.PI / 2; bossLine(cx - Math.cos(a) * L / 2, cy - Math.sin(a) * L / 2, a, L, 80, D * 1.3, 1.1); } });
+      cross(0, 0); cross(Math.PI / 4, 0.6);
+      return p2 ? 2.4 : 3.0;
+    } else if (k === 0 && !p2 || k === 3) {
+      const vol = p2 ? 16 : 12, per = p2 ? 3 : 2;
+      const hitSets = [];
+      for (let j = 0; j < vol; j++) bossLater(m, j * 0.16, () => {
+        const ringHit = hitSets[j >> 2] || (hitSets[j >> 2] = {}); // mỗi 4 nhịp xoắn: tối đa 1 viên trúng mỗi người
+        for (let q = 0; q < per; q++) { const a = j * 0.33 + q * Math.PI * 2 / per, pr = allocProj(); if (pr) Object.assign(pr, { active:true, kind:'ebullet', isEnemy:true, isBossShot:true, ringHit, x:m.x, y:m.y, vx:Math.cos(a) * 230, vy:Math.sin(a) * 230, r:9, dmg:D * 0.35, life:2.8, maxLife:2.8, color:'#c084fc' }); }
+      });
+      return vol * 0.16 + (p2 ? 1.0 : 1.4);
+    } else { // dạng 2: 3 cú chớp ngắn, mỗi cú để lại vòng nổ chỗ đáp
+      for (let j = 0; j < 3; j++) bossLater(m, j * 0.6, () => {
+        const t = aliveTgt(), a = bossAim(m, t), len = Math.min(320, Math.hypot(t.x - m.x, t.y - m.y) + 40);
+        bossLine(m.x, m.y, a, len, 80, D * 1.3, 0.45, { mob:m });
+        bossCirc(m.x + Math.cos(a) * len, m.y + Math.sin(a) * len, 120, D * 1.1, 0.75);
+      });
+      return 3.0;
+    }
+  } else { // Chiến Thần Diệt Vong: chém ngang cực dài, búa chấn, dạng 2 thêm Thập Tự Diệt Vong
+    const k = m.bossAtk % (p2 ? 3 : 2);
+    if (k === 1) {
+      const a = bossAim(m, tgt), L = 1400;
+      bossLine(m.x - Math.cos(a) * L / 2, m.y - Math.sin(a) * L / 2, a, L, 140, D * 1.8, 1.3);
+      return p2 ? 2.2 : 2.8;
+    } else if (k === 0 && !p2 || k === 2) {
+      bossCirc(m.x, m.y, 230, D * 1.5, 1.0, { knock:true });
+      const a = bossAim(m, tgt), sx = m.x, sy = m.y;
+      for (let j = 0; j < 3; j++) bossLater(m, 0.6 + j * 0.25, () => bossCirc(sx + Math.cos(a) * (280 + j * 170), sy + Math.sin(a) * (280 + j * 170), 110, D * 1.3, 0.8));
+      return p2 ? 2.4 : 3.0;
+    } else {
+      const cx = tgt.x, cy = tgt.y, a0 = Math.random() * Math.PI;
+      for (let j = 0; j < 4; j++) { const a = a0 + j * Math.PI / 2; bossLine(cx, cy, a, 900, 120, D * 1.7, 1.5); }
+      bossCirc(cx, cy, 120, D * 1.7, 1.5);
+      return 3.0;
+    }
+  }
+}
+
+const BOSS_SPRITE_KEYS = ['boss_worm', 'boss_shark', 'boss_queen', 'boss_queen2', 'boss_warlord'];
+function bossSpriteKey(m) {
+  const mi = game.mapIdx;
+  if (mi === 2) return (m.hp < m.maxHp * 0.5) ? 'boss_queen2' : 'boss_queen'; // Nữ Hoàng đổi dạng dưới 50% máu
+  return ['boss_worm', 'boss_shark', null, 'boss_warlord'][mi] || 'bigboss';
+}
 function spawnShockwave(x, y, maxR, color = '#fbbf24') {
   if (!game.shockwaves) game.shockwaves = [];
   if (game.shockwaves.length >= 24) game.shockwaves.shift();
@@ -3825,7 +3966,7 @@ function spawnMob(type, nearX, nearY) {
     timer: 1.5, dashT: 0, dashA: 0, stunT: 0, slowT: 0, freezeT: 0,
     bleedT: 0, bleedDps: 0, bleedStacks: 0, sunMarkT: 0, charmed: false, charmT: 0,
     hitFlash: 0, burrowed: false, phase2: false, enrageT: 0,
-    bossCd: 2.4, bossAtk: 0, isChild: false
+    bossCd: 2.4, bossAtk: 0, bq: null, isChild: false
   });
   return m;
 }
@@ -3885,7 +4026,8 @@ const SPRITES = {
         if (retries > 0) setTimeout(() => this._fetchImg(url, retries - 1).then(resolve), ASSET_RETRY_MS);
         else { console.warn('[assets] không tải được', url); resolve(null); }
       };
-      img.src = url;
+      // Gắn phiên bản vào địa chỉ ảnh: đổi bản là máy bạn bè tải ảnh mới, không dùng ảnh cũ trong bộ nhớ đệm
+      img.src = (typeof url === 'string' && url.startsWith('assets/')) ? `${url}?v=${GAME_VERSION}` : url;
     });
   },
 
@@ -3998,6 +4140,15 @@ const SPRITES = {
       jobs.push([uri, (img) => {
         const cv = this._toCanvas(img);
         this.mobs[m.id] = { img: cv, white: this._makeWhiteFlash(cv) };
+      }]);
+    }
+    // Hình riêng từng đại trùm (nếu có file; thiếu thì dùng bigboss)
+    for (const bk of BOSS_SPRITE_KEYS) {
+      const uri = ASSETS['mobs/' + bk];
+      if (!uri) continue;
+      jobs.push([uri, (img) => {
+        const cv = this._toCanvas(img);
+        this.mobs[bk] = { img: cv, white: this._makeWhiteFlash(cv) };
       }]);
     }
     // 4 seamless map floors
@@ -4988,8 +5139,17 @@ function updateMonstersInner(dt, pl, hellStack) {
         showEvoBanner(`🔥 ${MAPS[game.mapIdx].bossName.toUpperCase()} BƯỚC VÀO GIAI ĐOẠN 2!`);
       }
       m.x += (dx / dist) * spd * dt; m.y += (dy / dist) * spd * dt;
+      // Hàng đợi bước chiêu (chỉ chủ phòng/chơi đơn chạy; khách thấy qua vùng cảnh báo + đạn đã đồng bộ sẵn)
+      if (m.bq && m.bq.length) {
+        for (let qi = m.bq.length - 1; qi >= 0; qi--) {
+          const st = m.bq[qi]; st.t -= dt;
+          if (st.t <= 0) { m.bq.splice(qi, 1); st.f(); }
+        }
+      }
       m.bossCd -= dt;
       if (m.bossCd <= 0) {
+        if (kind === 'bigboss') { m.bossCd = bossAttack(m, tgt); }
+        else {
         m.bossCd = m.phase2 ? 2.0 : 2.8;
         m.bossAtk = (m.bossAtk + 1) % 3;
         if (m.bossAtk === 0) {
@@ -5000,6 +5160,7 @@ function updateMonstersInner(dt, pl, hellStack) {
           game.zones.push({ kind:'warn_line', x:m.x, y:m.y, a:m.angle, len:m.phase2 ? 620 : 460, w:m.phase2 ? 95 : 74, dmg:m.dmg * 1.5, life:0.95, maxLife:0.95, mob:m });
         } else {
           game.zones.push({ kind:'warn_circle', x:m.x, y:m.y, r:190, dmg:m.dmg * 1.1, life:0.95, maxLife:0.95, ringShots:true });
+        }
         }
       }
     } else {
@@ -5236,13 +5397,16 @@ function updateProjectilesAndZones(dt) {
       SFX.explode();
     } else if (z.kind === 'warn_circle' && z.life <= 0) {
       spawnParts(z.x, z.y, '#ef4444', 18, 210, 0.4, 6);
+      if (z.r >= 150) spawnShockwave(z.x, z.y, z.r * 1.15, '#f97316');
+      if (z.mob && z.mob.active) { z.mob.x = z.x; z.mob.y = z.y; } // trùm trồi lên tại chỗ cảnh báo
       if (!z.ghost) for (const tp of Object.values(game.players)) if (!tp.downed && Math.hypot(tp.x - z.x, tp.y - z.y) <= z.r + 20) damagePlayer(tp, z.dmg, true);
       if (z.ringShots && !z.ghost) {
         const ringHit = {};
-        for (let k = 0; k < 14; k++) {
-          const a = (k / 14) * Math.PI * 2;
+        const nShots = z.shots || 14, sSpd = z.shotSpd || 260;
+        for (let k = 0; k < nShots; k++) {
+          const a = (k / nShots) * Math.PI * 2;
           const pr = allocProj();
-          if (pr) Object.assign(pr, { active:true, kind:'ebullet', isEnemy:true, isBossShot:true, ringHit, x:z.x, y:z.y, vx:Math.cos(a)*260, vy:Math.sin(a)*260, r:9, dmg:z.dmg*0.6, life:2.6, maxLife:2.6, color:'#ef4444' });
+          if (pr) Object.assign(pr, { active:true, kind:'ebullet', isEnemy:true, isBossShot:true, ringHit, x:z.x, y:z.y, vx:Math.cos(a)*sSpd, vy:Math.sin(a)*sSpd, r:9, dmg:z.dmg*0.6, life:2.6, maxLife:2.6, color:'#ef4444' });
         }
       }
     } else if (z.kind === 'warn_line' && z.life <= 0) {
@@ -5422,15 +5586,20 @@ function renderMatch(now) {
   for (const z of game.zones) {
     if (z.kind !== 'warn_circle' && z.kind !== 'warn_line') continue;
     const a = Math.max(0, z.life / z.maxLife);
+    // Sắp nổ (25% cuối): viền nháy sáng để dễ né
+    const hot = a < 0.25 ? 0.5 + 0.5 * Math.sin(now * 0.04) : 0;
+    const edge = hot ? `rgba(255,${Math.round(120 + 100 * hot)},${Math.round(120 * hot)},1)` : '#ef4444';
     if (z.kind === 'warn_circle') {
-      ctx.fillStyle = 'rgba(239,68,68,0.24)'; ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 4;
+      ctx.fillStyle = 'rgba(239,68,68,0.20)'; ctx.strokeStyle = edge; ctx.lineWidth = 4 + hot * 3;
       ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(239,68,68,0.34)';
+      ctx.fillStyle = 'rgba(239,68,68,0.36)';
       ctx.beginPath(); ctx.arc(z.x, z.y, z.r * (1 - a), 0, Math.PI * 2); ctx.fill();
     } else {
       ctx.save(); ctx.translate(z.x, z.y); ctx.rotate(z.a);
-      ctx.fillStyle = 'rgba(239,68,68,0.28)'; ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 4;
-      ctx.fillRect(0, -z.w / 2, z.len, z.w); ctx.strokeRect(0, -z.w / 2, z.len, z.w); ctx.restore();
+      ctx.fillStyle = 'rgba(239,68,68,0.20)'; ctx.strokeStyle = edge; ctx.lineWidth = 4 + hot * 3;
+      ctx.fillRect(0, -z.w / 2, z.len, z.w); ctx.strokeRect(0, -z.w / 2, z.len, z.w);
+      ctx.fillStyle = 'rgba(239,68,68,0.34)'; ctx.fillRect(0, -z.w / 2, z.len * (1 - a), z.w); // thanh nạp dần theo chiều dài
+      ctx.restore();
     }
   }
 
@@ -5629,7 +5798,7 @@ function renderMatch(now) {
         ctx.setLineDash([]); ctx.restore();
       }
 
-      const mobSprite = SPRITES.mobs[def.id];
+      const mobSprite = (def.id === 'bigboss' && SPRITES.mobs[bossSpriteKey(m)]) || SPRITES.mobs[def.id];
       if (mobSprite) {
         const w = m.r * 2.25;
         const h = w;
