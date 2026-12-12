@@ -300,6 +300,7 @@
           <option value="story">Độ khó: Cốt Truyện</option>
           <option value="hard">Độ khó: Khó</option>
           <option value="extreme">Độ khó: Cực Hạn</option>
+          <option value="hell">Độ khó: Địa Ngục</option>
           <option value="bossrush">Thử Thách Trùm (5p)</option>
         </select>
       </div>
@@ -553,7 +554,23 @@ const BALANCE = {
     story:    { name:'Cốt Truyện',     hpMult:1, dmgMult:1, skillMult:1.0, goldMult:1.0,  dur:900 },
     hard:     { name:'Khó',            hpMult:3, dmgMult:2, skillMult:1.5, goldMult:1.5,  dur:900 },
     extreme:  { name:'Cực Hạn',        hpMult:7, dmgMult:3, skillMult:2.0, goldMult:2.25, dur:900 },
-    bossrush: { name:'Thử Thách Trùm', hpMult:3, dmgMult:2, skillMult:1.5, goldMult:1.8,  dur:300 }
+    bossrush: { name:'Thử Thách Trùm', hpMult:3, dmgMult:2, skillMult:1.5, goldMult:1.8,  dur:300 },
+    // [TỰ ĐẶT] Địa Ngục: hpMult/dmgMult/skillMult ở đây chỉ là giá trị đầu trận; trong trận dùng BALANCE.hell (hệ số tăng theo thời gian)
+    hell:     { name:'Địa Ngục',       hpMult:6, dmgMult:3, skillMult:2, goldMult:3.0,  dur:900 }
+  },
+  // [TỰ ĐẶT] Địa Ngục: dựng từ mô hình toán (xem đề xuất cân bằng). Chỉ chủ phòng dùng các số này -> chơi online vẫn đồng bộ.
+  hell: {
+    hpAt:  t => 6 + 7 * Math.pow(Math.max(0, t) / 15, 1.4),     // hệ số máu quái theo phút t (thay cho hpMult cố định)
+    dmgAt: t => 3 + 1.5 * Math.min(1.2, t / 15),    // hệ số sát thương va chạm theo phút t
+    skillAt: t => 2 + 1.0 * Math.min(1.2, t / 15),   // hệ số sát thương đòn kỹ năng (tinh anh, trùm) theo phút t
+    bossHpMult: 20,   // hệ số máu Đại Trùm (cố định): Địa Ngục cho nhiều EXP hơn nên DPS cuối trận ~2.8 lần Cực Hạn, trùm cần dày tương ứng
+    rateMult: 1.15,       // nhịp sinh quái x
+    capMult: 1.25,         // trần số quái x
+    wavePeriod: 90, waveRise: 72, waveAmp: 0.8, waveLow: 0.35, // sóng dâng 72s rồi lắng 18s
+    eliteStart: 90, eliteEvery: 45, elitePairFrom: 480,
+    extraMini: [450, 750],     // thêm Trùm nhỏ phút 7:30 và 12:30
+    reliefAfterMini: 8,        // hạ Trùm nhỏ: ngưng sinh quái 8s
+    contactStack: 0.2, contactMaxK: 6 // bị vây k quái cùng lúc: sát thương va chạm x(1 + 0.2(k-1)), tối đa k = 6
   },
   // [TỰ ĐẶT] Chơi nhóm
   coop: {
@@ -1111,6 +1128,16 @@ const MAPS = [
 ];
 
 const DIFFS = BALANCE.difficulty;
+// Hệ số độ khó theo phút (Địa Ngục thay đổi theo thời gian; các độ khó khác giữ hệ số cố định như cũ)
+function diffHpMult(diff, min) { return diff === 'hell' ? BALANCE.hell.hpAt(min) : (DIFFS[diff] || DIFFS.story).hpMult; }
+function diffDmgMult(diff, min) { return diff === 'hell' ? BALANCE.hell.dmgAt(min) : (DIFFS[diff] || DIFFS.story).dmgMult; }
+function diffSkillMult(diff, min) { return diff === 'hell' ? BALANCE.hell.skillAt(min) : (DIFFS[diff] || DIFFS.story).skillMult; }
+function isHardPlus(diff) { return diff === 'hard' || diff === 'extreme' || diff === 'hell'; }
+// Sóng Địa Ngục: dâng tuyến tính 0 -> 1 trong waveRise giây, rồi lắng ở mức waveLow tới hết chu kỳ
+function hellWave(sec) {
+  const H = BALANCE.hell, ph = sec % H.wavePeriod;
+  return ph < H.waveRise ? 1 + H.waveAmp * (ph / H.waveRise) : H.waveLow;
+}
 const SHOP_ITEMS = BALANCE.shop;
 
 // Nhiệm vụ mở khóa (Quests)
@@ -2535,6 +2562,7 @@ function distSeg(px, py, x1, y1, x2, y2) {
 function applyKillLoot(x, y, type, expVal, attId, wid, onHost) {
   game.kills++;
   save.stats.kills++;
+  if (type === 13 && game.diff === 'hell' && net.isHost) game.reliefT = BALANCE.hell.reliefAfterMini; // [TỰ ĐẶT] hạ Trùm nhỏ: được thở 8s
   if (save.stats.kills >= 500) completeQuest('q_crit');
   if (save.stats.kills >= 25000) completeQuest('q_kills25k');
   const def = MONSTER_DEFS[type] || MONSTER_DEFS[0];
@@ -2569,7 +2597,7 @@ function applyKillLoot(x, y, type, expVal, attId, wid, onHost) {
     if (type < 13) {
       save.stats.elites++;
       if (save.stats.elites >= 15) completeQuest('q_area');
-    } else if (game.diff === 'hard' || game.diff === 'extreme') {
+    } else if (isHardPlus(game.diff)) {
       save.stats.hardMiniBosses++;
       if (save.stats.hardMiniBosses >= 25) completeQuest('q_fox');
     }
@@ -2699,7 +2727,7 @@ function pickupOrb(me, o) {
       if (!game.simMode) { spawnVfx('level_up', me.x, me.y, 0, 190, me); spawnPillar(me.x, me.y, '#38bdf8'); openLevelUpModal(); }
     }
   } else if (o.kind === 'gold') {
-    const g = Math.round(o.val * (1 + shopVal('gold')) * DIFFS[game.diff].goldMult);
+    const g = Math.round(o.val * (1 + shopVal('gold')) * (DIFFS[game.diff] || DIFFS.story).goldMult);
     game.goldRun += g;
     if (hasAug(me, 'hoarder')) me.hp = Math.min(me.maxHp, me.hp + me.maxHp * 0.005 * g);
     SFX.exp();
@@ -3713,14 +3741,14 @@ function spawnMob(type, nearX, nearY) {
   const m = allocMonster();
   if (!m) return null;
   const def = MONSTER_DEFS[type] || MONSTER_DEFS[0];
-  const dCfg = DIFFS[game.diff] || DIFFS.story;
   const min = game.elapsed / 60;
   const pCount = Math.max(1, Object.keys(game.players).length);
   const baseHp = BALANCE.enemies.hpAtMin(min);
   const baseDmg = BALANCE.enemies.dmgAtMin(min);
   const coopHpM = type >= 10 ? BALANCE.coop.bossHpMult(pCount) : 1;
-  const hp = baseHp * def.hpM * dCfg.hpMult * coopHpM;
-  const dmg = baseDmg * def.dmgM * (type >= 10 ? dCfg.skillMult : dCfg.dmgMult);
+  const hpM = (game.diff === 'hell' && type === 14) ? BALANCE.hell.bossHpMult : diffHpMult(game.diff, min);
+  const hp = baseHp * def.hpM * hpM * coopHpM;
+  const dmg = baseDmg * def.dmgM * (type >= 10 ? diffSkillMult(game.diff, min) : diffDmgMult(game.diff, min));
 
   const a = Math.random() * Math.PI * 2;
   const spawnDist = (game.viewW || BALANCE.camera.defaultViewW) * 0.56 + 180;
@@ -4016,7 +4044,7 @@ function rndAround(x, y, dMin, dMax) {
 function updateSpire(me, dt) {
   const t = game.tower;
   if (!t.active && !t.quest && game.elapsed >= t.nextAt) {
-    const trialOk = (game.diff === 'hard' || game.diff === 'extreme') && game.elapsed >= 300;
+    const trialOk = isHardPlus(game.diff) && game.elapsed >= 300;
     const r = Math.random();
     t.type = trialOk && r < 0.3 ? 'trial' : (r < 0.62 ? 'yuumi' : 'bunny');
     const pos = rndAround(me.x, me.y, 900, 1500);
@@ -4117,7 +4145,7 @@ function finishQuest(me, q) {
     for (let i = 0; i < 3; i++) game.orbs.push({ x: me.x + (i - 1) * 90, y: me.y + 90, val: 1, kind: 'card' });
     save.stats.trials = (save.stats.trials || 0) + 1;
     completeQuest('q_bossrush');
-    if (game.diff === 'hard' || game.diff === 'extreme') { save.stats.hardTrials = (save.stats.hardTrials || 0) + 1; if (save.stats.hardTrials >= 20) completeQuest('q_bat'); }
+    if (isHardPlus(game.diff)) { save.stats.hardTrials = (save.stats.hardTrials || 0) + 1; if (save.stats.hardTrials >= 20) completeQuest('q_bat'); }
     showEvoBanner('🌑 HOÀN THÀNH THỬ THÁCH! CẦU EXP LỚN, VÀNG & 3 THẺ TRUY CẬP!');
   } else if (q.g === 'chumper') {
     game.orbs.push({ x: me.x, y: me.y, val: 150, kind: 'gold' });
@@ -4204,7 +4232,8 @@ function startMatchLocal() {
   game.pickingMode = null; game.pendingCards = [];
   game.rerollsLeft = Math.floor(shopVal('reroll'));
   game.banishesLeft = Math.floor(shopVal('banish'));
-  game.spawnAcc = 0; game.nextEliteAt = BALANCE.spawn.eliteStart; game.mini5Done = false; game.mini10Done = false;
+  game.spawnAcc = 0; game.nextEliteAt = game.diff === 'hell' ? BALANCE.hell.eliteStart : BALANCE.spawn.eliteStart; game.mini5Done = false; game.mini10Done = false;
+  game.reliefT = 0; game.hellMiniDone = 0;
   game.bigBossSpawned = false; game.augMinsDone.clear();
 
   // Map objectives
@@ -4686,10 +4715,18 @@ function updateMatch(dt, now) {
     if (game.diff !== 'bossrush') {
       const min = Math.floor(game.elapsed / 60);
       const minF = game.elapsed / 60;
-      game.spawnAcc += timeDt * BALANCE.spawn.rateAtMin(minF);
+      const HELL = game.diff === 'hell' ? BALANCE.hell : null;
+      let rateNow = BALANCE.spawn.rateAtMin(minF);
+      let capNow = BALANCE.spawn.capAtMin(minF);
+      if (HELL) {
+        // Địa Ngục: sóng dâng/lắng, nhân theo số người chơi, ngưng sinh khi vừa hạ Trùm nhỏ
+        rateNow *= HELL.rateMult * hellWave(game.elapsed) * BALANCE.coop.spawnMult(Math.max(1, Object.keys(game.players).length));
+        capNow = Math.round(capNow * HELL.capMult);
+        if (game.reliefT > 0) { game.reliefT -= timeDt; rateNow = 0; }
+      }
+      game.spawnAcc += timeDt * rateNow;
       let aliveCnt = 0;
       for (const mm of monsterPool) if (mm.active && mm.type < 10) aliveCnt++;
-      const capNow = BALANCE.spawn.capAtMin(minF);
       while (game.spawnAcc >= 1) {
         game.spawnAcc -= 1;
         if (aliveCnt >= capNow) continue;
@@ -4698,9 +4735,17 @@ function updateMatch(dt, now) {
         spawnMob(Math.floor(Math.random() * (maxT + 1)), me.x, me.y);
       }
       if (game.elapsed >= game.nextEliteAt) {
-        game.nextEliteAt += BALANCE.spawn.eliteEvery;
+        game.nextEliteAt += HELL ? HELL.eliteEvery : BALANCE.spawn.eliteEvery;
         spawnMob(10 + Math.floor(Math.random() * 3), me.x, me.y);
+        if (HELL && game.elapsed >= HELL.elitePairFrom) spawnMob(10 + Math.floor(Math.random() * 3), me.x, me.y);
         showEvoBanner('⚠️ QUÁI TINH ANH XUẤT HIỆN!');
+      }
+      if (HELL) {
+        for (let i = 0; i < HELL.extraMini.length; i++) {
+          if (game.elapsed >= HELL.extraMini[i] && !(game.hellMiniDone & (1 << i))) {
+            game.hellMiniDone |= (1 << i); spawnMob(13, me.x, me.y); SFX.boss(); showEvoBanner('👹 TRÙM NHỎ ĐỊA NGỤC XUẤT HIỆN!');
+          }
+        }
       }
       if (game.elapsed >= 300 && !game.mini5Done) { game.mini5Done = true; spawnMob(13, me.x, me.y); SFX.boss(); showEvoBanner('👹 TRÙM NHỎ PHÚT 5 XUẤT HIỆN!'); }
       if (game.elapsed >= 600 && !game.mini10Done) { game.mini10Done = true; spawnMob(13, me.x, me.y); SFX.boss(); showEvoBanner('👹 TRÙM NHỎ PHÚT 10 XUẤT HIỆN!'); }
@@ -4770,9 +4815,23 @@ function updateMatch(dt, now) {
   updateHUD();
 }
 
+const _hellTouch = new Map();
 function updateMonsters(dt) {
   const pl = Object.values(game.players).filter(p => !p.downed);
   if (!pl.length) return;
+  const hellStack = game.diff === 'hell' && net.isHost;
+  if (hellStack) _hellTouch.clear();
+  updateMonstersInner(dt, pl, hellStack);
+  if (hellStack && _hellTouch.size) {
+    // Địa Ngục: bị vây nhiều quái cùng lúc thì đòn va chạm nặng hơn (một đòn mỗi khung hình, vẫn theo bất tử 0.4s)
+    const H = BALANCE.hell;
+    for (const [p, c] of _hellTouch) {
+      const mult = c.bigHit ? 1 : 1 + H.contactStack * (Math.min(c.k, H.contactMaxK) - 1);
+      damagePlayer(p, c.dmg * mult, false);
+    }
+  }
+}
+function updateMonstersInner(dt, pl, hellStack) {
   game.flowT = (game.flowT || 0) - dt;
   if (game.flowT <= 0) { game.flowT = 0.25; updateFlow(pl); }
 
@@ -4893,7 +4952,13 @@ function updateMonsters(dt) {
 
     if (dist < m.r + BALANCE.player.radius) {
       const enrageM = (m.type === 14 && (m.enrageT || 0) >= BALANCE.enemies.bossEnrageSec) ? 1.2 : 1.0;
-      damagePlayer(tgt, m.dmg * enrageM, false); // [TỰ ĐẶT] va chạm thân mọi quái/tinh anh/trùm đều dùng iFramesNormal 0.4s
+      if (hellStack) {
+        const c = _hellTouch.get(tgt) || { k: 0, dmg: 0, bigHit: false };
+        c.k++;
+        const d = m.dmg * enrageM;
+        if (d >= c.dmg) { c.dmg = d; c.bigHit = m.type >= 10; } // đòn nặng nhất là của tinh anh/trùm thì không cộng dồn
+        _hellTouch.set(tgt, c);
+      } else damagePlayer(tgt, m.dmg * enrageM, false); // [TỰ ĐẶT] va chạm thân mọi quái/tinh anh/trùm đều dùng iFramesNormal 0.4s
     }
   }
 }
@@ -6110,7 +6175,7 @@ function pickCard(c) {
     me.passives[c.id] = (me.passives[c.id] || 0) + 1;
     const nPas = Object.keys(me.passives).length;
     if (game.diff === 'story' && nPas >= 3) completeQuest('q_slot1');
-    if ((game.diff === 'hard' || game.diff === 'extreme') && nPas >= 4) completeQuest('q_slot2');
+    if (isHardPlus(game.diff) && nPas >= 4) completeQuest('q_slot2');
   } else if (c.kind === 'aug') {
     me.augments.push(c.id);
   } else if (c.kind === 'max_gold') {
@@ -6177,10 +6242,10 @@ function grantMatchRewards(win) {
     if (game.mapIdx + 1 >= save.unlockedMaps && save.unlockedMaps < 4) save.unlockedMaps = game.mapIdx + 2;
     if (game.diff === 'story') save.unlockedHard = true;
     if (game.diff === 'hard') save.unlockedExtreme = true;
-    if (game.mapIdx === 0 && (game.diff === 'hard' || game.diff === 'extreme')) completeQuest('q_bunny');
+    if (game.mapIdx === 0 && isHardPlus(game.diff)) completeQuest('q_bunny');
     if (game.mapIdx === 1) completeQuest('q_shark');
     if (game.mapIdx === 2) completeQuest('q_wolf');
-    if (game.mapIdx === 2 && (game.diff === 'hard' || game.diff === 'extreme')) completeQuest('q_slot3');
+    if (game.mapIdx === 2 && isHardPlus(game.diff)) completeQuest('q_slot3');
     if (game.diff === 'bossrush') {
       save.stats.bossRushWins++;
 
@@ -6671,7 +6736,7 @@ function calcSubWeaponSimDps(wid, lv, evo, st, hasPet) {
 function runHeadlessSim() {
   document.getElementById('menu-overlay').classList.remove('active');
   document.getElementById('sim-overlay').classList.add('active');
-  const diffKey = PARAM_SIM_DIFF === 3 ? 'extreme' : (PARAM_SIM_DIFF === 2 ? 'hard' : 'story');
+  const diffKey = PARAM_SIM_DIFF === 4 ? 'hell' : (PARAM_SIM_DIFF === 3 ? 'extreme' : (PARAM_SIM_DIFF === 2 ? 'hard' : 'story'));
   const dCfg = BALANCE.difficulty[diffKey];
   const strategies = ['random', 'evo_priority', 'passive_only'];
   const runsPerCombo = PARAM_SIM_RUNS;
@@ -6709,8 +6774,8 @@ function runHeadlessSim() {
     let dmgSig = 0, dmgE = 0, dmgR = 0, dmgPas = 0, dmgSub = 0, dmgTaken = 0;
     let lv5 = null, lv10 = null, lv15 = null;
     let win = false, deathMin = 15, bossTimer = 0, killsTotal = 0;
-    let bossHp = BALANCE.enemies.hpAtMin(15) * BALANCE.enemies.bigBossHpMult * dCfg.hpMult;
-    let mini5Hp = BALANCE.enemies.hpAtMin(5) * BALANCE.enemies.miniBossHpMult * dCfg.hpMult;
+    let bossHp = BALANCE.enemies.hpAtMin(15) * BALANCE.enemies.bigBossHpMult * (diffKey === 'hell' ? BALANCE.hell.bossHpMult : dCfg.hpMult);
+    let mini5Hp = BALANCE.enemies.hpAtMin(5) * BALANCE.enemies.miniBossHpMult * diffHpMult(diffKey, 5);
     const dt = 2;
 
     const pickUpgrade = () => {
@@ -6873,7 +6938,7 @@ function runHeadlessSim() {
       dmgSig += sigDps * dt; dmgSub += subDps * dt; dmgE += eDps * dt; dmgR += rDps * dt; dmgPas += pasDps * dt;
 
       // EXP & Lên cấp
-      const mobHp = BALANCE.enemies.hpAtMin(min) * dCfg.hpMult;
+      const mobHp = BALANCE.enemies.hpAtMin(min) * diffHpMult(diffKey, min);
       const killsStep = Math.min(BALANCE.spawn.rateAtMin(min) * dt, (totalDps * dt) / Math.max(1, mobHp));
       killsTotal += killsStep;
       exp += killsStep * BALANCE.exp.orbBase(min, 1.1) * expMult;
@@ -6897,7 +6962,7 @@ function runHeadlessSim() {
 
       // Sát thương nhận vào (tính cả Giáp, Khiên, Giảm ST từ chiêu & Hồi máu riêng)
       const pressure = Math.max(0.18, (BALANCE.spawn.rateAtMin(min) * mobHp) / Math.max(40, totalDps));
-      const rawInc = BALANCE.enemies.dmgAtMin(min) * dCfg.dmgMult * pressure * 0.34 * drMult * (100 / (100 + armor)) * dt;
+      const rawInc = BALANCE.enemies.dmgAtMin(min) * diffDmgMult(diffKey, min) * pressure * 0.34 * drMult * (100 / (100 + armor)) * dt;
       const inc = Math.max(0, rawInc - shieldSec * dt);
       hp = Math.min(maxHp, hp + ((passives.regen || 0) * 4 + 4 + extraRegen) * dt - inc);
       dmgTaken += inc;
