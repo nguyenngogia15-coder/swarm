@@ -2623,7 +2623,7 @@ function applyHitToMonster(attacker, m, baseDmg, wid, slow = 0, stun = 0, bleed 
   }
 }
 
-function dealAoE(p, x, y, r, dmg, wid, slow = 0, stun = 0) {
+function dealAoE(p, x, y, r, dmg, wid, slow = 0, stun = 0, vfxA = 0) { // vfxA: hướng của hình VFX có chiều (vd. vệt chém Nhảy Thỏ)
   if (p) hitCrates(x, y, r, dmg);
   queryNear(x, y, r, _qBuf);
   for (let i = 0; i < _qBuf.length; i++) applyHitToMonster(p, _qBuf[i], dmg, wid, slow, stun);
@@ -2634,7 +2634,7 @@ function dealAoE(p, x, y, r, dmg, wid, slow = 0, stun = 0) {
       sig_bear: 'bear_sig_slam', sig_bunny: (p && p.evolved && p.evolved.sig_bunny) ? 'bunny_sig_evo' : 'bunny_sig'
     };
     const vname = aoeVfxMap[wid];
-    if (vname && SPRITES.vfx[vname]) spawnVfx(vname, x, y, 0, r);
+    if (vname && SPRITES.vfx[vname]) spawnVfx(vname, x, y, vfxA, r);
     else { if (vname) SPRITES.ensureVfx(vname); spawnShockwave(x, y, r, (SUB_WEAPONS[wid] && SUB_WEAPONS[wid].color) || '#fbbf24'); }
   }
 }
@@ -2888,7 +2888,7 @@ function pickupOrb(me, o) {
 //    Firebase: đăng nhập Google, lưu tiến độ lên tài khoản, ghép phòng, đường dự phòng.
 //    WebRTC: trong trận các máy nối THẲNG tới máy chủ phòng (không qua máy chủ, không tốn hạn mức).
 // ============================================================================
-const GAME_VERSION = '2026-12-12e'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
+const GAME_VERSION = '2026-12-12f'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
 const MAX_ROOM = 5; // [TỰ ĐẶT] bản gốc tối đa 4 người
 const RTC_CFG = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 // TURN Cloudflare qua Worker riêng (thư mục worker-turn/). Để trống = chỉ dùng STUN như cũ, rồi rơi về Firebase.
@@ -4775,12 +4775,12 @@ function updateMatch(dt, now) {
             me.dashOnEnd = () => {
               me.atkPoseT = Math.max(me.atkPoseT || 0, 0.22);
               const st2 = computeStats(me);
-              dealAoE(me, me.x, me.y, 650 * st2.area, hd, 'sig_bunny', 0, knockup);
+              dealAoE(me, me.x, me.y, 650 * st2.area, hd, 'sig_bunny', 0, knockup, ha);
               if (!SPRITES.vfx.bunny_sig) game.zones.push({ kind:'player_aoe', x:me.x, y:me.y, r:650 * st2.area, life:0.25, maxLife:0.25, color:'#4ade80' });
               if (evo && knockup > 0) {
                 const bx = me.x, by = me.y;
                 scheduleAction(0.4, () => {
-                  dealAoE(me, bx, by, 650 * st2.area, hd, 'sig_bunny', 0, 0.55);
+                  dealAoE(me, bx, by, 650 * st2.area, hd, 'sig_bunny', 0, 0.55, ha);
                   if (!SPRITES.vfx.bunny_sig_evo) game.zones.push({ kind:'player_aoe', x:bx, y:by, r:650 * st2.area, life:0.25, maxLife:0.25, color:'#fde047' });
                 });
               }
