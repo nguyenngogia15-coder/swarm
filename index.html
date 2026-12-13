@@ -224,6 +224,14 @@
     .reco-tag { position:absolute; top:-10px; right:10px; background:#16a34a; color:#fff; font-size:10px; font-weight:900; padding:2px 8px; border-radius:999px; }
     .evo-row { display:flex; align-items:center; gap:6px; font-size:11px; padding:3px 8px; border-radius:8px; background:#0b1224; border:1px solid #1e293b; margin-top:4px; }
     .c-evo-hint { font-size: 10px; color: #fde047; background: rgba(250,204,21,0.14); border: 1px solid rgba(250,204,21,0.4); padding: 2px 7px; border-radius: 999px; margin-top: auto; }
+    .curse-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(205px,1fr)); gap:6px; }
+    .curse-card { display:flex; gap:8px; align-items:flex-start; padding:7px 9px; border-radius:10px; background:#0b1224; border:1.5px solid #334155; cursor:pointer; font-size:11.5px; line-height:1.35; color:#cbd5e1; user-select:none; }
+    .curse-card .ci { font-size:18px; line-height:1; }
+    .curse-card b { color:#fff; }
+    .curse-card .cg { color:#fde047; font-weight:900; margin-left:auto; white-space:nowrap; }
+    .curse-card.on { border-color:#e879f9; background:linear-gradient(160deg,#2b123a,#0b1224); box-shadow:0 0 10px rgba(232,121,249,0.35); }
+    .curse-card.dis { opacity:0.38; cursor:not-allowed; }
+    .curse-card.ro { cursor:default; }
     .banish-btn { font-size: 10px; padding: 3px 8px; background: #7f1d1d; color: #fecaca; border: 1px solid #ef4444; margin-top: 4px; }
 
     /* Evo Banner & Toast */
@@ -303,6 +311,15 @@
           <option value="hell">Độ khó: Địa Ngục</option>
           <option value="bossrush">Thử Thách Trùm (5p)</option>
         </select>
+        <button id="btn-curses" class="btn-dark" style="padding:9px 12px;font-weight:800;">☠️ Lời nguyền <b id="curse-count" style="color:#e879f9;">0</b></button>
+      </div>
+      <div id="curse-panel" style="display:none;margin:0 0 8px;padding:10px;border-radius:12px;background:#140a1c;border:1.5px solid #7e22ce;">
+        <div class="row" style="justify-content:space-between;font-size:12px;">
+          <b style="color:#e879f9;">☠️ LỜI NGUYỀN: bật thêm luật khó, đổi lại nhận thêm vàng</b>
+          <span id="curse-sum" style="color:#fde047;font-weight:900;"></span>
+        </div>
+        <div id="curse-note" style="font-size:11px;color:#94a3b8;margin:3px 0 6px;"></div>
+        <div id="curse-grid" class="curse-grid"></div>
       </div>
 
       <div style="font-size:12px;font-weight:800;color:#38bdf8;">CHỌN TƯỚNG (9 ĐẶC NHIỆM THÚ MÁY):</div>
@@ -322,6 +339,7 @@
           <button id="btn-copy-invite" class="btn-dark" style="padding:4px 10px;font-size:12px;">📋 Sao chép link mời</button>
         </div>
         <div id="wait-note" style="font-size:12px;color:#fde68a;margin-top:4px;"></div>
+        <div id="wait-curses" style="font-size:12px;color:#e879f9;margin-top:4px;"></div>
       </div>
 
       <div class="row" style="margin-top:12px;">
@@ -531,6 +549,7 @@ const PARAM_GOLD = parseInt(URLP.get('gold') || '0', 10) || 0;
 const PARAM_UNLOCK_ALL = URLP.get('unlock') === 'all';
 const PARAM_DEBUG = URLP.get('debug') === '1';
 const PARAM_SIM = URLP.get('sim') === '1';
+const PARAM_CURSES = URLP.get('curses'); // ?curses=frenzy,venom: chọn sẵn lời nguyền (để thử)
 const PARAM_SIM_DIFF = parseInt(URLP.get('diff') || '1', 10) || 1;
 const PARAM_SIM_RUNS = Math.max(1, parseInt(URLP.get('runs') || '30', 10) || 30);
 
@@ -1149,6 +1168,35 @@ const MAPS = [
 ];
 
 const DIFFS = BALANCE.difficulty;
+// ============ LỜI NGUYỀN TỰ CHỌN ([TỰ ĐẶT] toàn bộ: tên, luật, hệ số, phần thưởng) ============
+// gold: phần vàng cộng thêm (cộng dồn, nhân vào toàn bộ vàng cuối trận). noBR: không dùng ở Thử Thách Trùm (chế độ đó không sinh quái thường).
+// Online: chủ phòng chọn, danh sách đi kèm meta của phòng; luật về quái chạy trên máy chủ phòng, luật về người chơi chạy trên máy từng người.
+const CURSES = [
+  { id:'frenzy',   icon:'💨', name:'Cuồng Nộ',       desc:'Mọi quái chạy nhanh hơn 25%.', gold:0.20, spd:1.25 },
+  { id:'ironhide', icon:'🛡️', name:'Da Thép',        desc:'Quái thường và tinh anh +50% máu.', gold:0.25, hp:1.5, noBR:true },
+  { id:'venom',    icon:'🐍', name:'Nanh Độc',       desc:'Bạn nhận thêm 40% sát thương từ mọi nguồn.', gold:0.25, dmg:1.4 },
+  { id:'wound',    icon:'🩸', name:'Vết Thương Hở',  desc:'Mọi nguồn hồi máu chỉ còn 25% (khiên không đổi).', gold:0.25, heal:0.25 },
+  { id:'horde',    icon:'🐜', name:'Bầy Đàn',        desc:'Quái sinh nhanh hơn 35%, số quái tối đa +35%.', gold:0.25, mult:1.35, noBR:true },
+  { id:'fragile',  icon:'🥀', name:'Thân Mong Manh', desc:'Máu tối đa -30%.', gold:0.20, hp:0.7 },
+  { id:'tyrant',   icon:'👑', name:'Bạo Chúa',       desc:'Trùm nhỏ và Đại Trùm +60% máu.', gold:0.20, hp:1.6 },
+  { id:'hunted',   icon:'🎯', name:'Bị Săn Đuổi',    desc:'Quái tinh anh xuất hiện dày gấp đôi.', gold:0.20, every:0.5, noBR:true },
+  { id:'night',    icon:'🌑', name:'Màn Đêm',        desc:'Chỉ nhìn rõ trong vòng khoảng 900 quanh mình.', gold:0.15, r:900 },
+  { id:'bare',     icon:'🚫', name:'Tay Trắng',      desc:'Tắt mọi chỉ số Cửa Hàng (kể cả Sức Mạnh Đặc Nhiệm). Quái bớt phần mạnh thêm theo cửa hàng.', gold:0.60 }
+];
+const CURSE_BY_ID = Object.fromEntries(CURSES.map(c => [c.id, c]));
+const CURSE_STORE_KEY = 'neon_fang_curses';
+function curseAvail(c, diff) { return !(diff === 'bossrush' && c.noBR); }
+// Làm sạch danh sách (dữ liệu từ Firebase có thể là mảng hoặc object), giữ thứ tự chuẩn, bỏ cái không dùng được ở độ khó này
+function cleanCurses(raw, diff) {
+  const ids = Array.isArray(raw) ? raw : (raw && typeof raw === 'object' ? Object.values(raw) : []);
+  return CURSES.filter(c => ids.includes(c.id) && (!diff || curseAvail(c, diff))).map(c => c.id);
+}
+function curseGoldBonus(ids) { return (ids || []).reduce((a, id) => a + (CURSE_BY_ID[id] ? CURSE_BY_ID[id].gold : 0), 0); }
+function curseGoldMult(ids) { return 1 + curseGoldBonus(ids); }
+function hasCurse(id) { return !!game.curses && game.curses.includes(id); }
+let selCurses = [];
+try { selCurses = cleanCurses(JSON.parse(localStorage.getItem(CURSE_STORE_KEY) || '[]')); } catch (_) { selCurses = []; }
+if (PARAM_CURSES !== null) selCurses = cleanCurses(PARAM_CURSES.split(','));
 // Hệ số độ khó theo phút (Địa Ngục thay đổi theo thời gian; các độ khó khác giữ hệ số cố định như cũ)
 // Đ2: quái mạnh thêm theo điểm tiến độ s của phòng (game.progS, chủ phòng tính lúc vào trận)
 function progScale(diff, key) { const sc = BALANCE.progress.scale[diff]; return sc ? 1 + sc[key] * (game.progS || 0) : 1; }
@@ -1172,13 +1220,16 @@ function pressureCfg(diff) {
   if (diff === 'hell') { const H = BALANCE.hell; return { waveAmp: H.waveAmp, waveLow: H.waveLow, stack: H.contactStack, maxK: H.contactMaxK }; }
   return BALANCE.pressure[diff] || null;
 }
-function roomProgS() {
-  const ps = Object.values(game.players || {}).map(p => p.id === net.uid ? playerProgS(p.heroId) : (typeof p.progS === 'number' ? p.progS : 0));
+function roomProgS(noShop) {
+  const ps = Object.values(game.players || {}).map(p => p.id === net.uid ? playerProgS(p.heroId, noShop)
+    : (noShop ? (typeof p.progS0 === 'number' ? p.progS0 : (typeof p.progS === 'number' ? p.progS : 0)) : (typeof p.progS === 'number' ? p.progS : 0)));
   return ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : 0;
 }
 // Điểm tiến độ s của một người chơi: 0 (chưa mua gì) .. 1 (cửa hàng + Bậc Địa Ngục + Sức Mạnh Đặc Nhiệm + thông thạo đầy)
-function playerProgS(heroId) {
+// noShop (Lời nguyền Tay Trắng): chỉ tính phần thông thạo
+function playerProgS(heroId, noShop) {
   const P = BALANCE.progress, item = id => SHOP_ITEMS.find(x => x.id === id);
+  if (noShop) return Math.max(0, Math.min(1, P.w.mastery * (getMastery(heroId).lv - 1) / 39));
   let basic = 0, extra = 0;
   for (const id of P.basicIds) { const it = item(id), bm = it.baseMax || it.max; basic += Math.min(bm, save.shop[id] || 0) / bm; }
   for (const id of P.extraIds) { const it = item(id), bm = it.baseMax || it.max; extra += Math.max(0, Math.min(it.max, save.shop[id] || 0) - bm) / Math.max(1, it.max - bm); }
@@ -1335,6 +1386,7 @@ function completeQuest(qid) {
 }
 
 function shopVal(id) {
+  if (hasCurse('bare')) return 0; // Lời nguyền Tay Trắng
   const item = SHOP_ITEMS.find(x => x.id === id);
   if (!item) return 0;
   return Math.min(item.max, save.shop[id] || 0) * item.per;
@@ -1508,7 +1560,7 @@ function computeStats(p) {
   const h = HEROES.find(x => x.id === p.heroId) || HEROES[0];
   const mLv = getMastery(h.id).lv;
   const pas = p.passives;
-  const anima = save.shop.anima || 0;
+  const anima = hasCurse('bare') ? 0 : (save.shop.anima || 0);
 
   let maxHp = (h.hp + (pas.maxhp || 0) * 150 + (mLv - 1) * 6) * (1 + shopVal('maxhp')) * (1 + BALANCE.refine.hp * (p.refine || 0)); // Đ7 Tinh Luyện
   if (hasAug(p, 'regen_tissue')) maxHp *= 1 + 0.005 * (p.tissueStacks || 0); // [GỐC] +0.5% Máu tối đa mỗi gói hồi máu đã nhặt
@@ -1611,6 +1663,7 @@ function computeStats(p) {
 
   // Sói Gió "Đạo Lãng Khách": +15% chí mạng cố định, cộng SAU mọi chỉ số khác
   if (h.id === 'wolf_wind') crit += 15;
+  if (hasCurse('fragile')) maxHp *= CURSE_BY_ID.fragile.hp; // Lời nguyền Thân Mong Manh
 
   const cdMult = 100 / (100 + Math.max(-60, haste));
   return {
@@ -2775,6 +2828,7 @@ function damagePlayer(p, rawDmg, isSpecial = false, fromNet = false) {
   if (p.downed || p.invulnT > 0 || game.godMode) return;
   if (!isSpecial && p.touchIFrameT > 0) return;
   if (!isSpecial) p.touchIFrameT = BALANCE.player.iFramesNormal;
+  if (hasCurse('venom')) rawDmg *= CURSE_BY_ID.venom.dmg; // Lời nguyền Nanh Độc (chỉ trên máy của người bị đánh, nên không nhân 2 lần khi online)
 
   const st = computeStats(p);
   let dmg = rawDmg * (100 / (100 + st.armor));
@@ -2888,7 +2942,7 @@ function pickupOrb(me, o) {
 //    Firebase: đăng nhập Google, lưu tiến độ lên tài khoản, ghép phòng, đường dự phòng.
 //    WebRTC: trong trận các máy nối THẲNG tới máy chủ phòng (không qua máy chủ, không tốn hạn mức).
 // ============================================================================
-const GAME_VERSION = '2026-12-12g'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
+const GAME_VERSION = '2026-12-13a'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
 const MAX_ROOM = 5; // [TỰ ĐẶT] bản gốc tối đa 4 người
 const RTC_CFG = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 // TURN Cloudflare qua Worker riêng (thư mục worker-turn/). Để trống = chỉ dùng STUN như cũ, rồi rơi về Firebase.
@@ -3203,9 +3257,9 @@ async function createRoomInner(name, heroId, mapIdx, diff) {
   }
   net.solo = false; net.uid = net.account.uid; net.roomCode = code; net.isHost = true;
   await dbM.set(dbM.ref(db, `rooms/${code}`), null).catch(() => {});
-  await dbM.set(dbM.ref(db, `rooms/${code}/meta`), { status:'lobby', host:net.uid, hostName:name, mapIdx, diff, elapsed:0, round:1, result:null, created: Date.now(), ver: GAME_VERSION });
+  await dbM.set(dbM.ref(db, `rooms/${code}/meta`), { status:'lobby', host:net.uid, hostName:name, mapIdx, diff, elapsed:0, round:1, result:null, created: Date.now(), ver: GAME_VERSION, curses: selCurses.slice() });
   const myRef = dbM.ref(db, `rooms/${code}/players/${net.uid}`);
-  await dbM.set(myRef, { name, heroId, slot:0, x:WORLD_SIZE/2, y:WORLD_SIZE/2, hp:400, maxHp:400, shield:0, level:1, downed:false, ts: Date.now(), ver: GAME_VERSION, progS: playerProgS(heroId) });
+  await dbM.set(myRef, { name, heroId, slot:0, x:WORLD_SIZE/2, y:WORLD_SIZE/2, hp:400, maxHp:400, shield:0, level:1, downed:false, ts: Date.now(), ver: GAME_VERSION, progS: playerProgS(heroId), progS0: playerProgS(heroId, true) });
   dbM.onDisconnect(myRef).remove();
   attachRoom(code);
   return code;
@@ -3231,7 +3285,7 @@ async function joinRoomInner(code, name, heroId) {
   let slot = 0; while (used.has(slot) && slot < MAX_ROOM) slot++;
   net.solo = false; net.uid = uid; net.roomCode = code; net.isHost = val.meta.host === uid;
   const myRef = dbM.ref(db, `rooms/${code}/players/${uid}`);
-  await dbM.set(myRef, { name, heroId, slot, x:WORLD_SIZE/2, y:WORLD_SIZE/2, hp:400, maxHp:400, shield:0, level:1, downed:false, ts: Date.now(), ver: GAME_VERSION, progS: playerProgS(heroId) });
+  await dbM.set(myRef, { name, heroId, slot, x:WORLD_SIZE/2, y:WORLD_SIZE/2, hp:400, maxHp:400, shield:0, level:1, downed:false, ts: Date.now(), ver: GAME_VERSION, progS: playerProgS(heroId), progS0: playerProgS(heroId, true) });
   dbM.onDisconnect(myRef).remove();
   attachRoom(code);
   return code;
@@ -3264,6 +3318,7 @@ function attachRoom(code) {
     for (const [id, p] of Object.entries(data)) {
       if (!game.players[id]) game.players[id] = makePlayer(id, p.name, p.heroId, p.slot);
       game.players[id].ver = p.ver; game.players[id].progS = typeof p.progS === 'number' ? p.progS : 0;
+      game.players[id].progS0 = typeof p.progS0 === 'number' ? p.progS0 : game.players[id].progS;
       if (id === net.uid) continue;
       applyRemoteState({ id, ts: p.ts || 0, x: p.x, y: p.y, hp: p.hp, sh: p.shield, lv: p.level, dn: p.downed, mhp: p.maxHp,
         w: p.weapons, pa: p.passives, au: p.augments, name: p.name, hero: p.heroId }, now);
@@ -3327,6 +3382,11 @@ function renderOnlineLobbyBox() {
     return `${p.id === hostId ? '👑 ' : ''}${escapeHtml(p.name || '')}${link}${p.ver && p.ver !== GAME_VERSION || (!p.ver && p.id !== net.uid) ? ' ⚠️<small>(bản cũ, cần tải lại trang)</small>' : ''}`;
   }).join(' • ');
   document.getElementById('wait-link').textContent = inviteLink(net.roomCode);
+  const rc = cleanCurses(net.isHost ? selCurses : game.meta?.curses);
+  document.getElementById('wait-curses').textContent = rc.length
+    ? `☠️ Lời nguyền của phòng: ${rc.map(id => CURSE_BY_ID[id].icon + ' ' + CURSE_BY_ID[id].name).join(', ')} (+${Math.round(curseGoldBonus(rc) * 100)}% vàng)`
+    : '☠️ Phòng chưa bật lời nguyền.';
+  renderCursePanel();
   document.getElementById('btn-start-online').style.display = net.isHost ? 'inline-block' : 'none';
   document.getElementById('btn-leave-online').style.display = 'inline-block';
   const note = document.getElementById('wait-note');
@@ -3993,7 +4053,9 @@ function spawnMob(type, nearX, nearY) {
   const baseDmg = BALANCE.enemies.dmgAtMin(min);
   const coopHpM = type >= 10 ? BALANCE.coop.bossHpMult(pCount) : 1;
   const hpM = type === 14 ? bossHpMult(game.diff) : diffHpMult(game.diff, min);
-  const hp = baseHp * def.hpM * hpM * coopHpM;
+  let hp = baseHp * def.hpM * hpM * coopHpM;
+  if (type < 13 && hasCurse('ironhide')) hp *= CURSE_BY_ID.ironhide.hp; // Lời nguyền Da Thép
+  if (type >= 13 && hasCurse('tyrant')) hp *= CURSE_BY_ID.tyrant.hp;    // Lời nguyền Bạo Chúa
   const dmg = baseDmg * def.dmgM * (type >= 10 ? diffSkillMult(game.diff, min) : diffDmgMult(game.diff, min));
 
   const a = Math.random() * Math.PI * 2;
@@ -4009,7 +4071,7 @@ function spawnMob(type, nearX, nearY) {
 
   Object.assign(m, {
     active: true, id: game.nextId++, type, x, y, tx: x, ty: y, vx: 0, vy: 0, angle: 0,
-    hp, maxHp: hp, r: def.r, spd: def.spd, dmg,
+    hp, maxHp: hp, r: def.r, spd: def.spd * (hasCurse('frenzy') ? CURSE_BY_ID.frenzy.spd : 1), dmg,
     exp: BALANCE.exp.orbBase(min, def.expM),
     timer: 1.5, dashT: 0, dashA: 0, stunT: 0, slowT: 0, freezeT: 0,
     bleedT: 0, bleedDps: 0, bleedStacks: 0, sunMarkT: 0, charmed: false, charmT: 0,
@@ -4500,6 +4562,9 @@ function startMatchLocal() {
   for (const m of monsterPool) m.active = false;
   for (const p of projPool) p.active = false;
   game.phase = 'playing';
+  // Lời nguyền: online lấy theo chủ phòng (meta), solo lấy theo lựa chọn trên máy (đặt trước mọi chỗ đọc shopVal)
+  game.curses = (!net.solo && game.meta) ? cleanCurses(game.meta.curses, game.diff) : cleanCurses(selCurses, game.diff);
+  game.woundHp = null; game.woundDowned = false;
   game.rewardGiven = false; game.lastMasteryGain = 0;
   game.elapsed = 0; game.kills = 0; game.goldRun = 0;
   game.hitStop = 0; game.shakeT = 0;
@@ -4513,7 +4578,7 @@ function startMatchLocal() {
   game.reliefT = 0; game.hellMiniDone = 0;
   // Đ2: điểm tiến độ của phòng = trung bình các người chơi (mỗi máy tự báo điểm của mình khi vào phòng)
   if (!net.solo && game.meta && typeof game.meta.progS === 'number') game.progS = game.meta.progS; // online: chủ phòng tính, mọi máy dùng chung
-  else game.progS = roomProgS();
+  else game.progS = roomProgS(hasCurse('bare'));
   game.bigBossSpawned = false; game.augMinsDone.clear();
 
   // Map objectives
@@ -4575,7 +4640,8 @@ function startMatchLocal() {
   document.getElementById('end-overlay').classList.remove('active');
   document.getElementById('card-overlay').classList.remove('active');
   document.getElementById('hud').classList.add('active');
-  document.getElementById('hud-map-tag').textContent = MAPS[game.mapIdx].name.toUpperCase() + (FAST_MULT > 1 ? ' (x5)' : '');
+  document.getElementById('hud-map-tag').textContent = MAPS[game.mapIdx].name.toUpperCase() + (FAST_MULT > 1 ? ' (x5)' : '')
+    + (game.curses.length ? ' ☠️' + game.curses.map(id => CURSE_BY_ID[id].icon).join('') : '');
   renderHudSlots();
 }
 
@@ -4619,6 +4685,13 @@ function updateMatch(dt, now) {
   if (game.elapsed >= 300) {
     completeQuest('q_regen');
     if (game.diff === 'hard' && !save.unlockedBossRush) { save.unlockedBossRush = true; persistSave(); }
+  }
+
+  // Lời nguyền Vết Thương Hở: phần máu tăng lên kể từ khung hình trước chỉ giữ lại 25% (bỏ qua lúc hồi sinh)
+  if (me && hasCurse('wound')) {
+    if (!me.downed && game.woundHp !== null && !game.woundDowned && me.hp > game.woundHp)
+      me.hp = game.woundHp + (me.hp - game.woundHp) * CURSE_BY_ID.wound.heal;
+    game.woundHp = me.hp; game.woundDowned = me.downed;
   }
 
   // 1. Update local player
@@ -4998,6 +5071,7 @@ function updateMatch(dt, now) {
         capNow = Math.round(capNow * HELL.capMult);
         if (game.reliefT > 0) { game.reliefT -= timeDt; rateNow = 0; }
       }
+      if (hasCurse('horde')) { rateNow *= CURSE_BY_ID.horde.mult; capNow = Math.round(capNow * CURSE_BY_ID.horde.mult); } // Lời nguyền Bầy Đàn
       let aliveCnt = 0, bossAlive = false;
       for (const mm of monsterPool) { if (!mm.active) continue; if (mm.type < 10) aliveCnt++; else if (mm.type === 14) bossAlive = true; }
       if (bossAlive) rateNow *= BALANCE.bossFight.spawnMult; // Đ6: trận Đại Trùm tập trung hơn
@@ -5010,7 +5084,7 @@ function updateMatch(dt, now) {
         spawnMob(Math.floor(Math.random() * (maxT + 1)), me.x, me.y);
       }
       if (game.elapsed >= game.nextEliteAt) {
-        game.nextEliteAt += HELL ? HELL.eliteEvery : BALANCE.spawn.eliteEvery;
+        game.nextEliteAt += (HELL ? HELL.eliteEvery : BALANCE.spawn.eliteEvery) * (hasCurse('hunted') ? CURSE_BY_ID.hunted.every : 1); // Lời nguyền Bị Săn Đuổi
         spawnMob(10 + Math.floor(Math.random() * 3), me.x, me.y);
         if (HELL && game.elapsed >= HELL.elitePairFrom) spawnMob(10 + Math.floor(Math.random() * 3), me.x, me.y);
         showEvoBanner('⚠️ QUÁI TINH ANH XUẤT HIỆN!');
@@ -6110,10 +6184,21 @@ function renderMatch(now) {
   ctx.globalAlpha = 1;
   ctx.restore();
 
+  // Lời nguyền Màn Đêm: phủ tối ngoài vòng nhìn quanh người chơi của máy này (chỉ là hình vẽ, không ảnh hưởng tính toán)
+  const nightMe = hasCurse('night') ? game.players[net.uid] : null;
+  const nightR = CURSE_BY_ID.night.r;
+  if (nightMe) {
+    const [nx, ny] = toScreen(nightMe.x, nightMe.y), nr = nightR * camScale;
+    const g = ctx.createRadialGradient(nx, ny, nr * 0.55, nx, ny, nr);
+    g.addColorStop(0, 'rgba(2,4,10,0)'); g.addColorStop(1, 'rgba(2,4,10,0.94)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+
   // 8b. CHỮ, THANH MÁU, SỐ SÁT THƯƠNG KHÔNG CO THEO CAMERA (giữ cỡ cố định trên màn hình!)
   ctx.textAlign = 'center';
   for (const m of visibleMobs) {
     if (m.type < 10 && m.hp >= m.maxHp) continue;
+    if (nightMe && m.type < 14 && (m.x - nightMe.x) ** 2 + (m.y - nightMe.y) ** 2 > nightR * nightR) continue;
     const [sxM, syM] = toScreen(m.x, m.y - m.r - 18);
     const bw = m.type >= 14 ? 140 : (m.type === 13 ? 96 : (m.type >= 10 ? 64 : 36));
     const bh = m.type >= 13 ? 8 : 5;
@@ -6280,7 +6365,7 @@ function updateHUD() {
   const s = Math.floor(game.elapsed);
   document.getElementById('hud-time').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   document.getElementById('hud-kills').textContent = `☠ ${game.kills}`;
-  document.getElementById('hud-gold').textContent = `🪙 ${game.goldRun}`;
+  document.getElementById('hud-gold').textContent = `🪙 ${game.goldRun}` + ((game.curses || []).length ? ` ×${curseGoldMult(game.curses).toFixed(2)}` : '');
 
   document.getElementById('hp-fill').style.width = `${Math.max(0, (me.hp / me.maxHp) * 100)}%`;
   document.getElementById('sh-fill').style.width = `${Math.min(100, ((me.shield + (me.bunnyShield || 0)) / me.maxHp) * 100)}%`;
@@ -6545,7 +6630,7 @@ function grantMatchRewards(win) {
   const me = game.players[net.uid];
   const masteryGain = Math.round(60 + game.elapsed * 0.5 + game.kills * 0.4 + (win ? 250 : 0));
   if (me) addMasteryXp(me.heroId, masteryGain);
-  save.gold += game.goldRun + (win ? 200 : 40);
+  save.gold += Math.round((game.goldRun + (win ? 200 : 40)) * curseGoldMult(game.curses)); // lời nguyền nhân toàn bộ vàng trận
 
   if (win) {
     if (game.mapIdx + 1 >= save.unlockedMaps && save.unlockedMaps < 4) save.unlockedMaps = game.mapIdx + 2;
@@ -6586,7 +6671,8 @@ function showEndScreen(res) {
   document.getElementById('end-summary').innerHTML = `
     <span>⏱ ${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}</span>
     <span>☠ ${res.kills || 0} quái</span>
-    <span style="color:#fde047;">🪙 +${res.gold || 0} vàng</span>
+    <span style="color:#fde047;">🪙 +${Math.round((res.gold || 0) * curseGoldMult(game.curses))} vàng</span>
+    ${(game.curses || []).length ? `<span style="color:#e879f9;">☠️ ${game.curses.length} lời nguyền: +${Math.round(curseGoldBonus(game.curses) * 100)}% vàng</span>` : ''}
     <span style="color:#22d3ee;">⭐ +${res.masteryGain || 0} EXP Tướng</span>
   `;
 
@@ -6818,10 +6904,53 @@ document.getElementById('btn-start-online').addEventListener('click', () => {
   menuError('');
   net.fb.dbM.update(net.fb.dbM.ref(net.fb.db, `rooms/${net.roomCode}/meta`), {
     status: 'playing', mapIdx: selMapIdx, diff: document.getElementById('sel-diff').value, elapsed: 0, round: (game.meta?.round || 0) + 1,
-    ver: GAME_VERSION, progS: roomProgS()
+    ver: GAME_VERSION, curses: selCurses.slice(), progS: roomProgS(selCurses.includes('bare'))
   });
 });
 document.getElementById('btn-leave-online').addEventListener('click', () => leaveRoom());
+// --- Bảng chọn lời nguyền ---
+function curseGuestView() { return !!net.roomCode && !net.isHost; }
+function renderCursePanel() {
+  const grid = document.getElementById('curse-grid');
+  if (!grid) return;
+  const guest = curseGuestView();
+  const diff = guest ? (game.meta?.diff || 'story') : document.getElementById('sel-diff').value;
+  const ids = guest ? cleanCurses(game.meta?.curses) : selCurses;
+  const active = cleanCurses(ids, diff);
+  document.getElementById('curse-count').textContent = active.length;
+  document.getElementById('curse-sum').textContent = active.length ? `+${Math.round(curseGoldBonus(active) * 100)}% vàng cả trận` : 'Chưa bật';
+  const notes = [];
+  if (guest) notes.push('Chủ phòng chọn lời nguyền cho cả phòng, bạn chỉ xem được.');
+  else notes.push('Bấm để bật hoặc tắt. Vàng thưởng cộng dồn và nhân vào toàn bộ vàng cuối trận.');
+  if (diff === 'bossrush') notes.push('Thử Thách Trùm không sinh quái thường nên vài lời nguyền bị tắt.');
+  if (!guest && net.roomCode) notes.push('Cả phòng chơi chung lời nguyền này.');
+  document.getElementById('curse-note').textContent = notes.join(' ');
+  grid.innerHTML = CURSES.map(c => {
+    const ok = curseAvail(c, diff), on = ids.includes(c.id);
+    return `<div class="curse-card ${on && ok ? 'on' : ''} ${ok ? '' : 'dis'} ${guest ? 'ro' : ''}" data-curse="${c.id}">
+      <span class="ci">${c.icon}</span><span><b>${c.name}</b><br>${c.desc}</span><span class="cg">+${Math.round(c.gold * 100)}%</span></div>`;
+  }).join('');
+}
+function syncRoomCurses() {
+  if (!net.roomCode || !net.isHost || !net.fb || (game.meta && game.meta.status === 'playing')) return;
+  net.fb.dbM.update(net.fb.dbM.ref(net.fb.db, `rooms/${net.roomCode}/meta`), { curses: selCurses.slice() }).catch(() => {});
+}
+document.getElementById('curse-grid').addEventListener('click', (e) => {
+  const el = e.target.closest('[data-curse]');
+  if (!el || curseGuestView()) return;
+  const c = CURSE_BY_ID[el.dataset.curse];
+  if (!c || !curseAvail(c, document.getElementById('sel-diff').value)) return;
+  selCurses = selCurses.includes(c.id) ? selCurses.filter(x => x !== c.id) : cleanCurses(selCurses.concat(c.id));
+  try { localStorage.setItem(CURSE_STORE_KEY, JSON.stringify(selCurses)); } catch (_) {}
+  renderCursePanel(); renderOnlineLobbyBox(); syncRoomCurses();
+});
+document.getElementById('btn-curses').addEventListener('click', () => {
+  const pn = document.getElementById('curse-panel');
+  pn.style.display = pn.style.display === 'none' ? 'block' : 'none';
+  renderCursePanel();
+});
+document.getElementById('sel-diff').addEventListener('change', () => renderCursePanel());
+renderCursePanel();
 function menuError(msg) { const err = document.getElementById('menu-err'); err.textContent = msg; err.style.display = msg ? 'block' : 'none'; }
 document.getElementById('btn-login').addEventListener('click', async () => {
   menuError('');
@@ -6869,7 +6998,7 @@ document.getElementById('btn-reroll').addEventListener('click', () => {
 document.getElementById('btn-close-stats').addEventListener('click', () => toggleStatsOverlay(false));
 document.getElementById('btn-resume').addEventListener('click', togglePause);
 document.getElementById('btn-quit-match').addEventListener('click', () => {
-  game.phase = 'menu';
+  game.phase = 'menu'; game.curses = [];
   document.getElementById('pause-overlay').classList.remove('active');
   document.getElementById('hud').classList.remove('active');
   document.getElementById('menu-overlay').classList.add('active');
@@ -6877,7 +7006,7 @@ document.getElementById('btn-quit-match').addEventListener('click', () => {
 });
 document.getElementById('btn-end-replay').addEventListener('click', () => startSoloMatch(selHeroIdx, game.mapIdx, game.diff));
 document.getElementById('btn-end-menu').addEventListener('click', () => {
-  game.phase = 'menu';
+  game.phase = 'menu'; game.curses = [];
   document.getElementById('end-overlay').classList.remove('active');
   document.getElementById('hud').classList.remove('active');
   document.getElementById('menu-overlay').classList.add('active');
