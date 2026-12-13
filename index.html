@@ -125,6 +125,14 @@
       padding: 8px 12px; border-radius: 10px; background: #131c33; border: 1px solid #334155; font-size: 12px;
     }
     .quest-row.done { border-color: #4ade80; background: rgba(20, 83, 45, 0.25); }
+    .quest-row.hidden-hero { border-color: #a855f7; background: rgba(76, 29, 149, 0.22); }
+    .quest-row.hidden-hero.done { border-color: #4ade80; background: rgba(20, 83, 45, 0.25); }
+    .quest-sum { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 12px; font-weight: 800; color: #cbd5e1; }
+    .quest-sum .bar { flex: 1; height: 6px; border-radius: 4px; background: #1e293b; overflow: hidden; }
+    .quest-sum .bar i { display: block; height: 100%; background: linear-gradient(90deg, #22d3ee, #4ade80); }
+    .quest-group { margin: 8px 2px 2px; font-size: 11px; font-weight: 900; letter-spacing: 0.06em; color: #38bdf8; text-transform: uppercase; }
+    .quest-group.hidden-hero { color: #c084fc; }
+    .quest-prog { margin-left: 8px; padding: 1px 7px; border-radius: 8px; background: #0b1326; border: 1px solid #334155; color: #94a3b8; font-size: 11px; font-weight: 800; white-space: nowrap; }
     .mastery-nodes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
     .m-node {
       padding: 8px; border-radius: 10px; background: #131c33; border: 2px solid #334155;
@@ -306,9 +314,10 @@
         <input id="in-name" type="text" maxlength="16" value="MechaCat" placeholder="Tên đặc nhiệm" style="flex:1;" />
         <select id="sel-diff" style="padding:9px 12px;border-radius:10px;background:#070c18;color:#fde047;border:1.5px solid #334155;font-weight:800;">
           <option value="story">Độ khó: Cốt Truyện</option>
-          <option value="hard">Độ khó: Khó</option>
-          <option value="extreme">Độ khó: Cực Hạn</option>
-          <option value="hell">Độ khó: Địa Ngục</option>
+          <option value="hard">Độ khó: Thường</option>
+          <option value="extreme">Độ khó: Gian Nan</option>
+          <option value="hell">Độ khó: Cực Hạn</option>
+          <option value="abyss">Độ khó: Địa Ngục</option>
           <option value="bossrush">Thử Thách Trùm (5p)</option>
         </select>
         <button id="btn-curses" class="btn-dark" style="padding:9px 12px;font-weight:800;">☠️ Lời nguyền <b id="curse-count" style="color:#e879f9;">0</b></button>
@@ -322,7 +331,7 @@
         <div id="curse-grid" class="curse-grid"></div>
       </div>
 
-      <div style="font-size:12px;font-weight:800;color:#38bdf8;">CHỌN TƯỚNG (9 ĐẶC NHIỆM THÚ MÁY):</div>
+      <div id="hero-count-lbl" style="font-size:12px;font-weight:800;color:#38bdf8;">CHỌN TƯỚNG (ĐẶC NHIỆM THÚ MÁY):</div>
       <div class="grid-heroes" id="hero-grid"></div>
 
       <div style="font-size:12px;font-weight:800;color:#fde047;margin-top:6px;">CHỌN BẢN ĐỒ (4 KHU VỰC):</div>
@@ -369,6 +378,7 @@
 
     <!-- TAB 4: QUESTS -->
     <div id="tab-quests" style="display:none;">
+      <div class="quest-sum" id="quest-sum"></div>
       <div class="quest-list" id="quest-list"></div>
     </div>
   </div>
@@ -579,11 +589,15 @@ const BALANCE = {
   // [GỐC] Độ khó
   difficulty: {
     story:    { name:'Cốt Truyện',     hpMult:1, dmgMult:1, skillMult:1.0, goldMult:1.0,  dur:900 },
-    hard:     { name:'Khó',            hpMult:3, dmgMult:2, skillMult:1.5, goldMult:1.5,  dur:900 },
-    extreme:  { name:'Cực Hạn',        hpMult:7, dmgMult:3, skillMult:2.0, goldMult:2.25, dur:900 },
+    hard:     { name:'Thường',            hpMult:3, dmgMult:2, skillMult:1.5, goldMult:1.5,  dur:900 },
+    extreme:  { name:'Gian Nan',        hpMult:7, dmgMult:3, skillMult:2.0, goldMult:2.25, dur:900 },
     bossrush: { name:'Thử Thách Trùm', hpMult:3, dmgMult:2, skillMult:1.5, goldMult:1.8,  dur:300 },
-    // [TỰ ĐẶT] Địa Ngục: hpMult/dmgMult/skillMult ở đây chỉ là giá trị đầu trận; trong trận dùng BALANCE.hell (hệ số tăng theo thời gian)
-    hell:     { name:'Địa Ngục',       hpMult:6, dmgMult:3, skillMult:2, goldMult:3.0,  dur:900 }
+    // Mã nội bộ giữ nguyên để không hỏng dữ liệu cũ và phòng online; chỉ đổi tên hiển thị:
+    // hard = Thường, extreme = Gian Nan, hell = Cực Hạn (số liệu Địa Ngục cũ), abyss = Địa Ngục (mới, khó hơn Cực Hạn)
+    // [TỰ ĐẶT] Cực Hạn (mã hell): hpMult/dmgMult/skillMult ở đây chỉ là giá trị đầu trận; trong trận dùng BALANCE.hell (hệ số tăng theo thời gian)
+    hell:     { name:'Cực Hạn',        hpMult:6, dmgMult:3, skillMult:2, goldMult:3.0,  dur:900 },
+    // [TỰ ĐẶT] Địa Ngục (mã abyss): trong trận dùng BALANCE.abyss
+    abyss:    { name:'Địa Ngục',       hpMult:7.8, dmgMult:3.6, skillMult:2.4, goldMult:4.0,  dur:900 }
   },
   // [TỰ ĐẶT] Địa Ngục: dựng từ mô hình toán (xem đề xuất cân bằng). Chỉ chủ phòng dùng các số này -> chơi online vẫn đồng bộ.
   hell: {
@@ -598,6 +612,21 @@ const BALANCE = {
     extraMini: [450, 750],     // thêm Trùm nhỏ phút 7:30 và 12:30
     reliefAfterMini: 8,        // hạ Trùm nhỏ: ngưng sinh quái 8s
     contactStack: 0.2, contactMaxK: 6 // bị vây k quái cùng lúc: sát thương va chạm x(1 + 0.2(k-1)), tối đa k = 6
+  },
+  // [TỰ ĐẶT] Địa Ngục mới (mã abyss): khó hơn Cực Hạn. Máu quái x1.3, sát thương x1.2, Đại Trùm x1.375,
+  // nhiều quái hơn, tinh anh dày hơn, thêm 1 Trùm nhỏ, được thở ít hơn sau Trùm nhỏ. Chỉ chủ phòng dùng -> online vẫn đồng bộ.
+  abyss: {
+    hpAt:  t => 1.3 * (6 + 7 * Math.pow(Math.max(0, t) / 15, 1.4)),
+    dmgAt: t => 1.2 * (3 + 1.5 * Math.min(1.2, t / 15)),
+    skillAt: t => 1.2 * (2 + 1.0 * Math.min(1.2, t / 15)),
+    bossHpMult: 22,
+    rateMult: 1.3,
+    capMult: 1.4,
+    wavePeriod: 90, waveRise: 72, waveAmp: 0.9, waveLow: 0.4,
+    eliteStart: 75, eliteEvery: 35, elitePairFrom: 360,
+    extraMini: [210, 450, 750],  // thêm Trùm nhỏ phút 3:30, 7:30, 12:30
+    reliefAfterMini: 5,
+    contactStack: 0.25, contactMaxK: 6
   },
   // [TỰ ĐẶT] Đ1: hệ số máu quái tăng theo phút t, m(t) = hpA + hpB*(t/15)^hpP; máu Đại Trùm giữ hệ số cũ (bossHp)
   curve: {
@@ -614,7 +643,7 @@ const BALANCE = {
     w: { basic: 0.40, extra: 0.20, anima: 0.25, mastery: 0.15 },
     basicIds: ['dmg', 'armor', 'maxhp', 'regen', 'crit', 'haste', 'area', 'dur', 'spd', 'proj'],
     extraIds: ['dmg', 'armor', 'maxhp', 'regen', 'crit', 'haste'],
-    scale: { hard: { hp: 0.6, dmg: 0.3 }, extreme: { hp: 0.6, dmg: 0.3 }, hell: { hp: 0.6, dmg: 0.3 } }
+    scale: { hard: { hp: 0.6, dmg: 0.3 }, extreme: { hp: 0.6, dmg: 0.3 }, hell: { hp: 0.6, dmg: 0.3 }, abyss: { hp: 0.6, dmg: 0.3 } }
   },
   // [TỰ ĐẶT] Đ6: khi Đại Trùm còn sống, quái thường sinh x0.5; máu Đại Trùm x1.25 để thời gian hạ trùm gần như cũ
   bossFight: { spawnMult: 0.5, hpMult: 1.25 },
@@ -692,16 +721,16 @@ const BALANCE = {
   },
   // [GỐC] & [TỰ ĐẶT] Cửa hàng nâng cấp vĩnh viễn + Sức Mạnh Đặc Nhiệm (100 nấc x 3000 vàng)
   shop: [
-    { id:'dmg',    name:'Sát Thương',      icon:'💥', max:10, baseMax:5,   costs:[100,250,500,1000,2000,4000,6000,9000,13000,18000],  per:0.10, fmt:v=>`+${Math.round(v*100)}%`, desc:'+10% Sát thương mỗi nấc. Nấc 6-10: Bậc Địa Ngục.' }, // [TỰ ĐẶT] nấc 6-10 (Bậc Địa Ngục) và giá
-    { id:'armor',  name:'Giáp',            icon:'🛡️', max:10, baseMax:5,   costs:[100,250,500,1000,2000,4000,6000,9000,13000,18000],  per:5,    fmt:v=>`+${v}`, desc:'+5 Giáp mỗi nấc. Nấc 6-10: Bậc Địa Ngục.' }, // [TỰ ĐẶT] nấc 6-10 (Bậc Địa Ngục) và giá
-    { id:'maxhp',  name:'Máu Tối Đa',      icon:'❤️', max:10, baseMax:5,   costs:[100,250,500,1000,2000,4000,6000,9000,13000,18000],  per:0.10, fmt:v=>`+${Math.round(v*100)}%`, desc:'+10% Máu tối đa mỗi nấc. Nấc 6-10: Bậc Địa Ngục.' }, // [TỰ ĐẶT] nấc 6-10 (Bậc Địa Ngục) và giá
-    { id:'regen',  name:'Hồi Máu',         icon:'💚', max:10, baseMax:5,   costs:[100,250,500,1000,2000,4000,6000,9000,13000,18000],  per:3,    fmt:v=>`+${v}/s`, desc:'+3 Hồi máu/giây mỗi nấc. Nấc 6-10: Bậc Địa Ngục.' }, // [TỰ ĐẶT] nấc 6-10 (Bậc Địa Ngục) và giá
+    { id:'dmg',    name:'Sát Thương',      icon:'💥', max:10, baseMax:5,   costs:[100,250,500,1000,2000,4000,6000,9000,13000,18000],  per:0.10, fmt:v=>`+${Math.round(v*100)}%`, desc:'+10% Sát thương mỗi nấc. Nấc 6-10: Bậc Cực Hạn.' }, // [TỰ ĐẶT] nấc 6-10 (Bậc Cực Hạn) và giá
+    { id:'armor',  name:'Giáp',            icon:'🛡️', max:10, baseMax:5,   costs:[100,250,500,1000,2000,4000,6000,9000,13000,18000],  per:5,    fmt:v=>`+${v}`, desc:'+5 Giáp mỗi nấc. Nấc 6-10: Bậc Cực Hạn.' }, // [TỰ ĐẶT] nấc 6-10 (Bậc Cực Hạn) và giá
+    { id:'maxhp',  name:'Máu Tối Đa',      icon:'❤️', max:10, baseMax:5,   costs:[100,250,500,1000,2000,4000,6000,9000,13000,18000],  per:0.10, fmt:v=>`+${Math.round(v*100)}%`, desc:'+10% Máu tối đa mỗi nấc. Nấc 6-10: Bậc Cực Hạn.' }, // [TỰ ĐẶT] nấc 6-10 (Bậc Cực Hạn) và giá
+    { id:'regen',  name:'Hồi Máu',         icon:'💚', max:10, baseMax:5,   costs:[100,250,500,1000,2000,4000,6000,9000,13000,18000],  per:3,    fmt:v=>`+${v}/s`, desc:'+3 Hồi máu/giây mỗi nấc. Nấc 6-10: Bậc Cực Hạn.' }, // [TỰ ĐẶT] nấc 6-10 (Bậc Cực Hạn) và giá
     { id:'spd',    name:'Tốc Chạy',        icon:'👟', max:5,   costs:[150,350,700,1400,2500],  per:0.05, fmt:v=>`+${Math.round(v*100)}%`, desc:'+5% Tốc chạy mỗi nấc.' },
     { id:'pickup', name:'Tầm Hút',         icon:'🧲', max:5,   costs:[100,250,500,1000,2000],  per:0.20, fmt:v=>`+${Math.round(v*100)}%`, desc:'+20% Tầm hút mỗi nấc.' },
     { id:'area',   name:'Kích Thước Vùng', icon:'📐', max:5,   costs:[150,350,700,1400,2500],  per:0.05, fmt:v=>`+${Math.round(v*100)}%`, desc:'+5% Kích thước vùng mỗi nấc.' },
     { id:'dur',    name:'Thời Gian HL',    icon:'⏳', max:5,   costs:[150,350,700,1400,2500],  per:0.05, fmt:v=>`+${Math.round(v*100)}%`, desc:'+5% Thời gian hiệu lực mỗi nấc.' },
-    { id:'crit',   name:'Chí Mạng',        icon:'🎯', max:10, baseMax:5,   costs:[150,350,700,1400,2500,4000,6000,9000,13000,18000],  per:5,    fmt:v=>`+${v}%`, desc:'+5% Chí mạng mỗi nấc. Nấc 6-10: Bậc Địa Ngục.' }, // [TỰ ĐẶT] nấc 6-10 (Bậc Địa Ngục) và giá
-    { id:'haste',  name:'Giảm Hồi Chiêu',  icon:'⏱️', max:10, baseMax:5,   costs:[150,350,700,1400,2500,4000,6000,9000,13000,18000],  per:5,    fmt:v=>`+${v}`, desc:'+5 Giảm hồi chiêu mỗi nấc. Nấc 6-10: Bậc Địa Ngục.' }, // [TỰ ĐẶT] nấc 6-10 (Bậc Địa Ngục) và giá
+    { id:'crit',   name:'Chí Mạng',        icon:'🎯', max:10, baseMax:5,   costs:[150,350,700,1400,2500,4000,6000,9000,13000,18000],  per:5,    fmt:v=>`+${v}%`, desc:'+5% Chí mạng mỗi nấc. Nấc 6-10: Bậc Cực Hạn.' }, // [TỰ ĐẶT] nấc 6-10 (Bậc Cực Hạn) và giá
+    { id:'haste',  name:'Giảm Hồi Chiêu',  icon:'⏱️', max:10, baseMax:5,   costs:[150,350,700,1400,2500,4000,6000,9000,13000,18000],  per:5,    fmt:v=>`+${v}`, desc:'+5 Giảm hồi chiêu mỗi nấc. Nấc 6-10: Bậc Cực Hạn.' }, // [TỰ ĐẶT] nấc 6-10 (Bậc Cực Hạn) và giá
     { id:'exp',    name:'EXP Nhận',        icon:'📘', max:5,   costs:[120,300,600,1200,2400],  per:0.05, fmt:v=>`+${Math.round(v*100)}%`, desc:'+5% EXP nhận mỗi nấc.' },
     { id:'proj',   name:'Số Đạn',          icon:'✨', max:2,   costs:[4000,12000],             per:1,    fmt:v=>`+${v}`, desc:'+1 Số đạn mỗi nấc (nâng cấp cao cấp).' },
     { id:'gold',   name:'Vàng Nhận',       icon:'🪙', max:5,   costs:[150,350,750,1500,3000],  per:0.10, fmt:v=>`+${Math.round(v*100)}%`, desc:'+10% Vàng nhận mỗi nấc.' },
@@ -1111,7 +1140,7 @@ const HEROES = [
     passiveName:'Kiếm Ngọc', passiveDesc:'+0%→+15% ST theo khoảng cách; khiên = 25% ST gây ra giảm dần trong 1s.',
     sig: { id:'sig_bunny', name:'Nhảy Thỏ', evoName:'Cà Rốt Va Chạm', icon:'🥕', evoPas:'spd', cd:0, dmg:65, color:'#4ade80' },
     e: { name:'Dũng Khí', icon:'🛡️', cd:8 }, r: { name:'Kiếm Lưu Đày', icon:'🗡️', cd:100 },
-    masteryReward:'Cấp 35: mở Vết Chân Độc', unlockedDefault:false, unlockDesc:'Hạ trùm Khu Kho Bãi ở độ khó Khó'
+    masteryReward:'Cấp 35: mở Vết Chân Độc', unlockedDefault:false, unlockDesc:'Hạ trùm Khu Kho Bãi ở độ khó Thường trở lên'
   },
   {
     id:'fox_portal', idx:8, name:'Hồ Ly Dịch Chuyển', role:'Pháp sư', icon:'🦊', color:'#fb923c', ear:'fox',
@@ -1119,7 +1148,7 @@ const HEROES = [
     passiveName:'Giải Phóng Linh Hồn', passiveDesc:'Cứ 7 cấp gọi +1 linh hồn gây 18 (+2/cấp), làm chậm 4s & yểm bùa 4s.',
     sig: { id:'sig_fox', name:'Bùa Dẫn', evoName:'Bùa Nhảy', icon:'🔮', evoPas:'exp', cd:3.0, dmg:20, color:'#fb923c' },
     e: { name:'Xuyên Màn', icon:'✨', cd:15 }, r: { name:'Giữa Hai Thế Giới', icon:'⭕', cd:90 },
-    masteryReward:'Cấp 35: mở Đòn Hủy Diệt', unlockedDefault:false, unlockDesc:'Hạ 25 trùm nhỏ ở độ khó Khó'
+    masteryReward:'Cấp 35: mở Đòn Hủy Diệt', unlockedDefault:false, unlockDesc:'Hạ 25 trùm nhỏ ở độ khó Thường trở lên'
   },
   {
     id:'bat_feather', idx:9, name:'Dơi Lông Vũ', role:'Xạ thủ vùng', icon:'🦇', color:'#e879f9', ear:'bat',
@@ -1127,7 +1156,7 @@ const HEROES = [
     passiveName:'Dơi Xung Kích', passiveDesc:'+1000 tầm hút; EXP/vàng bay về gây ST; nhặt 200 vật phẩm +80 hồi chiêu & +30% CM 15s.',
     sig: { id:'sig_bat', name:'Dao Cánh', evoName:'Nảy Đôi', icon:'🪶', evoPas:'pickup', cd:2.5, dmg:55, color:'#e879f9' },
     e: { name:'Gọi Lông', icon:'🌪️', cd:13 }, r: { name:'Bão Lưỡi Dao', icon:'🌟', cd:90 },
-    masteryReward:'Cấp 35: mở Dơi Gương', unlockedDefault:false, unlockDesc:'Hoàn thành 20 Thử Thách Hư Không ở độ khó Khó'
+    masteryReward:'Cấp 35: mở Dơi Gương', unlockedDefault:false, unlockDesc:'Hoàn thành 20 Thử Thách Hư Không ở độ khó Thường trở lên'
   },
   {
     // [TỰ ĐẶT] Tướng ẩn, KHÔNG có trong bản gốc: toàn bộ chiêu & số liệu tự đặt (xem OWL bên dưới). Có thêm phím Q và F.
@@ -1139,7 +1168,7 @@ const HEROES = [
     q: { name:'Dịch Chuyển Sấm', icon:'🌩️', cd:7, lv:4 },
     f: { name:'Nạp Lôi', icon:'🔋', cd:18, lv:5 },
     r: { name:'Bão Sấm', icon:'⛈️', cd:75 },
-    masteryReward:'Cấp 35: chưa có phần thưởng riêng', unlockedDefault:false, unlockDesc:'Thắng độ khó Địa Ngục khi bật ít nhất 3 lời nguyền'
+    masteryReward:'Cấp 35: mỗi đòn trúng có 8% cơ hội gây thêm sát thương chuẩn bằng 1% máu tối đa mục tiêu', unlockedDefault:false, unlockDesc:'Thắng độ khó Cực Hạn khi bật ít nhất 3 lời nguyền'
   }
 ];
 
@@ -1220,25 +1249,27 @@ try { selCurses = cleanCurses(JSON.parse(localStorage.getItem(CURSE_STORE_KEY) |
 if (PARAM_CURSES !== null) selCurses = cleanCurses(PARAM_CURSES.split(','));
 // Hệ số độ khó theo phút (Địa Ngục thay đổi theo thời gian; các độ khó khác giữ hệ số cố định như cũ)
 // Đ2: quái mạnh thêm theo điểm tiến độ s của phòng (game.progS, chủ phòng tính lúc vào trận)
+// Bộ số tăng theo thời gian của Cực Hạn (mã hell) và Địa Ngục (mã abyss); null với độ khó khác
+function hellCfg(diff) { return diff === 'hell' ? BALANCE.hell : (diff === 'abyss' ? BALANCE.abyss : null); }
 function progScale(diff, key) { const sc = BALANCE.progress.scale[diff]; return sc ? 1 + sc[key] * (game.progS || 0) : 1; }
 function diffHpBase(diff, min) {
-  if (diff === 'hell') return BALANCE.hell.hpAt(min);
+  const HC = hellCfg(diff); if (HC) return HC.hpAt(min);
   const c = BALANCE.curve[diff];
   if (c) return c.hpA + c.hpB * Math.pow(Math.min(1.2, Math.max(0, min) / 15), c.hpP); // Đ1
   return (DIFFS[diff] || DIFFS.story).hpMult;
 }
 function diffHpMult(diff, min) { return diffHpBase(diff, min) * progScale(diff, 'hp'); }
-function diffDmgMult(diff, min) { return (diff === 'hell' ? BALANCE.hell.dmgAt(min) : (DIFFS[diff] || DIFFS.story).dmgMult) * progScale(diff, 'dmg'); }
-function diffSkillMult(diff, min) { return (diff === 'hell' ? BALANCE.hell.skillAt(min) : (DIFFS[diff] || DIFFS.story).skillMult) * progScale(diff, 'dmg'); }
+function diffDmgMult(diff, min) { return (hellCfg(diff) ? hellCfg(diff).dmgAt(min) : (DIFFS[diff] || DIFFS.story).dmgMult) * progScale(diff, 'dmg'); }
+function diffSkillMult(diff, min) { return (hellCfg(diff) ? hellCfg(diff).skillAt(min) : (DIFFS[diff] || DIFFS.story).skillMult) * progScale(diff, 'dmg'); }
 // Hệ số máu Đại Trùm (Đ1 giữ hệ số cũ, Đ2 theo tiến độ, Đ6 x1.25); Thử Thách Trùm giữ nguyên như cũ
 function bossHpMult(diff) {
   if (diff === 'bossrush') return (DIFFS.bossrush).hpMult;
-  const base = diff === 'hell' ? BALANCE.hell.bossHpMult : (BALANCE.curve[diff] ? BALANCE.curve[diff].bossHp : (DIFFS[diff] || DIFFS.story).hpMult);
-  return base * (diff === 'hell' ? 1 : progScale(diff, 'hp')) * BALANCE.bossFight.hpMult;
+  const base = hellCfg(diff) ? hellCfg(diff).bossHpMult : (BALANCE.curve[diff] ? BALANCE.curve[diff].bossHp : (DIFFS[diff] || DIFFS.story).hpMult);
+  return base * (hellCfg(diff) ? 1 : progScale(diff, 'hp')) * BALANCE.bossFight.hpMult;
 }
 // Áp lực (Đ3 sóng quái, Đ4 bị vây): Địa Ngục dùng BALANCE.hell, Khó/Cực Hạn dùng BALANCE.pressure
 function pressureCfg(diff) {
-  if (diff === 'hell') { const H = BALANCE.hell; return { waveAmp: H.waveAmp, waveLow: H.waveLow, stack: H.contactStack, maxK: H.contactMaxK }; }
+  const H = hellCfg(diff); if (H) { return { waveAmp: H.waveAmp, waveLow: H.waveLow, stack: H.contactStack, maxK: H.contactMaxK }; }
   return BALANCE.pressure[diff] || null;
 }
 function roomProgS(noShop) {
@@ -1246,7 +1277,7 @@ function roomProgS(noShop) {
     : (noShop ? (typeof p.progS0 === 'number' ? p.progS0 : (typeof p.progS === 'number' ? p.progS : 0)) : (typeof p.progS === 'number' ? p.progS : 0)));
   return ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : 0;
 }
-// Điểm tiến độ s của một người chơi: 0 (chưa mua gì) .. 1 (cửa hàng + Bậc Địa Ngục + Sức Mạnh Đặc Nhiệm + thông thạo đầy)
+// Điểm tiến độ s của một người chơi: 0 (chưa mua gì) .. 1 (cửa hàng + Bậc Cực Hạn + Sức Mạnh Đặc Nhiệm + thông thạo đầy)
 // noShop (Lời nguyền Tay Trắng): chỉ tính phần thông thạo
 function playerProgS(heroId, noShop) {
   const P = BALANCE.progress, item = id => SHOP_ITEMS.find(x => x.id === id);
@@ -1258,10 +1289,10 @@ function playerProgS(heroId, noShop) {
           + P.w.anima * Math.min(100, save.shop.anima || 0) / 100 + P.w.mastery * (getMastery(heroId).lv - 1) / 39;
   return Math.max(0, Math.min(1, s));
 }
-function isHardPlus(diff) { return diff === 'hard' || diff === 'extreme' || diff === 'hell'; }
+function isHardPlus(diff) { return diff === 'hard' || diff === 'extreme' || diff === 'hell' || diff === 'abyss'; } // Thường trở lên
 // Sóng Địa Ngục: dâng tuyến tính 0 -> 1 trong waveRise giây, rồi lắng ở mức waveLow tới hết chu kỳ
 function hellWave(sec, cfg) {
-  const H = BALANCE.hell, ph = sec % H.wavePeriod, c = cfg || H;
+  const H = hellCfg(game.diff) || BALANCE.hell, ph = sec % H.wavePeriod, c = cfg || H;
   return ph < H.waveRise ? 1 + c.waveAmp * (ph / H.waveRise) : c.waveLow;
 }
 const SHOP_ITEMS = BALANCE.shop;
@@ -1289,14 +1320,14 @@ const QUESTS = [
   { id:'q_lion',    desc:'Nâng Cung Lửa lên cấp 2', reward:'Mở tướng Sư Tử Khiên', unlockType:'hero', unlockId:'lion_shield' },
   { id:'q_bear',    desc:'Nâng Vùng Thánh Quang lên cấp 4', reward:'Mở tướng Gấu Xúc Tu', unlockType:'hero', unlockId:'bear_tentacle' },
   { id:'q_wolf',    desc:'Hạ trùm bản đồ 3', reward:'Mở tướng Sói Gió', unlockType:'hero', unlockId:'wolf_wind' },
-  { id:'q_bunny',   desc:'Hạ trùm bản đồ 1 ở độ khó Khó', reward:'Mở tướng Thỏ Kiếm', unlockType:'hero', unlockId:'bunny_blade' },
+  { id:'q_bunny',   desc:'Hạ trùm bản đồ 1 ở độ khó Thường trở lên', reward:'Mở tướng Thỏ Kiếm', unlockType:'hero', unlockId:'bunny_blade' },
   { id:'q_shark',   desc:'Hạ trùm bản đồ 2', reward:'Mở tướng Cá Mập Máu', unlockType:'hero', unlockId:'shark_blood' },
-  { id:'q_bat',     desc:'Hoàn thành 20 Thử Thách Hư Không ở độ khó Khó', reward:'Mở tướng Dơi Lông Vũ', unlockType:'hero', unlockId:'bat_feather' },
+  { id:'q_bat',     desc:'Hoàn thành 20 Thử Thách Hư Không ở độ khó Thường trở lên', reward:'Mở tướng Dơi Lông Vũ', unlockType:'hero', unlockId:'bat_feather' },
   { id:'q_slot1',   desc:'Cốt Truyện: chọn 3 nội tại trong 1 trận', reward:'+1 ô nội tại', unlockType:'slot', unlockId:'1' },
-  { id:'q_slot2',   desc:'Khó: chọn 4 nội tại trong 1 trận', reward:'+1 ô nội tại', unlockType:'slot', unlockId:'2' },
-  { id:'q_slot3',   desc:'Khó: hạ trùm Phòng Thí Nghiệm', reward:'+1 ô nội tại', unlockType:'slot', unlockId:'3' },
-  { id:'q_fox',     desc:'Hạ 25 trùm nhỏ ở độ khó Khó', reward:'Mở tướng Hồ Ly Dịch Chuyển', unlockType:'hero', unlockId:'fox_portal' },
-  { id:'q_owl',     desc:'Thắng độ khó Địa Ngục khi bật ít nhất 3 lời nguyền', reward:'Mở tướng Cú Lôi Thần', unlockType:'hero', unlockId:'owl_thunder' } // [TỰ ĐẶT]
+  { id:'q_slot2',   desc:'Thường trở lên: chọn 4 nội tại trong 1 trận', reward:'+1 ô nội tại', unlockType:'slot', unlockId:'2' },
+  { id:'q_slot3',   desc:'Thường trở lên: hạ trùm Phòng Thí Nghiệm', reward:'+1 ô nội tại', unlockType:'slot', unlockId:'3' },
+  { id:'q_fox',     desc:'Hạ 25 trùm nhỏ ở độ khó Thường trở lên', reward:'Mở tướng Hồ Ly Dịch Chuyển', unlockType:'hero', unlockId:'fox_portal' },
+  { id:'q_owl',     desc:'Thắng độ khó Cực Hạn khi bật ít nhất 3 lời nguyền', reward:'Mở tướng Cú Lôi Thần', unlockType:'hero', unlockId:'owl_thunder' } // [TỰ ĐẶT]
 ];
 
 // ============================================================================
@@ -1830,6 +1861,8 @@ const OWL = {
   hopBudget: 450,     // tối đa số bước lan mỗi khung hình (chống giật máy khi quái rất đông)
   beamCap: 240,       // tối đa số tia sét vẽ cùng lúc
   pctIcd: 0.5,        // mỗi quái nhận ST theo % máu tối đa tối đa 1 lần mỗi 0.5s (để trùm không bị xóa trong 1 nhịp)
+  m35Chance: 0.08, m35Pct: 0.01, // Thông Thạo Lv.35: mỗi đòn trúng 8% cơ hội thêm ST chuẩn 1% máu tối đa (không theo nhịp 0.5s)
+  pctCap: 0.07,       // trần % máu tối đa mỗi đòn (6% nội tại + 1% Lv.35), chủ phòng kẹp lại cả đòn của khách
   sig: { cd: [1.2, 1.1, 1.0, 0.9, 0.8], evoCd: 0.7, dmg: [50, 65, 80, 95, 110], evoDmg: 140, range: 850,
          hops: 5, evoHops: 8, decay: 0.85, evoDecay: 0.90, hopR: 380, evoHopR: 480,
          chargeHops: 2,      // đang Nạp Lôi: +2 bước lan
@@ -2993,7 +3026,8 @@ function applyHitToMonster(attacker, m, baseDmg, wid, slow = 0, stun = 0, bleed 
   }
 
   // [TỰ ĐẶT] Cú Lôi Thần: ST chuẩn theo % máu tối đa của mục tiêu (không nhân chí mạng/hệ số). Chủ phòng tính vì chỉ chủ phòng biết máu tối đa thật.
-  const trueD = (pctMax > 0 && net.isHost) ? (m.maxHp || m.hp || 0) * Math.min(0.06, pctMax) : 0;
+  if (attacker.heroId === 'owl_thunder' && attacker.id === net.uid && getMastery('owl_thunder').lv >= 35 && Math.random() < OWL.m35Chance) pctMax += OWL.m35Pct; // [TỰ ĐẶT] Thông Thạo Lv.35
+  const trueD = (pctMax > 0 && net.isHost) ? (m.maxHp || m.hp || 0) * Math.min(OWL.pctCap, pctMax) : 0;
   game.dmgByWeapon[wid] = (game.dmgByWeapon[wid] || 0) + dmg + trueD;
   if (net.isHost) {
     damageMonster(m, dmg + trueD, attacker.id, isCrit, slow, stun, bleed, wid);
@@ -3043,7 +3077,7 @@ function distSeg(px, py, x1, y1, x2, y2) {
 function applyKillLoot(x, y, type, expVal, attId, wid, onHost) {
   game.kills++;
   save.stats.kills++;
-  if (type === 13 && game.diff === 'hell' && net.isHost) game.reliefT = BALANCE.hell.reliefAfterMini; // [TỰ ĐẶT] hạ Trùm nhỏ: được thở 8s
+  if (type === 13 && hellCfg(game.diff) && net.isHost) game.reliefT = hellCfg(game.diff).reliefAfterMini; // [TỰ ĐẶT] hạ Trùm nhỏ: được thở 8s
   if (save.stats.kills >= 500) completeQuest('q_crit');
   if (save.stats.kills >= 25000) completeQuest('q_kills25k');
   const def = MONSTER_DEFS[type] || MONSTER_DEFS[0];
@@ -3268,7 +3302,7 @@ function pickupOrb(me, o) {
 //    Firebase: đăng nhập Google, lưu tiến độ lên tài khoản, ghép phòng, đường dự phòng.
 //    WebRTC: trong trận các máy nối THẲNG tới máy chủ phòng (không qua máy chủ, không tốn hạn mức).
 // ============================================================================
-const GAME_VERSION = '2026-12-13e'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
+const GAME_VERSION = '2026-12-13f'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
 const MAX_ROOM = 5; // [TỰ ĐẶT] bản gốc tối đa 4 người
 const RTC_CFG = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 // TURN Cloudflare qua Worker riêng (thư mục worker-turn/). Để trống = chỉ dùng STUN như cũ, rồi rơi về Firebase.
@@ -4012,7 +4046,7 @@ function handleNetEvent(ev) {
     for (const [mid, dmg0, crit, slow, stun, wid, dmgMult, sun, bleed, pct] of ev.h) {
       const m = byId.get(mid); if (!m) continue;
       let finalDmg = dmg0;
-      if (pct > 0) finalDmg += (m.maxHp || 0) * Math.min(0.06, pct); // Cú Lôi Thần của khách: % máu tối đa tính trên chủ phòng
+      if (pct > 0) finalDmg += (m.maxHp || 0) * Math.min(OWL.pctCap, pct); // Cú Lôi Thần của khách: % máu tối đa tính trên chủ phòng
       if (m.sunMarkT > 0 && !sun) { m.sunMarkT = 0; finalDmg += 300 * (dmgMult || 1); spawnParts(m.x, m.y, '#fde047', 6, 120, 0.25, 4); }
       if (sun) m.sunMarkT = 7.0;
       damageMonster(m, finalDmg, ev.from, Boolean(crit), slow || 0, stun || 0, bleed || 0, wid);
@@ -4904,7 +4938,7 @@ function startMatchLocal() {
   game.pickingMode = null; game.pendingCards = [];
   game.rerollsLeft = Math.floor(shopVal('reroll'));
   game.banishesLeft = Math.floor(shopVal('banish'));
-  game.spawnAcc = 0; game.nextEliteAt = game.diff === 'hell' ? BALANCE.hell.eliteStart : BALANCE.spawn.eliteStart; game.mini5Done = false; game.mini10Done = false;
+  game.spawnAcc = 0; game.nextEliteAt = hellCfg(game.diff) ? hellCfg(game.diff).eliteStart : BALANCE.spawn.eliteStart; game.mini5Done = false; game.mini10Done = false;
   game.reliefT = 0; game.hellMiniDone = 0;
   // Đ2: điểm tiến độ của phòng = trung bình các người chơi (mỗi máy tự báo điểm của mình khi vào phòng)
   if (!net.solo && game.meta && typeof game.meta.progS === 'number') game.progS = game.meta.progS; // online: chủ phòng tính, mọi máy dùng chung
@@ -5395,7 +5429,7 @@ function updateMatch(dt, now) {
     if (game.diff !== 'bossrush') {
       const min = Math.floor(game.elapsed / 60);
       const minF = game.elapsed / 60;
-      const HELL = game.diff === 'hell' ? BALANCE.hell : null;
+      const HELL = hellCfg(game.diff);
       const PR = pressureCfg(game.diff);
       let rateNow = BALANCE.spawn.rateAtMin(minF);
       let capNow = BALANCE.spawn.capAtMin(minF);
@@ -5428,7 +5462,7 @@ function updateMatch(dt, now) {
       if (HELL) {
         for (let i = 0; i < HELL.extraMini.length; i++) {
           if (game.elapsed >= HELL.extraMini[i] && !(game.hellMiniDone & (1 << i))) {
-            game.hellMiniDone |= (1 << i); spawnMob(13, me.x, me.y); SFX.boss(); showEvoBanner('👹 TRÙM NHỎ ĐỊA NGỤC XUẤT HIỆN!');
+            game.hellMiniDone |= (1 << i); spawnMob(13, me.x, me.y); SFX.boss(); showEvoBanner(`👹 TRÙM NHỎ ${DIFFS[game.diff].name.toUpperCase()} XUẤT HIỆN!`);
           }
         }
       }
@@ -6995,7 +7029,11 @@ function grantMatchRewards(win) {
     if (game.mapIdx === 1) completeQuest('q_shark');
     if (game.mapIdx === 2) completeQuest('q_wolf');
     if (game.mapIdx === 2 && isHardPlus(game.diff)) completeQuest('q_slot3');
-    if (game.diff === 'hell' && (game.curses || []).length >= 3) completeQuest('q_owl'); // [TỰ ĐẶT] mở Cú Lôi Thần
+    if (hellCfg(game.diff)) { // ghi số lời nguyền nhiều nhất từng thắng ở Cực Hạn / Địa Ngục (hiện tiến độ ở tab Nhiệm Vụ)
+      const bc = save.stats.bestCurseWin || (save.stats.bestCurseWin = {});
+      bc[game.diff] = Math.max(bc[game.diff] || 0, (game.curses || []).length);
+    }
+    if (game.diff === 'hell' && (game.curses || []).length >= 3) completeQuest('q_owl'); // [TỰ ĐẶT] mở Cú Lôi Thần (thắng Cực Hạn + 3 nguyền)
     if (game.diff === 'bossrush') {
       save.stats.bossRushWins++;
 
@@ -7047,6 +7085,7 @@ let selHeroIdx = 0, selMapIdx = 0, selShopId = SHOP_ITEMS[0].id, selMasteryHero 
 
 function renderMenu() {
   document.getElementById('ui-gold').textContent = Math.floor(save.gold);
+  document.getElementById('hero-count-lbl').textContent = `CHỌN TƯỚNG (${HEROES.length} ĐẶC NHIỆM THÚ MÁY):`;
   // Hero grid
   const hg = document.getElementById('hero-grid'); hg.innerHTML = '';
   HEROES.forEach((h, i) => {
@@ -7111,7 +7150,7 @@ function getAnimaUnlockStatus() {
   // [TỰ ĐẶT] Mở khóa Sức Mạnh Đặc Nhiệm khi tổng số nấc đã nâng ở các mục cơ bản đạt >= 80% (hoặc đã có sẵn từ save cũ)
   const basic = SHOP_ITEMS.filter(x => x.id !== 'anima');
   let curSum = 0, maxSum = 0;
-  for (const b of basic) { const bm = b.baseMax || b.max; curSum += Math.min(bm, save.shop[b.id] || 0); maxSum += bm; } // Bậc Địa Ngục (nấc 6-10) không tính
+  for (const b of basic) { const bm = b.baseMax || b.max; curSum += Math.min(bm, save.shop[b.id] || 0); maxSum += bm; } // Bậc Cực Hạn (nấc 6-10) không tính
   const req = Math.ceil(maxSum * 0.8);
   const unlocked = curSum >= req || (save.shop.anima || 0) > 0;
   return { unlocked, curSum, req, maxSum };
@@ -7215,14 +7254,43 @@ function renderMastery() {
   `;
 }
 
+// Nhiệm vụ mở tướng ẩn (thắng độ khó cao với nhiều lời nguyền): hiện riêng một nhóm
+const HIDDEN_HERO_QUESTS = { q_owl: ['hell', 3] };
+// Tiến độ hiển thị cạnh nhiệm vụ đếm dồn: [giá trị hiện tại, mốc]
+function questProgress(q) {
+  const st = save.stats || {};
+  const cnt = { q_kills25k: [st.kills, 25000], q_crit: [st.kills, 500], q_area: [st.elites, 15], q_exp: [st.crates, 200],
+    q_pickup: [st.magnets, 5], q_fount4: [st.fountains, 4], q_dist10k: [st.dist, 10000], q_spd: [st.dist, 50000],
+    q_bat: [st.hardTrials, 20], q_fox: [st.hardMiniBosses, 25] }[q.id];
+  if (cnt) return `${Math.min(cnt[1], Math.floor(cnt[0] || 0)).toLocaleString('vi-VN')}/${cnt[1].toLocaleString('vi-VN')}`;
+  const hq = HIDDEN_HERO_QUESTS[q.id];
+  if (hq) return `Tốt nhất: ${Math.min(hq[1], (st.bestCurseWin || {})[hq[0]] || 0)}/${hq[1]} nguyền`;
+  return '';
+}
 function renderQuests() {
   const qEl = document.getElementById('quest-list');
-  qEl.innerHTML = QUESTS.map(q => `
-    <div class="quest-row ${save.quests[q.id] ? 'done' : ''}">
-      <span style="display:inline-flex;align-items:center;">${uiNeonBadge(save.quests[q.id] ? 'quest_done' : 'quest_todo', 20)}<b>${q.desc}</b></span>
-      <span style="color:#fde047;font-weight:800;display:inline-flex;align-items:center;">${uiNeonBadge('reward', 16)}${q.reward}</span>
-    </div>
-  `).join('');
+  const done = QUESTS.filter(q => save.quests[q.id]).length;
+  document.getElementById('quest-sum').innerHTML =
+    `<span>Đã hoàn thành ${done}/${QUESTS.length}</span><span class="bar"><i style="width:${Math.round(done / QUESTS.length * 100)}%;"></i></span>`;
+  const groups = [
+    ['Tướng ẩn', q => HIDDEN_HERO_QUESTS[q.id], true],
+    ['Mở tướng', q => q.unlockType === 'hero' && !HIDDEN_HERO_QUESTS[q.id]],
+    ['Mở vũ khí', q => q.unlockType === 'weapon'],
+    ['Mở nội tại', q => q.unlockType === 'passive'],
+    ['Ô nội tại', q => q.unlockType === 'slot']
+  ];
+  qEl.innerHTML = groups.map(([title, f, hid]) => {
+    const list = QUESTS.filter(f);
+    if (!list.length) return '';
+    return `<div class="quest-group ${hid ? 'hidden-hero' : ''}">${title}</div>` + list.map(q => {
+      const ok = Boolean(save.quests[q.id]), pg = ok ? '' : questProgress(q);
+      return `
+    <div class="quest-row ${ok ? 'done' : ''} ${hid ? 'hidden-hero' : ''}">
+      <span style="display:inline-flex;align-items:center;flex-wrap:wrap;">${uiNeonBadge(ok ? 'quest_done' : 'quest_todo', 20)}<b>${q.desc}</b>${pg ? `<span class="quest-prog">${pg}</span>` : ''}</span>
+      <span style="color:#fde047;font-weight:800;display:inline-flex;align-items:center;text-align:right;">${uiNeonBadge('reward', 16)}${q.reward}</span>
+    </div>`;
+    }).join('');
+  }).join('');
 }
 
 
@@ -7541,7 +7609,7 @@ function calcSubWeaponSimDps(wid, lv, evo, st, hasPet) {
 function runHeadlessSim() {
   document.getElementById('menu-overlay').classList.remove('active');
   document.getElementById('sim-overlay').classList.add('active');
-  const diffKey = PARAM_SIM_DIFF === 4 ? 'hell' : (PARAM_SIM_DIFF === 3 ? 'extreme' : (PARAM_SIM_DIFF === 2 ? 'hard' : 'story'));
+  const diffKey = PARAM_SIM_DIFF === 5 ? 'abyss' : PARAM_SIM_DIFF === 4 ? 'hell' : (PARAM_SIM_DIFF === 3 ? 'extreme' : (PARAM_SIM_DIFF === 2 ? 'hard' : 'story'));
   const dCfg = BALANCE.difficulty[diffKey];
   const strategies = ['random', 'evo_priority', 'passive_only'];
   const runsPerCombo = PARAM_SIM_RUNS;
@@ -7579,7 +7647,7 @@ function runHeadlessSim() {
     let dmgSig = 0, dmgE = 0, dmgR = 0, dmgPas = 0, dmgSub = 0, dmgTaken = 0;
     let lv5 = null, lv10 = null, lv15 = null;
     let win = false, deathMin = 15, bossTimer = 0, killsTotal = 0;
-    let bossHp = BALANCE.enemies.hpAtMin(15) * BALANCE.enemies.bigBossHpMult * (diffKey === 'hell' ? BALANCE.hell.bossHpMult : dCfg.hpMult);
+    let bossHp = BALANCE.enemies.hpAtMin(15) * BALANCE.enemies.bigBossHpMult * (hellCfg(diffKey) ? hellCfg(diffKey).bossHpMult : dCfg.hpMult);
     let mini5Hp = BALANCE.enemies.hpAtMin(5) * BALANCE.enemies.miniBossHpMult * diffHpMult(diffKey, 5);
     const dt = 2;
 
