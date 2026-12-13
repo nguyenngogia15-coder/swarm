@@ -435,6 +435,14 @@
       <span class="ab-key">E</span><span id="ab-E-ico" style="font-size:20px;">🚀</span>
       <div class="ab-cd" id="cd-E">Lv3</div>
     </div>
+    <div class="ab-slot locked" id="ab-Q" style="display:none;">
+      <span class="ab-key">Q</span><span id="ab-Q-ico" style="font-size:20px;">🌩️</span>
+      <div class="ab-cd" id="cd-Q">Lv4</div>
+    </div>
+    <div class="ab-slot locked" id="ab-F" style="display:none;">
+      <span class="ab-key">F</span><span id="ab-F-ico" style="font-size:20px;">🔋</span>
+      <div class="ab-cd" id="cd-F">Lv5</div>
+    </div>
     <div class="ab-slot locked" id="ab-R">
       <span class="ab-key">R</span><span id="ab-R-ico" style="font-size:20px;">💥</span>
       <div class="ab-cd" id="cd-R">Lv6</div>
@@ -727,7 +735,7 @@ const BALANCE = {
   // [GỐC] Ma trận tương tác Chỉ số -> Vũ khí (chỉ số KHÔNG có trong danh sách thì KHÔNG tác động lên vũ khí đó; có 'crit' mới chí mạng được)
   // [TỰ ĐẶT] Hệ số cân bằng theo tướng (nhân TOÀN BỘ sát thương của tướng đó). Số gốc của chiêu/vũ khí giữ nguyên;
   // hệ số này chỉ để bù chênh lệch sức mạnh, chỉnh theo kết quả ?sim=1. 1 = đúng như gốc.
-  heroTune: { cat_gunner: 2.75, dove_singer: 0.90, lion_shield: 0.86, bear_tentacle: 0.92, shark_blood: 0.95, wolf_wind: 0.74, bunny_blade: 0.80, fox_portal: 3.05, bat_feather: 0.55 }, // Đ8 [TỰ ĐẶT] tăng Bồ Câu x1.15, Sư Tử x1.3, Gấu x1.1, Cá Mập x1.1, Thỏ x1.3 (bot đo: các tướng này chỉ gây 25-50% máu Đại Trùm Địa Ngục)
+  heroTune: { cat_gunner: 2.75, dove_singer: 0.90, lion_shield: 0.86, bear_tentacle: 0.92, shark_blood: 0.95, wolf_wind: 0.74, bunny_blade: 0.80, fox_portal: 3.05, bat_feather: 0.55, owl_thunder: 2.4 }, // Đ8 [TỰ ĐẶT] tăng Bồ Câu x1.15, Sư Tử x1.3, Gấu x1.1, Cá Mập x1.1, Thỏ x1.3 (bot đo: các tướng này chỉ gây 25-50% máu Đại Trùm Địa Ngục)
   weaponScales: {
     // 20 Vũ khí phụ
     ring_mine:   ['dmg','haste','area','proj'],
@@ -759,7 +767,8 @@ const BALANCE = {
     sig_wolf:    ['dmg','haste','crit','proj'],
     sig_bunny:   ['dmg','area','crit','spd'],
     sig_fox:     ['dmg','haste','crit','proj','exp'],
-    sig_bat:     ['dmg','haste','crit','proj','dur']
+    sig_bat:     ['dmg','haste','crit','proj','dur'],
+    sig_owl:     ['dmg','haste','area','crit','proj'] // [TỰ ĐẶT] Cú Lôi Thần (tướng ẩn)
   },
   heroes: null,   // Gán trực tiếp HEROES ở mục 2
   augments: null  // Gán trực tiếp AUGMENTS ở mục 2
@@ -1119,6 +1128,18 @@ const HEROES = [
     sig: { id:'sig_bat', name:'Dao Cánh', evoName:'Nảy Đôi', icon:'🪶', evoPas:'pickup', cd:2.5, dmg:55, color:'#e879f9' },
     e: { name:'Gọi Lông', icon:'🌪️', cd:13 }, r: { name:'Bão Lưỡi Dao', icon:'🌟', cd:90 },
     masteryReward:'Cấp 35: mở Dơi Gương', unlockedDefault:false, unlockDesc:'Hoàn thành 20 Thử Thách Hư Không ở độ khó Khó'
+  },
+  {
+    // [TỰ ĐẶT] Tướng ẩn, KHÔNG có trong bản gốc: toàn bộ chiêu & số liệu tự đặt (xem OWL bên dưới). Có thêm phím Q và F.
+    id:'owl_thunder', idx:10, name:'Cú Lôi Thần', role:'Pháp sư sấm sét', icon:'🦉', color:'#93c5fd', ear:'owl',
+    hp:1000, spd:330, armor:0, crit:0, noRegen:true,
+    passiveName:'Dây Dẫn Sét', passiveDesc:'Mọi tia sét lan sang 5 quái gần nhất (mỗi bước yếu đi 15%), mỗi bước lan tính là 1 đòn trúng. Quái bị giật 3 lần liên tiếp bị choáng 0.5s. Không hồi máu theo giây.',
+    sig: { id:'sig_owl', name:'Tia Sét', evoName:'Lôi Xích Vô Tận', icon:'⚡', evoPas:'area', cd:1.2, dmg:40, color:'#93c5fd' },
+    e: { name:'Quả Cầu Điện', icon:'🔮', cd:10 },
+    q: { name:'Dịch Chuyển Sấm', icon:'🌩️', cd:7, lv:4 },
+    f: { name:'Nạp Lôi', icon:'🔋', cd:18, lv:5 },
+    r: { name:'Bão Sấm', icon:'⛈️', cd:75 },
+    masteryReward:'Cấp 35: chưa có phần thưởng riêng', unlockedDefault:false, unlockDesc:'Thắng độ khó Địa Ngục khi bật ít nhất 3 lời nguyền'
   }
 ];
 
@@ -1274,7 +1295,8 @@ const QUESTS = [
   { id:'q_slot1',   desc:'Cốt Truyện: chọn 3 nội tại trong 1 trận', reward:'+1 ô nội tại', unlockType:'slot', unlockId:'1' },
   { id:'q_slot2',   desc:'Khó: chọn 4 nội tại trong 1 trận', reward:'+1 ô nội tại', unlockType:'slot', unlockId:'2' },
   { id:'q_slot3',   desc:'Khó: hạ trùm Phòng Thí Nghiệm', reward:'+1 ô nội tại', unlockType:'slot', unlockId:'3' },
-  { id:'q_fox',     desc:'Hạ 25 trùm nhỏ ở độ khó Khó', reward:'Mở tướng Hồ Ly Dịch Chuyển', unlockType:'hero', unlockId:'fox_portal' }
+  { id:'q_fox',     desc:'Hạ 25 trùm nhỏ ở độ khó Khó', reward:'Mở tướng Hồ Ly Dịch Chuyển', unlockType:'hero', unlockId:'fox_portal' },
+  { id:'q_owl',     desc:'Thắng độ khó Địa Ngục khi bật ít nhất 3 lời nguyền', reward:'Mở tướng Cú Lôi Thần', unlockType:'hero', unlockId:'owl_thunder' } // [TỰ ĐẶT]
 ];
 
 // ============================================================================
@@ -1337,7 +1359,7 @@ function isHeroUnlocked(h) {
   if (PARAM_UNLOCK_ALL || h.unlockedDefault) return true;
   const map = {
     lion_shield: 'q_lion', bear_tentacle: 'q_bear', wolf_wind: 'q_wolf',
-    bunny_blade: 'q_bunny', shark_blood: 'q_shark', bat_feather: 'q_bat', fox_portal: 'q_fox'
+    bunny_blade: 'q_bunny', shark_blood: 'q_shark', bat_feather: 'q_bat', fox_portal: 'q_fox', owl_thunder: 'q_owl'
   };
   return Boolean(save.quests[map[h.id]]);
 }
@@ -1528,7 +1550,7 @@ function makePlayer(id, name, heroId, slot = 0) {
     augments: [],
     // Runtime buffs & cooldowns
     dashT: 0, dashA: 0, dashSpd: 760, dashOnEnd: null,
-    eCd: 0, rCd: 0,
+    eCd: 0, rCd: 0, qCd: 0, fCd: 0, owlChargeT: 0, owlStorm: null,
     eCharges: h.id === 'wolf_wind' ? 3 : (h.id === 'bear_tentacle' ? 2 : 1),
     invulnT: 0, frenzyT: 0, frenzyKills: 0, frenzyProcs: 0,
     eActiveT: 0, eStartAt: 0, eEnhanced: false, rActiveT: 0, rPortal: null, rWindWall: null,
@@ -1664,6 +1686,7 @@ function computeStats(p) {
   // Sói Gió "Đạo Lãng Khách": +15% chí mạng cố định, cộng SAU mọi chỉ số khác
   if (h.id === 'wolf_wind') crit += 15;
   if (hasCurse('fragile')) maxHp *= CURSE_BY_ID.fragile.hp; // Lời nguyền Thân Mong Manh
+  if (h.noRegen) regen = 0; // [TỰ ĐẶT] Cú Lôi Thần: không hồi máu theo giây (vẫn ăn gói hồi máu)
 
   const cdMult = 100 / (100 + Math.max(-60, haste));
   return {
@@ -1723,6 +1746,10 @@ window.addEventListener('keydown', (e) => {
     triggerHeroE();
   } else if (k === 'r') {
     triggerHeroR();
+  } else if (k === 'q') {
+    triggerHeroQ();
+  } else if (k === 'f') {
+    triggerHeroF();
   }
 });
 window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
@@ -1789,6 +1816,290 @@ function triggerSharkRoar(me) {
   SFX.explode();
 }
 
+// ============================================================================
+// CÚ LÔI THẦN (tướng ẩn) — [TỰ ĐẶT] toàn bộ cơ chế & số liệu, không có trong bản gốc.
+// Phím: đánh thường tự bắn (Tia Sét) | E Quả Cầu Điện (Lv3) | Q Dịch Chuyển Sấm (Lv4) | F Nạp Lôi (Lv5) | R Bão Sấm (Lv6)
+// Mọi tia sét đều đi qua owlHit -> applyHitToMonster, nên mỗi bước lan là 1 đòn trúng:
+// kích hoạt Lõi Tầm Xa / Sát Sườn / Săn Tinh Anh / Bành Trướng CM, chí mạng, dấu Mặt Trời của Sư Tử, đếm ST...
+// Tiến hóa vũ khí đặc trưng (Tia Sét Lv5 + nội tại Vùng + Thẻ Truy Cập) nâng cấp luôn E/Q/F/R như Gấu Xúc Tu.
+// Hình ảnh: chỉ có hình tạm (tia gấp khúc, vòng tròn). Ảnh thật đặt vào các ô VFX tên owl_* (xem spawnVfx/drawLoopVfx bên dưới).
+// ============================================================================
+const OWL = {
+  shockWindow: 2.0,   // trong 2s bị giật thêm thì vẫn tính "liên tiếp"
+  shockNeed: 3, shockStun: 0.5, // giật 3 lần -> choáng 0.5s (trùm không bị choáng, như mọi chiêu khác)
+  hopBudget: 450,     // tối đa số bước lan mỗi khung hình (chống giật máy khi quái rất đông)
+  beamCap: 240,       // tối đa số tia sét vẽ cùng lúc
+  pctIcd: 0.5,        // mỗi quái nhận ST theo % máu tối đa tối đa 1 lần mỗi 0.5s (để trùm không bị xóa trong 1 nhịp)
+  sig: { cd: [1.2, 1.1, 1.0, 0.9, 0.8], evoCd: 0.7, dmg: [50, 65, 80, 95, 110], evoDmg: 140, range: 850,
+         hops: 5, evoHops: 8, decay: 0.85, evoDecay: 0.90, hopR: 380, evoHopR: 480,
+         chargeHops: 2,      // đang Nạp Lôi: +2 bước lan
+         evoChargePct: 0.02 }, // tiến hóa + đang Nạp Lôi: mỗi tia cộng 2% máu tối đa (ST chuẩn)
+  e: { spd: 160, life: 4.0, tick: 0.5, r: 320, targets: 3, dmg: 60, per: 6, hops: 2, boomR: 300, boomDmg: 150, boomPer: 15 },
+  q: { dist: 420, time: 0.14, w: 70, dmg: 80, per: 8, chainHits: 3, hops: 3 },
+  f: { dur: 8.0 },
+  r: { dur: 4.0, evoDur: 6.0, tick: 0.2, targets: 3, evoTargets: 4, radius: 1100, dmg: 120, per: 12,
+       hops: 20, decay: 0.92, hopR: 450, pct: 0.06 }, // "lan không giới hạn" -> giới hạn 20 bước/tia để máy không giật
+  bladeHops: 2, bladeEvoHops: 5 // Kiếm Sét trên Cú Lôi Thần lan thêm theo Dây Dẫn Sét
+};
+
+function owlBeam(x1, y1, x2, y2, color, w, life = 0.18) {
+  if (game.simMode || game.beams.length >= OWL.beamCap) return;
+  const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
+  if (len < 4) return;
+  const nx = -dy / len, ny = dx / len, amp = Math.min(26, len * 0.09);
+  const segs = len > 160 ? 5 : 3, pts = [];
+  for (let i = 1; i < segs; i++) {
+    const t = i / segs, o = (Math.random() * 2 - 1) * amp;
+    pts.push(x1 + dx * t + nx * o, y1 + dy * t + ny * o);
+  }
+  game.beams.push({ x1, y1, x2, y2, w, color, life, maxLife: life, pts });
+}
+
+// 1 cú giật = 1 đòn trúng. Đếm giật liên tiếp -> choáng. pct: ST chuẩn theo % máu tối đa (chủ phòng tính).
+function owlHit(me, m, dmg, wid, pct = 0, pctKey = 'owlPctAt') {
+  if (!m || !m.active) return;
+  const now = game.elapsed;
+  if (now - (m.owlShockAt ?? -99) > OWL.shockWindow) m.owlShock = 0;
+  m.owlShock = (m.owlShock || 0) + 1; m.owlShockAt = now;
+  let stun = 0;
+  if (m.owlShock >= OWL.shockNeed) { m.owlShock = 0; stun = OWL.shockStun; }
+  let p = 0;
+  if (pct > 0 && now - (m[pctKey] ?? -99) >= OWL.pctIcd) { m[pctKey] = now; p = pct; }
+  applyHitToMonster(me, m, dmg, wid, 0, stun, 0, false, p);
+}
+
+function owlNextHop(cx, cy, hopR, hit) {
+  queryNear(cx, cy, hopR, _qBuf);
+  let best = null, bd = 1e18;
+  for (let i = 0; i < _qBuf.length; i++) {
+    const m = _qBuf[i];
+    if (!m.active || hit.has(m.id)) continue;
+    const dd = (m.x - cx) * (m.x - cx) + (m.y - cy) * (m.y - cy);
+    if (dd < bd) { bd = dd; best = m; }
+  }
+  return best;
+}
+
+// Dây Dẫn Sét: đánh "first" rồi lan sang quái gần nhất chưa bị trúng trong chuỗi, mỗi bước nhân "decay".
+function owlChain(me, first, dmg, wid, o = {}) {
+  if (!first || !first.active) return 0;
+  const hops = o.hops ?? OWL.sig.hops, decay = o.decay ?? OWL.sig.decay, hopR = o.hopR ?? OWL.sig.hopR;
+  const color = o.color || '#93c5fd', w = o.w || 5;
+  const hit = new Set(o.skip || []);
+  let cur = first, d = dmg, cx = o.fromX ?? me.x, cy = o.fromY ?? me.y, n = 0;
+  while (cur) {
+    hit.add(cur.id);
+    owlBeam(cx, cy, cur.x, cur.y, color, n === 0 ? w + 2 : w);
+    cx = cur.x; cy = cur.y;
+    owlHit(me, cur, d, wid, o.pct || 0, o.pctKey);
+    n++;
+    if (n > hops || game.owlBudget <= 0) break;
+    game.owlBudget--;
+    d *= decay;
+    cur = owlNextHop(cx, cy, hopR, hit);
+  }
+  return n;
+}
+// Lan tiếp từ 1 quái đã bị đánh (không đánh lại quái đó)
+function owlChainFrom(me, src, dmg, wid, o = {}) {
+  const hit = new Set(o.skip || []); hit.add(src.id);
+  const nxt = owlNextHop(src.x, src.y, o.hopR ?? OWL.sig.hopR, hit);
+  if (nxt) owlChain(me, nxt, dmg, wid, Object.assign({}, o, { hops: (o.hops ?? 2) - 1, skip: hit, fromX: src.x, fromY: src.y }));
+}
+
+function owlNearest(x, y, r, count) {
+  queryNear(x, y, r, _qBuf);
+  const out = [];
+  for (let i = 0; i < _qBuf.length; i++) if (_qBuf[i].active) out.push(_qBuf[i]);
+  if (out.length > count) {
+    out.sort((a, b) => ((a.x - x) ** 2 + (a.y - y) ** 2) - ((b.x - x) ** 2 + (b.y - y) ** 2));
+    out.length = count;
+  }
+  return out;
+}
+
+// Đòn thường "Tia Sét": bắn vào quái gần nhất (mỗi Số đạn +1 tia vào quái kế tiếp), tia nào cũng lan.
+function owlFireBolts(me, extra = 0) {
+  const lv = me.weapons.sig_owl || 1, evo = Boolean(me.evolved.sig_owl);
+  const st = computeStats(me), ws = wStats('sig_owl', st, hasAug(me, 'rand_area') ? (0.8 + Math.random() * 0.8) : 1);
+  const S = OWL.sig;
+  const bd = (evo ? S.evoDmg : S.dmg[lv - 1]) * ws.dmgMult;
+  const charging = me.owlChargeT > 0;
+  const tgts = owlNearest(me.x, me.y, S.range, (evo ? 2 : 1) + ws.proj + extra);
+  if (!tgts.length) { // không có quái trong tầm: đánh thùng gần nhất
+    let best = -1, bdst = 600 * 600;
+    for (let i = 0; i < game.crates.length; i++) {
+      const c = game.crates[i], dd = (c.x - me.x) ** 2 + (c.y - me.y) ** 2;
+      if (dd < bdst) { bdst = dd; best = i; }
+    }
+    if (best >= 0) { const c = game.crates[best]; owlBeam(me.x, me.y, c.x, c.y, '#93c5fd', 7); hitCrateAt(best, bd); }
+    return;
+  }
+  SFX.tone(980, 0.05, 'sawtooth', 0.05, 1500);
+  tgts.forEach((t, i) => scheduleAction(i * 0.06, () => {
+    if (me.downed || !t.active) return;
+    hitCratesSeg(me.x, me.y, t.x, t.y, 10, bd);
+    spawnVfx(evo ? 'owl_sig_evo' : 'owl_sig', t.x, t.y, Math.random() * Math.PI * 2, 70);
+    owlChain(me, t, bd, 'sig_owl', {
+      hops: (evo ? S.evoHops : S.hops) + (charging ? S.chargeHops : 0),
+      decay: evo ? S.evoDecay : S.decay, hopR: (evo ? S.evoHopR : S.hopR) * ws.area,
+      pct: (evo && me.owlChargeT > 0) ? S.evoChargePct : 0, pctKey: 'owlPct2At',
+      color: evo ? '#fde68a' : '#93c5fd', w: evo ? 6 : 5
+    });
+  }));
+}
+
+// E "Quả Cầu Điện": cầu bay chậm theo hướng ngắm, mỗi 0.5s giật 3 quái quanh nó (mỗi tia lan 2 bước).
+// Tiến hóa: lan đủ 5 bước + nổ r=300 khi tan.
+function owlCastOrb(me) {
+  const st = computeStats(me), a = getAimAngle(me), E = OWL.e;
+  game.owlOrbs.push({ x: me.x, y: me.y, vx: Math.cos(a) * E.spd, vy: Math.sin(a) * E.spd, life: E.life * st.dur, maxLife: E.life * st.dur, tick: 0.15, evo: Boolean(me.evolved.sig_owl) });
+}
+
+// Q "Dịch Chuyển Sấm": hóa sét lướt 420, bất tử khi lướt, gây ST quái trên đường (3 quái đầu lan 3 bước).
+// Tiến hóa: tới nơi bắn thêm 1 loạt Tia Sét.
+function triggerHeroQ() {
+  const me = game.players[net.uid];
+  if (!me || me.downed || game.phase !== 'playing') return;
+  const h = HEROES.find(x => x.id === me.heroId);
+  if (!h || !h.q || me.level < h.q.lv || me.qCd > 0 || me.dashT > 0) return;
+  const st = computeStats(me), Q = OWL.q, a = getAimAngle(me);
+  me.qCd = h.q.cd * st.cdMult;
+  me.atkPoseT = 0.22;
+  const x0 = me.x, y0 = me.y, ex = x0 + Math.cos(a) * Q.dist, ey = y0 + Math.sin(a) * Q.dist;
+  me.dashT = Q.time; me.dashA = a; me.dashSpd = Q.dist / Q.time;
+  me.invulnT = Math.max(me.invulnT, Q.time + 0.1);
+  const d = perLv(me, Q.dmg, Q.per) * st.dmgMult;
+  owlBeam(x0, y0, ex, ey, '#bfdbfe', 16, 0.25);
+  spawnVfx('owl_q_dash', (x0 + ex) / 2, (y0 + ey) / 2, a, Q.dist * 0.6);
+  hitCratesSeg(x0, y0, ex, ey, Q.w, d);
+  queryNear((x0 + ex) / 2, (y0 + ey) / 2, Q.dist / 2 + Q.w + 80, _qBuf);
+  const onPath = [];
+  for (let i = 0; i < _qBuf.length; i++) {
+    const m = _qBuf[i];
+    if (m.active && distSeg(m.x, m.y, x0, y0, ex, ey) <= Q.w + (m.r || 0)) onPath.push(m);
+  }
+  onPath.sort((p1, p2) => ((p1.x - x0) ** 2 + (p1.y - y0) ** 2) - ((p2.x - x0) ** 2 + (p2.y - y0) ** 2));
+  const pathIds = new Set(onPath.map(m => m.id)); // bước lan chỉ nhảy sang quái ngoài đường lướt (quái trên đường đã trúng rồi)
+  onPath.forEach((m, i) => {
+    if (i < Q.chainHits) owlChain(me, m, d, 'Q', { hops: Q.hops, fromX: m.x, fromY: m.y, hopR: OWL.sig.hopR * st.area, color: '#bfdbfe', skip: pathIds });
+    else owlHit(me, m, d, 'Q');
+  });
+  if (me.evolved.sig_owl) me.dashOnEnd = () => { if (!me.downed) owlFireBolts(me, 1); };
+  SFX.tone(700, 0.12, 'sawtooth', 0.12, 1600);
+}
+
+// F "Nạp Lôi": nạp 8s. Trong lúc nạp: Tia Sét +2 bước lan; bấm R lúc đang nạp -> Bão Sấm nạp đầy
+// (mọi cú giật của bão, kể cả bước lan, cộng 6% máu tối đa mục tiêu, ST chuẩn, trùm nhận đủ).
+// Tiến hóa: trong lúc nạp, Tia Sét cộng 2% máu tối đa.
+function triggerHeroF() {
+  const me = game.players[net.uid];
+  if (!me || me.downed || game.phase !== 'playing') return;
+  const h = HEROES.find(x => x.id === me.heroId);
+  if (!h || !h.f || me.level < h.f.lv || me.fCd > 0 || me.owlChargeT > 0) return;
+  const st = computeStats(me);
+  me.fCd = h.f.cd * st.cdMult;
+  me.owlChargeT = OWL.f.dur;
+  spawnFloat(me.x, me.y - 70, '🔋 NẠP LÔI', '#fde047', true);
+  SFX.tone(300, 0.35, 'triangle', 0.14, 900);
+}
+
+// R "Bão Sấm": 4s (tiến hóa 6s) sét đánh khắp màn hình, mỗi 0.2s đánh 3 quái ngẫu nhiên (tiến hóa 4), lan tới 20 bước.
+function owlCastStorm(me) {
+  const st = computeStats(me), R = OWL.r, evo = Boolean(me.evolved.sig_owl);
+  const charged = me.owlChargeT > 0;
+  if (charged) me.owlChargeT = 0;
+  me.owlStorm = { t: (evo ? R.evoDur : R.dur) * st.dur, tick: 0, charged, evo };
+  if (charged) spawnFloat(me.x, me.y - 80, '⚡ BÃO SẤM NẠP ĐẦY', '#fde047', true);
+}
+
+function owlStormStrike(me, s, st) {
+  if (me.downed) return;
+  const R = OWL.r;
+  queryNear(me.x, me.y, R.radius, _qBuf);
+  const pool = [];
+  for (let i = 0; i < _qBuf.length; i++) if (_qBuf[i].active) pool.push(_qBuf[i]);
+  if (!pool.length) return;
+  const n = Math.min(pool.length, s.evo ? R.evoTargets : R.targets);
+  const d = perLv(me, R.dmg, R.per) * st.dmgMult, col = s.charged ? '#fde047' : '#93c5fd';
+  for (let k = 0; k < n; k++) {
+    const j = k + Math.floor(Math.random() * (pool.length - k));
+    const t = pool[j]; pool[j] = pool[k]; pool[k] = t;
+    if (!t.active) continue;
+    owlBeam(t.x, t.y - 520, t.x, t.y, col, 12, 0.22);
+    spawnVfx(s.charged ? 'owl_r_strike_charged' : 'owl_r_strike', t.x, t.y, 0, 90);
+    owlChain(me, t, d, 'R', { hops: R.hops, decay: R.decay, hopR: R.hopR * st.area, pct: s.charged ? R.pct : 0, fromX: t.x, fromY: t.y, color: col, w: 4 });
+  }
+}
+
+// Mỗi khung (chỉ người chơi trên máy này): hồi chiêu Q/F, Nạp Lôi, cầu điện, bão sấm
+function owlTick(me, dt) {
+  game.owlBudget = OWL.hopBudget;
+  if (me.heroId !== 'owl_thunder') return;
+  me.qCd = Math.max(0, (me.qCd || 0) - dt);
+  me.fCd = Math.max(0, (me.fCd || 0) - dt);
+  if (me.owlChargeT > 0) me.owlChargeT = Math.max(0, me.owlChargeT - dt);
+  if (!game.owlOrbs) game.owlOrbs = [];
+  if (!game.owlOrbs.length && !me.owlStorm) return;
+  const st = computeStats(me), E = OWL.e;
+  for (let i = game.owlOrbs.length - 1; i >= 0; i--) {
+    const o = game.owlOrbs[i];
+    o.x += o.vx * dt; o.y += o.vy * dt; o.life -= dt; o.tick -= dt;
+    if (o.tick <= 0 && !me.downed) {
+      o.tick += E.tick;
+      const d = perLv(me, E.dmg, E.per) * st.dmgMult;
+      hitCrates(o.x, o.y, 60, d);
+      const tg = owlNearest(o.x, o.y, E.r * st.area, E.targets);
+      for (const t of tg) owlChain(me, t, d, 'E', { hops: o.evo ? OWL.sig.hops : E.hops, fromX: o.x, fromY: o.y, hopR: OWL.sig.hopR * st.area, color: '#a5b4fc', w: 4 });
+    }
+    if (o.life <= 0) {
+      if (o.evo && !me.downed) {
+        const br = E.boomR * st.area, bd = perLv(me, E.boomDmg, E.boomPer) * st.dmgMult;
+        hitCrates(o.x, o.y, br, bd);
+        queryNear(o.x, o.y, br, _qBuf);
+        const list = _qBuf.slice();
+        for (const m of list) owlHit(me, m, bd, 'E');
+        if (SPRITES.vfx.owl_orb_boom) spawnVfx('owl_orb_boom', o.x, o.y, 0, br);
+        else { SPRITES.ensureVfx('owl_orb_boom'); spawnShockwave(o.x, o.y, br, '#93c5fd'); }
+      }
+      game.owlOrbs.splice(i, 1);
+    }
+  }
+  const s = me.owlStorm;
+  if (s) {
+    s.t -= dt; s.tick -= dt;
+    while (s.tick <= 0 && s.t > 0) { s.tick += OWL.r.tick; owlStormStrike(me, s, st); }
+    if (s.t <= 0) me.owlStorm = null;
+  }
+}
+
+// Hình tạm: quả cầu điện, vòng Nạp Lôi, mây bão (thay bằng ảnh owl_orb / owl_f_aura / owl_r_cloud khi có)
+function drawOwlExtras(now) {
+  if (game.owlOrbs && game.owlOrbs.length) {
+    for (const o of game.owlOrbs) {
+      const rr = o.evo ? 44 : 34;
+      if (drawLoopVfx('owl_orb', o.x, o.y, 0, rr * 1.5, now)) continue;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createRadialGradient(o.x, o.y, 2, o.x, o.y, rr);
+      g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, o.evo ? '#fde68a' : '#93c5fd'); g.addColorStop(1, 'rgba(59,130,246,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(o.x, o.y, rr * (1 + Math.sin(now * 0.02) * 0.08), 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+  const me = game.players[net.uid];
+  if (!me || me.heroId !== 'owl_thunder') return;
+  if (me.owlChargeT > 0 && !drawLoopVfx('owl_f_aura', me.x, me.y, 0, 90, now)) {
+    ctx.save();
+    ctx.globalAlpha = 0.55 + Math.sin(now * 0.015) * 0.2;
+    ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4; ctx.setLineDash([10, 8]); ctx.lineDashOffset = -now * 0.05;
+    ctx.beginPath(); ctx.arc(me.x, me.y, 70, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+  if (me.owlStorm) drawLoopVfx(me.owlStorm.charged ? 'owl_r_cloud_charged' : 'owl_r_cloud', me.x, me.y - 40, 0, 420, now);
+}
+
 function triggerHeroE() {
   const me = game.players[net.uid];
   if (!me || me.downed || me.level < 3) return;
@@ -1818,6 +2129,8 @@ function triggerHeroE() {
   const a = getAimAngle(me);
   me.atkPoseT = 0.22;
   SFX.tone(420, 0.16, 'triangle', 0.16, 860);
+
+  if (h.id === 'owl_thunder') { owlCastOrb(me); return; }
 
   if (h.id === 'cat_gunner') {
     // Pháo Cá Mập: hồi 8s, niệm 0.75s, bắn 9 rocket ngẫu nhiên trong nón 90°, nổ r=300, 49 (+6/cấp)
@@ -1943,6 +2256,8 @@ function triggerHeroR() {
   me.atkPoseT = 0.25;
   SFX.explode();
   shake(10, 0.25);
+
+  if (h.id === 'owl_thunder') { owlCastStorm(me); return; }
 
   if (h.id === 'cat_gunner') {
     // Siêu Tên Lửa: hồi 50s, niệm 0.75s, tầm 2000, nổ r=600, 450 (+50/cấp) tới 1500 (+30/cấp), +0%..+200% theo máu mất
@@ -2180,6 +2495,7 @@ function updateWeapons(me, dt) {
     else if (wid === 'sig_shark') baseCd = [2.0, 1.9, 1.8, 1.7, 1.6][lv - 1];
     else if (wid === 'sig_fox') baseCd = 3.0;
     else if (wid === 'sig_bat') baseCd = evo ? 2.0 : [2.5, 2.25, 2.25, 2.0, 2.0][lv - 1];
+    else if (wid === 'sig_owl') baseCd = evo ? OWL.sig.evoCd : OWL.sig.cd[lv - 1];
     else { const bw0 = BALANCE.weapons[wid]; baseCd = bw0 ? (evo && bw0.evoCd ? bw0.evoCd : (bw0.cd[lv - 1] || def.cd)) : def.cd; }
 
     // Chỉ áp dụng Giảm hồi chiêu nếu vũ khí có 'haste' trong BALANCE.weaponScales (vd: Găng Bão, Vết Chân Độc, Vùng Thánh Quang KHÔNG dùng Haste)
@@ -2302,6 +2618,9 @@ function updateWeapons(me, dt) {
         if (me.batSurgeT > 0) {
           spawnProj(me, 'dagger', wid, me.x, me.y, aimN, 1800, 8, perLv(me, 4, 1) * ws.dmgMult, 0.6, '#fde047', 5, false);
         }
+      } else if (wid === 'sig_owl') {
+        me.atkPoseT = Math.max(me.atkPoseT || 0, 0.20);
+        owlFireBolts(me, 0); // Tia Sét: dmg, haste, area (tầm lan), crit, proj (+1 tia mỗi đạn)
       } else {
         fireSubWeapon(me, wid, lv, evo, dmg, aimN, areaN, ws, extraP);
       }
@@ -2515,9 +2834,14 @@ function fireSubWeapon(me, wid, lv, evo, dmg, aimA, effArea, ws, extraP) {
           if (!nxt || hitS.has(nxt.id)) break;
           hitS.add(nxt.id);
           game.beams.push({ x1: cx, y1: cy, x2: nxt.x, y2: nxt.y, w: 6, color: '#a855f7', life: 0.22, maxLife: 0.22 });
-          applyHitToMonster(me, nxt, dmg, wid);
+          if (me.heroId === 'owl_thunder') owlHit(me, nxt, dmg, wid); else applyHitToMonster(me, nxt, dmg, wid); // Cú Lôi Thần: Kiếm Sét cũng tích giật
           if (evo) game.zones.push({ kind:'dot', wid, from:me.id, x:nxt.x, y:nxt.y, r:100 * effArea, dmg:80 * ws.dmgMult, life:3.0 * ws.dur, maxLife:3.0 * ws.dur, tick:0, color:'#c084fc' });
           cx = nxt.x; cy = nxt.y;
+        }
+        // [TỰ ĐẶT] Cú Lôi Thần + Kiếm Sét: tia cuối lan tiếp theo Dây Dẫn Sét (2 bước, Kiếm Sét tiến hóa 5 bước)
+        if (me.heroId === 'owl_thunder' && hitS.size) {
+          const last = monsterPool.find(z => z.active && z.id === [...hitS].pop());
+          if (last) owlChainFrom(me, last, dmg * OWL.sig.decay, wid, { hops: evo ? OWL.bladeEvoHops : OWL.bladeHops, skip: hitS, color: '#c084fc' });
         }
       }
     } else if (wid === 'mecha_bear') {
@@ -2630,7 +2954,7 @@ function hitCratesCone(x, y, a, r, halfArc, dmg) {
   }
 }
 
-function applyHitToMonster(attacker, m, baseDmg, wid, slow = 0, stun = 0, bleed = 0, applySunMark = false) {
+function applyHitToMonster(attacker, m, baseDmg, wid, slow = 0, stun = 0, bleed = 0, applySunMark = false, pctMax = 0) {
   if (!m.active) return;
   const st = computeStats(attacker);
   let dmg = baseDmg;
@@ -2668,11 +2992,13 @@ function applyHitToMonster(attacker, m, baseDmg, wid, slow = 0, stun = 0, bleed 
     if (hasAug(attacker, 'crit_expand')) { attacker.critExpand++; attacker.critExpandT = 5; }
   }
 
-  game.dmgByWeapon[wid] = (game.dmgByWeapon[wid] || 0) + dmg;
+  // [TỰ ĐẶT] Cú Lôi Thần: ST chuẩn theo % máu tối đa của mục tiêu (không nhân chí mạng/hệ số). Chủ phòng tính vì chỉ chủ phòng biết máu tối đa thật.
+  const trueD = (pctMax > 0 && net.isHost) ? (m.maxHp || m.hp || 0) * Math.min(0.06, pctMax) : 0;
+  game.dmgByWeapon[wid] = (game.dmgByWeapon[wid] || 0) + dmg + trueD;
   if (net.isHost) {
-    damageMonster(m, dmg, attacker.id, isCrit, slow, stun, bleed, wid);
+    damageMonster(m, dmg + trueD, attacker.id, isCrit, slow, stun, bleed, wid);
   } else {
-    net.hitBuf.push([m.id, Math.round(dmg), isCrit ? 1 : 0, slow || 0, stun || 0, wid || '', Math.round(st.dmgMult * 100) / 100, applySunMark ? 1 : 0, bleed || 0]);
+    net.hitBuf.push([m.id, Math.round(dmg), isCrit ? 1 : 0, slow || 0, stun || 0, wid || '', Math.round(st.dmgMult * 100) / 100, applySunMark ? 1 : 0, bleed || 0, pctMax || 0]);
   }
 }
 
@@ -2942,7 +3268,7 @@ function pickupOrb(me, o) {
 //    Firebase: đăng nhập Google, lưu tiến độ lên tài khoản, ghép phòng, đường dự phòng.
 //    WebRTC: trong trận các máy nối THẲNG tới máy chủ phòng (không qua máy chủ, không tốn hạn mức).
 // ============================================================================
-const GAME_VERSION = '2026-12-13b'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
+const GAME_VERSION = '2026-12-13c'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
 const MAX_ROOM = 5; // [TỰ ĐẶT] bản gốc tối đa 4 người
 const RTC_CFG = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 // TURN Cloudflare qua Worker riêng (thư mục worker-turn/). Để trống = chỉ dùng STUN như cũ, rồi rơi về Firebase.
@@ -3683,9 +4009,10 @@ function handleNetEvent(ev) {
   if (ev.type === 'mhits' && net.isHost && Array.isArray(ev.h)) {
     const byId = new Map();
     for (const z of monsterPool) if (z.active) byId.set(z.id, z);
-    for (const [mid, dmg0, crit, slow, stun, wid, dmgMult, sun, bleed] of ev.h) {
+    for (const [mid, dmg0, crit, slow, stun, wid, dmgMult, sun, bleed, pct] of ev.h) {
       const m = byId.get(mid); if (!m) continue;
       let finalDmg = dmg0;
+      if (pct > 0) finalDmg += (m.maxHp || 0) * Math.min(0.06, pct); // Cú Lôi Thần của khách: % máu tối đa tính trên chủ phòng
       if (m.sunMarkT > 0 && !sun) { m.sunMarkT = 0; finalDmg += 300 * (dmgMult || 1); spawnParts(m.x, m.y, '#fde047', 6, 120, 0.25, 4); }
       if (sun) m.sunMarkT = 7.0;
       damageMonster(m, finalDmg, ev.from, Boolean(crit), slow || 0, stun || 0, bleed || 0, wid);
@@ -3975,7 +4302,8 @@ function spawnPillar(x, y, color = '#facc15') {
 // ============ BỘ PHÁT HIỆU ỨNG BLENDER VFX (PHẦN 4) ============
 const GROUND_VFX_SET = new Set([
   'wolf_sig_evo_ground', 'radiant', 'fire_ground', 'toxic_trail', 'lion_r_zone',
-  'bolt_blade', 'fox_r', 'dove_e_shield', 'lion_e_aura', 'shark_e_aura', 'bunny_r_aura', 'wolf_r'
+  'bolt_blade', 'fox_r', 'dove_e_shield', 'lion_e_aura', 'shark_e_aura', 'bunny_r_aura', 'wolf_r',
+  'owl_f_aura', 'owl_r_cloud', 'owl_r_cloud_charged' // Cú Lôi Thần: vẽ mờ để không che quái
 ]);
 // Độ đậm riêng cho VFX lớn vẽ đặc màu, để không che quái bên dưới
 const VFX_ALPHA = { bunny_sig_evo: 0.2 }; // [TỰ ĐẶT] mặc định 0.48 khi vùng > 260
@@ -4570,7 +4898,7 @@ function startMatchLocal() {
   game.rewardGiven = false; game.lastMasteryGain = 0;
   game.elapsed = 0; game.kills = 0; game.goldRun = 0;
   game.hitStop = 0; game.shakeT = 0;
-  game.orbs = []; game.crates = []; game.zones = []; game.beams = [];
+  game.orbs = []; game.crates = []; game.zones = []; game.beams = []; game.owlOrbs = [];
   game.feathers = []; game.tentacles = []; game.particles = []; game.floats = []; game.delayed = [];
   game.dmgByWeapon = {}; game.wTimers = {}; game.banished.clear();
   game.pickingMode = null; game.pendingCards = [];
@@ -4627,6 +4955,11 @@ function startMatchLocal() {
     document.getElementById('hud-hero-name').textContent = h.name;
     document.getElementById('ab-E-ico').textContent = h.e.icon;
     document.getElementById('ab-R-ico').textContent = h.r.icon;
+    for (const k of ['Q', 'F']) {
+      const sk = h[k.toLowerCase()];
+      document.getElementById('ab-' + k).style.display = sk ? '' : 'none';
+      if (sk) document.getElementById('ab-' + k + '-ico').textContent = sk.icon;
+    }
   }
 
   // Boss Rush: sinh ngay Trùm lớn!
@@ -4704,6 +5037,7 @@ function updateMatch(dt, now) {
 
     me.eCd = Math.max(0, me.eCd - dt);
     me.rCd = Math.max(0, me.rCd - dt);
+    owlTick(me, dt);
     me.invulnT = Math.max(0, me.invulnT - dt);
     me.touchIFrameT = Math.max(0, (me.touchIFrameT || 0) - dt);
 
@@ -5767,6 +6101,7 @@ function renderMatch(now) {
     ctx.fill(); ctx.stroke();
     ctx.restore();
   }
+  drawOwlExtras(now);
   for (const t of game.tentacles) {
     const tr = t.giant ? 34 : 24;
     const pulse = 1 + Math.sin(now * 0.008 + t.x) * 0.12;
@@ -6128,6 +6463,16 @@ function renderMatch(now) {
   ctx.globalCompositeOperation = 'lighter';
   for (const b of game.beams) {
     ctx.globalAlpha = Math.max(0, b.life / b.maxLife); ctx.lineCap = 'round';
+    if (b.pts) { // tia sét gấp khúc (Cú Lôi Thần)
+      ctx.lineJoin = 'round';
+      for (let pass = 0; pass < 2; pass++) {
+        ctx.strokeStyle = pass ? '#fff' : b.color; ctx.lineWidth = pass ? Math.max(1.5, b.w * 0.4) : b.w + 4;
+        ctx.beginPath(); ctx.moveTo(b.x1, b.y1);
+        for (let i = 0; i < b.pts.length; i += 2) ctx.lineTo(b.pts[i], b.pts[i + 1]);
+        ctx.lineTo(b.x2, b.y2); ctx.stroke();
+      }
+      continue;
+    }
     ctx.strokeStyle = b.color; ctx.lineWidth = b.w + 6;
     ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
     ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(2.5, b.w * 0.45);
@@ -6397,6 +6742,14 @@ function updateHUD() {
   document.getElementById('ab-R').classList.toggle('locked', me.level < 6);
   setCd('cd-E', me.eCd, me.level < 3 ? 'Lv3' : '');
   setCd('cd-R', me.rCd, me.level < 6 ? 'Lv6' : '');
+  const hq = HEROES.find(x => x.id === me.heroId);
+  if (hq && hq.q) {
+    document.getElementById('ab-Q').classList.toggle('locked', me.level < hq.q.lv);
+    document.getElementById('ab-F').classList.toggle('locked', me.level < hq.f.lv);
+    setCd('cd-Q', me.qCd, me.level < hq.q.lv ? 'Lv' + hq.q.lv : '');
+    setCd('cd-F', me.owlChargeT > 0 ? me.owlChargeT : me.fCd, me.level < hq.f.lv ? 'Lv' + hq.f.lv : '');
+    document.getElementById('ab-F').style.borderColor = me.owlChargeT > 0 ? '#fde047' : '';
+  }
 }
 
 // --- Level Up / Augment / Tower Cards ---
@@ -6642,6 +6995,7 @@ function grantMatchRewards(win) {
     if (game.mapIdx === 1) completeQuest('q_shark');
     if (game.mapIdx === 2) completeQuest('q_wolf');
     if (game.mapIdx === 2 && isHardPlus(game.diff)) completeQuest('q_slot3');
+    if (game.diff === 'hell' && (game.curses || []).length >= 3) completeQuest('q_owl'); // [TỰ ĐẶT] mở Cú Lôi Thần
     if (game.diff === 'bossrush') {
       save.stats.bossRushWins++;
 
@@ -7016,6 +7370,8 @@ document.getElementById('btn-end-menu').addEventListener('click', () => {
 });
 document.getElementById('ab-E').addEventListener('click', triggerHeroE);
 document.getElementById('ab-R').addEventListener('click', triggerHeroR);
+document.getElementById('ab-Q').addEventListener('click', triggerHeroQ);
+document.getElementById('ab-F').addEventListener('click', triggerHeroF);
 document.getElementById('vol-slider').addEventListener('input', (e) => { SFX.vol = parseFloat(e.target.value); });
 document.getElementById('zoom-slider').value = String(game.viewW);
 document.getElementById('zoom-slider').addEventListener('input', (e) => {
@@ -7144,6 +7500,11 @@ function calcSigSingleTargetDps(hero, lv, evo, st) {
     const cnt = (evo ? 2 : [1,1,2,2,2][lv-1]) + ws.proj;
     const d = (evo ? 130 : [55,70,85,100,115][lv-1]) * cnt + (evo ? 180 * 3 : 0);
     return (d * ws.dmgMult * critM) / cdOf(evo ? 2.0 : [2.5,2.25,2.25,2,2][lv-1]);
+  }
+  if (hero.id === 'owl_thunder') { // [TỰ ĐẶT] 1 mục tiêu: chỉ tia đầu trúng (không có quái để lan)
+    const cnt = (evo ? 2 : 1) + ws.proj;
+    const d = evo ? OWL.sig.evoDmg : OWL.sig.dmg[lv-1];
+    return (d * Math.min(cnt, 1) * ws.dmgMult * critM) / cdOf(evo ? OWL.sig.evoCd : OWL.sig.cd[lv-1]);
   }
   return 60;
 }
@@ -7365,6 +7726,15 @@ function runHeadlessSim() {
         if (lv >= 6) { rDps = (12 * (225 + 25 * lv) * 0.65 * dmgMult) / (90 * cdMult); drMult *= 0.96; }
         // Nội tại Dơi Xung Kích: cầu EXP/vàng bay về gây 28 (+2/cấp)
         pasDps = (28 + 2 * lv) * Math.min(8, BALANCE.spawn.rateAtMin(min) * 0.65) * Math.min(2.2, pickup / 1000) * dmgMult;
+      } else if (hero.id === 'owl_thunder') { // [TỰ ĐẶT] ước lượng: chuỗi lan trúng tối đa ~mobCluster quái
+        const S = OWL.sig, hops = evoSig ? S.evoHops : S.hops, dec = evoSig ? S.evoDecay : S.decay;
+        const reach = Math.min(hops + 1, Math.max(1, mobCluster));
+        let chainSum = 0; for (let k = 0; k < reach; k++) chainSum += Math.pow(dec, k);
+        const cnt = (evoSig ? 2 : 1) + wsSig.proj;
+        sigDps = ((evoSig ? S.evoDmg : S.dmg[sigLv-1]) * cnt * chainSum * wsSig.dmgMult * sigCritM) / ((evoSig ? S.evoCd : S.cd[sigLv-1]) * wsSig.cdMult);
+        if (lv >= 3) eDps = (OWL.e.dmg + OWL.e.per * (lv - 1)) * 8 * 3 * Math.min(3, mobCluster) * dmgMult / (10 * cdMult);
+        if (lv >= 4) eDps += (OWL.q.dmg + OWL.q.per * (lv - 1)) * Math.min(4, mobCluster) * 2 * dmgMult / (7 * cdMult);
+        if (lv >= 6) rDps = (OWL.r.dmg + OWL.r.per * (lv - 1)) * 20 * 3 * Math.min(8, mobCluster) * dmgMult / (75 * cdMult);
       }
 
       // 2) Tính DPS thật của các vũ khí phụ đang có
