@@ -1444,6 +1444,13 @@ function addMasteryXp(heroId, xp) {
 
 // Tướng ẩn: nhiệm vụ -> [độ khó, số nguyền tối thiểu khi thắng]
 const HIDDEN_HERO_QUESTS = { q_owl: ['hell', 3], q_ant: ['hell', 5], q_beaver: ['hell', 7], q_raccoon: ['abyss', 3] };
+// Quà mở riêng Chủ Bầy (cho trận thắng Cực Hạn 5 nguyền chơi trước khi kỷ lục được lưu): mở link có ?qua=chubay một lần.
+// Ghi cờ vào máy rồi xóa tham số khỏi thanh địa chỉ; cờ giữ cả khi bản lưu tải lại từ tài khoản.
+const GIFT_FLAG_ANT = 'swarm_gift_q_ant';
+if (URLP.get('qua') === 'chubay') {
+  try { localStorage.setItem(GIFT_FLAG_ANT, '1'); } catch (_) {}
+  try { const u = new URL(window.location.href); u.searchParams.delete('qua'); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch (_) {}
+}
 function isHeroUnlocked(h) {
   if (PARAM_UNLOCK_ALL || h.unlockedDefault) return true;
   const map = {
@@ -1458,6 +1465,7 @@ function isHeroUnlocked(h) {
 function syncHiddenHeroQuests() {
   const bc = (save.stats && save.stats.bestCurseWin) || {};
   let changed = false;
+  try { if (!save.quests.q_ant && localStorage.getItem(GIFT_FLAG_ANT) === '1') { save.quests.q_ant = true; changed = true; } } catch (_) {}
   for (const [qid, [diff, need]] of Object.entries(HIDDEN_HERO_QUESTS)) {
     if (!save.quests[qid] && (bc[diff] || 0) >= need) { save.quests[qid] = true; changed = true; }
   }
@@ -4290,7 +4298,7 @@ function pickupOrb(me, o) {
 //    Firebase: đăng nhập Google, lưu tiến độ lên tài khoản, ghép phòng, đường dự phòng.
 //    WebRTC: trong trận các máy nối THẲNG tới máy chủ phòng (không qua máy chủ, không tốn hạn mức).
 // ============================================================================
-const GAME_VERSION = '2026-12-13k'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
+const GAME_VERSION = '2026-12-13l'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
 const MAX_ROOM = 5; // [TỰ ĐẶT] bản gốc tối đa 4 người
 const RTC_CFG = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 // TURN Cloudflare qua Worker riêng (thư mục worker-turn/). Để trống = chỉ dùng STUN như cũ, rồi rơi về Firebase.
