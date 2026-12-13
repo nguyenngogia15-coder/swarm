@@ -778,7 +778,7 @@ const BALANCE = {
   // [GỐC] Ma trận tương tác Chỉ số -> Vũ khí (chỉ số KHÔNG có trong danh sách thì KHÔNG tác động lên vũ khí đó; có 'crit' mới chí mạng được)
   // [TỰ ĐẶT] Hệ số cân bằng theo tướng (nhân TOÀN BỘ sát thương của tướng đó). Số gốc của chiêu/vũ khí giữ nguyên;
   // hệ số này chỉ để bù chênh lệch sức mạnh, chỉnh theo kết quả ?sim=1. 1 = đúng như gốc.
-  heroTune: { cat_gunner: 2.75, dove_singer: 0.90, lion_shield: 0.86, bear_tentacle: 0.92, shark_blood: 0.95, wolf_wind: 0.74, bunny_blade: 0.80, fox_portal: 3.05, bat_feather: 0.55, owl_thunder: 2.4, ant_brood: 1.0, beaver_engineer: 6, raccoon_gambler: 4 }, // Đ8 [TỰ ĐẶT] tăng Bồ Câu x1.15, Sư Tử x1.3, Gấu x1.1, Cá Mập x1.1, Thỏ x1.3 (bot đo: các tướng này chỉ gây 25-50% máu Đại Trùm Địa Ngục)
+  heroTune: { cat_gunner: 2.75, dove_singer: 0.90, lion_shield: 0.86, bear_tentacle: 0.92, shark_blood: 0.95, wolf_wind: 0.74, bunny_blade: 0.80, fox_portal: 3.05, bat_feather: 0.55, owl_thunder: 2.4, ant_brood: 1.0, beaver_engineer: 4.5, raccoon_gambler: 4 }, // Đ8 [TỰ ĐẶT] tăng Bồ Câu x1.15, Sư Tử x1.3, Gấu x1.1, Cá Mập x1.1, Thỏ x1.3 (bot đo: các tướng này chỉ gây 25-50% máu Đại Trùm Địa Ngục)
   weaponScales: {
     // 20 Vũ khí phụ
     ring_mine:   ['dmg','haste','area','proj'],
@@ -2235,10 +2235,9 @@ const BEAVER = {
   wallBonus: 1.3,
   sig: { cd: [1.0, 0.95, 0.9, 0.85, 0.8], evoCd: 0.7, dmg: [45, 55, 65, 77, 90], evoDmg: 120, spd: 1500, pierce: 3, boomR: 110, boomMult: 0.5, boomN: 6, turretCd: 2.0 },
   gat: { cd: 0.12, dmg: 60, per: 6, range: 750, spray: 2, sprayR: 90 }, // mỗi viên trúng thêm 2 quái sát bên
-  las: { tick: 0.1, dmg: 34, per: 3.4, ramp: 0.6, maxMult: 6, range: 1000, pct: 0.0002 }, // pct x độ bám (tối đa 0.24% máu tối đa mỗi 0.1s)
+  las: { tick: 0.1, dmg: 20, per: 2, ramp: 0.6, maxMult: 5, range: 1000, pct: 0.0001 }, // pct x độ bám (tối đa 0.06% máu tối đa mỗi 0.1s)
   rail: { cd: 3.0, life: 20, dmg: 1600, per: 160, len: 3000, w: 60, pct: 0.02 },
   wall: { dur: 6, len: 380, thick: 26, dist: 160 },
-  refund: 0.5
 };
 
 const RACCOON = {
@@ -2507,17 +2506,9 @@ function bvPlace(me, k, st, x, y) {
   vfxOr('beaver_build', x, y, 70, '#fbbf24');
   return s;
 }
-// E / F: đặt súng; bấm lại khi súng đó đang có thì thu hồi và đặt lại dưới chân, hoàn 50% hồi chiêu
-function bvCastGun(me, k, cdKey, cdFull) {
-  const st = computeStats(me);
-  const old = game.summons.find(s => s.k === k);
-  if (old) {
-    old.x = me.x; old.y = me.y; old.tgt = null; old.mult = 1;
-    vfxOr('beaver_build', me.x, me.y, 70, '#fbbf24');
-    me[cdKey] = Math.max(0, cdFull * (1 - BEAVER.refund));
-    return;
-  }
-  const a = getAimAngle(me);
+// E / F: mỗi lần bấm đặt thêm 1 súng theo hướng ngắm (bvPlace giữ tối đa 4 súng thường, súng cũ nhất biến mất)
+function bvCastGun(me, k) {
+  const st = computeStats(me), a = getAimAngle(me);
   bvPlace(me, k, st, me.x + Math.cos(a) * BEAVER.place, me.y + Math.sin(a) * BEAVER.place);
 }
 function bvCastWall(me, st) {
@@ -2959,13 +2950,13 @@ function triggerHeroF() {
   if (h.id === 'raccoon_gambler') { if (!me.rcHand || !me.rcHand.length) return; me.fCd = full; rcFlip(me, false); return; }
   me.fCd = full; me.atkPoseT = 0.22;
   if (h.id === 'ant_brood') antCastF(me, st);
-  else if (h.id === 'beaver_engineer') bvCastGun(me, 3, 'fCd', full);
+  else if (h.id === 'beaver_engineer') bvCastGun(me, 3);
   SFX.tone(380, 0.18, 'triangle', 0.12, 700);
 }
 // E / R của tướng mới (gọi từ triggerHeroE / triggerHeroR sau khi đã đặt hồi chiêu)
 function newHeroE(me, h) {
   if (h.id === 'ant_brood') { antCastE(me); return true; }
-  if (h.id === 'beaver_engineer') { bvCastGun(me, 2, 'eCd', me.eCd); return true; }
+  if (h.id === 'beaver_engineer') { bvCastGun(me, 2); return true; }
   if (h.id === 'raccoon_gambler') { rcCastE(me); return true; }
   return false;
 }
@@ -4299,7 +4290,7 @@ function pickupOrb(me, o) {
 //    Firebase: đăng nhập Google, lưu tiến độ lên tài khoản, ghép phòng, đường dự phòng.
 //    WebRTC: trong trận các máy nối THẲNG tới máy chủ phòng (không qua máy chủ, không tốn hạn mức).
 // ============================================================================
-const GAME_VERSION = '2026-12-13j'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
+const GAME_VERSION = '2026-12-13k'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
 const MAX_ROOM = 5; // [TỰ ĐẶT] bản gốc tối đa 4 người
 const RTC_CFG = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 // TURN Cloudflare qua Worker riêng (thư mục worker-turn/). Để trống = chỉ dùng STUN như cũ, rồi rơi về Firebase.
