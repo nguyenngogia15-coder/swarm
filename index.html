@@ -2942,7 +2942,7 @@ function pickupOrb(me, o) {
 //    Firebase: đăng nhập Google, lưu tiến độ lên tài khoản, ghép phòng, đường dự phòng.
 //    WebRTC: trong trận các máy nối THẲNG tới máy chủ phòng (không qua máy chủ, không tốn hạn mức).
 // ============================================================================
-const GAME_VERSION = '2026-12-13a'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
+const GAME_VERSION = '2026-12-13b'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
 const MAX_ROOM = 5; // [TỰ ĐẶT] bản gốc tối đa 4 người
 const RTC_CFG = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 // TURN Cloudflare qua Worker riêng (thư mục worker-turn/). Để trống = chỉ dùng STUN như cũ, rồi rơi về Firebase.
@@ -3977,6 +3977,8 @@ const GROUND_VFX_SET = new Set([
   'wolf_sig_evo_ground', 'radiant', 'fire_ground', 'toxic_trail', 'lion_r_zone',
   'bolt_blade', 'fox_r', 'dove_e_shield', 'lion_e_aura', 'shark_e_aura', 'bunny_r_aura', 'wolf_r'
 ]);
+// Độ đậm riêng cho VFX lớn vẽ đặc màu, để không che quái bên dưới
+const VFX_ALPHA = { bunny_sig_evo: 0.2 }; // [TỰ ĐẶT] mặc định 0.48 khi vùng > 260
 
 function spawnVfx(name, x, y, angle = 0, worldRadius = 100, follow = null) {
   if (game.simMode) return;
@@ -6167,7 +6169,7 @@ function renderMatch(now) {
       ctx.globalCompositeOperation = 'source-over';
       const vDur = m.frames / Math.max(1, m.fps || 30);
       const fade = Math.max(0, Math.min(1, (vDur - v.t) / (vDur * 0.35)));
-      ctx.globalAlpha = fade * (v.worldRadius > 260 ? 0.48 : 0.78);
+      ctx.globalAlpha = fade * (VFX_ALPHA[v.name] ?? (v.worldRadius > 260 ? 0.48 : 0.78));
       ctx.translate(v.x, v.y);
       if (v.angle) ctx.rotate(v.angle);
       ctx.drawImage(v.img, fi * m.w, 0, m.w, m.h, -dw * 0.5, -dh * 0.5, dw, dh);
