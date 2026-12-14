@@ -786,7 +786,7 @@ const BALANCE = {
   // [GỐC] Ma trận tương tác Chỉ số -> Vũ khí (chỉ số KHÔNG có trong danh sách thì KHÔNG tác động lên vũ khí đó; có 'crit' mới chí mạng được)
   // [TỰ ĐẶT] Hệ số cân bằng theo tướng (nhân TOÀN BỘ sát thương của tướng đó). Số gốc của chiêu/vũ khí giữ nguyên;
   // hệ số này chỉ để bù chênh lệch sức mạnh, chỉnh theo kết quả ?sim=1. 1 = đúng như gốc.
-  heroTune: { cat_gunner: 2.75, dove_singer: 0.90, lion_shield: 0.86, bear_tentacle: 0.92, shark_blood: 0.95, wolf_wind: 0.74, bunny_blade: 0.80, fox_portal: 3.05, bat_feather: 0.55, owl_thunder: 2.4, ant_brood: 1.0, beaver_engineer: 4.5, raccoon_gambler: 4, cat_ninelives: 1.2, rabbit_moon: 1 }, // Đ8 [TỰ ĐẶT] tăng Bồ Câu x1.15, Sư Tử x1.3, Gấu x1.1, Cá Mập x1.1, Thỏ x1.3 (bot đo: các tướng này chỉ gây 25-50% máu Đại Trùm Địa Ngục)
+  heroTune: { cat_gunner: 2.75, dove_singer: 0.90, lion_shield: 0.86, bear_tentacle: 0.92, shark_blood: 0.95, wolf_wind: 0.74, bunny_blade: 0.80, fox_portal: 3.05, bat_feather: 0.55, owl_thunder: 2.4, ant_brood: 1.0, beaver_engineer: 4.5, raccoon_gambler: 4, cat_ninelives: 1.2, rabbit_moon: 2.5 }, // Đ8 [TỰ ĐẶT] tăng Bồ Câu x1.15, Sư Tử x1.3, Gấu x1.1, Cá Mập x1.1, Thỏ x1.3 (bot đo: các tướng này chỉ gây 25-50% máu Đại Trùm Địa Ngục)
   weaponScales: {
     // 20 Vũ khí phụ
     ring_mine:   ['dmg','haste','area','proj'],
@@ -824,7 +824,7 @@ const BALANCE = {
     sig_beaver:  ['dmg','haste','area','crit','armor'],   // [TỰ ĐẶT] Kỹ Sư Pháo Đài
     sig_raccoon: ['dmg','haste','crit','proj'],           // [TỰ ĐẶT] Kẻ Đánh Cược
     sig_cat9:    ['dmg','haste','area','crit','proj'],    // [TỰ ĐẶT] Mèo Chín Mạng
-    sig_rabbit:  ['dmg','haste','area','crit']            // [TỰ ĐẶT] Thỏ Ngọc
+    sig_rabbit:  ['dmg','haste','area','crit','proj']            // [TỰ ĐẶT] Thỏ Ngọc
   },
   heroes: null,   // Gán trực tiếp HEROES ở mục 2
   augments: null  // Gán trực tiếp AUGMENTS ở mục 2
@@ -1209,9 +1209,9 @@ const HERO_SKILLS = {
     r: 'Hồi 70s. Thu hồn mèo vào thân, hóa mèo khổng lồ chín đuôi 12s: to gấp 1.8, cào xa gấp 1.7, sát thương nhân 1.5 cộng 0.12 mỗi mạng đã mất. Trong thời gian này không bị mất mạng.'
   },
   rabbit_moon: {
-    sig: 'Hồi 0.55s giảm dần theo cấp. Bắn bằng vũ khí tay chính, mất 1 đạn, sát thương gốc 60 đến 108 theo cấp nhân hệ số từng vũ khí: Trường Trăng x2.2 nhắm quái máu cao nhất tầm 1500, xuyên thêm 2 quái; Lưỡi Hái 2 phát x0.9 tầm 650, hút 3% sát thương thành máu (tối đa 4% máu mỗi giây); Trọng Lực x1.3 nổ vùng 140, làm chậm 2.5s; Phun Lửa x0.7 hình nón tầm 400; Vòng Nguyệt x1.0, quái trong 260 thì 3 phát, trong 520 thì 2 phát.',
-    evo: 'Cần nội tại Giảm Hồi Chiêu. Hồi 0.4s, sát thương gốc 125; vũ khí tay phụ cũng tự bắn theo với 50% sát thương (cũng mất đạn).',
-    e: 'Hồi 2s. Đổi vũ khí tay chính và tay phụ cho nhau.',
+    sig: 'Hồi 0.55s giảm dần theo cấp. Bắn bằng vũ khí tay chính, mất 1 đạn, sát thương gốc 70 đến 130 theo cấp nhân hệ số từng vũ khí: Trường Trăng x2.2 tầm 1500 nhắm quái gần nhất (có trùm máu to trong tầm thì nhắm trùm), xuyên thêm 4 quái x0.8; Lưỡi Hái 2 phát x0.9 tầm 650, hút 3% sát thương thành máu (tối đa 6% máu mỗi giây); Trọng Lực x1.3 nổ vùng 140, làm chậm 2.5s; Phun Lửa x0.7 hình nón tầm 450; Vòng Nguyệt x1.0, quái trong 300 thì 3 phát, trong 560 thì 2 phát. Nội tại Thêm Đạn: Trường Trăng xuyên thêm 2 quái, Lưỡi Hái và Vòng Nguyệt thêm 1 phát, Phun Lửa nón rộng thêm 15% mỗi cấp.',
+    evo: 'Cần nội tại Giảm Hồi Chiêu. Hồi 0.4s, sát thương gốc 150; vũ khí tay phụ cũng tự bắn theo với 50% sát thương (cũng mất đạn).',
+    e: 'Hồi 1s. Đổi vũ khí tay chính và tay phụ cho nhau.',
     q: 'Hồi 9s. Kỹ năng của vũ khí tay chính, mất 10 đạn. Trường Trăng: bắn x5 đánh dấu mục tiêu 12s rồi bắn nối x2.5 vào mọi quái đang bị đánh dấu. Lưỡi Hái: 3s chạy nhanh +80% và bắn cả hai tay vào quái gần. Trọng Lực: trói 2.5s và gây x2 lên mọi quái đang bị nó làm chậm, ở bất kỳ đâu. Phun Lửa: thổi lửa nón x3.5 tầm 480 rồi bắn thêm vũ khí tay phụ x2. Vòng Nguyệt: đặt trụ 8s bắn bằng vũ khí tay phụ mỗi 0.45s.',
     f: 'Hồi 24s. Trong 6s mọi đòn bắn ra cả hai vũ khí cùng lúc (tay phụ đủ 100%), nhưng tốn đạn gấp đôi nên hàng vũ khí xoay nhanh hơn.',
     r: 'Hồi 60s. Ném vầng trăng tầm 760 nổ vùng 340 gây x7, rồi trong 5s cứ 0.4s bắn mọi quái trong vùng x0.9 bằng hiệu ứng tay chính: Lưỡi Hái hồi máu, Trọng Lực làm chậm mạnh và trói ngắn, Phun Lửa nổ lan thêm, Trường Trăng đánh dấu.'
@@ -1354,10 +1354,10 @@ const HEROES = [
   {
     // [TỰ ĐẶT] Tướng ẩn mới: Thỏ Ngọc (bộ chiêu theo thiết kế của bạn; mọi con số tự đặt, nằm trong RABBIT)
     id:'rabbit_moon', idx:15, name:'Thỏ Ngọc', role:'Xạ thủ đổi vũ khí', icon:'🐇', color:'#7dd3fc', ear:'bunny',
-    hp:900, spd:350, armor:6, crit:8,
+    hp:1000, spd:350, armor:10, crit:8,
     passiveName:'Năm Vũ Khí Ánh Trăng', passiveDesc:'Cầm 2 trong 5 vũ khí (tay chính, tay phụ), mỗi vũ khí 50 đạn. Hết đạn thì vũ khí đó xuống cuối hàng và lấy vũ khí kế tiếp. Súng Trường Trăng bắn rất xa, Súng Lưỡi Hái hút máu, Pháo Trọng Lực làm chậm, Súng Phun Lửa đánh lan, Vòng Nguyệt đứng càng gần bắn càng nhanh.',
     sig: { id:'sig_rabbit', name:'Bắn Ánh Trăng', evoName:'Hai Tay Cùng Bắn', icon:'🌙', evoPas:'haste', cd:0.55, dmg:60, color:'#7dd3fc' },
-    e: { name:'Đổi Tay', icon:'🔁', cd:2 },
+    e: { name:'Đổi Tay', icon:'🔁', cd:1 },
     q: { name:'Kỹ Năng Vũ Khí', icon:'🎯', cd:9, lv:4 },
     f: { name:'Song Nguyệt', icon:'🌗', cd:24, lv:5 },
     r: { name:'Canh Trăng', icon:'🌕', cd:60 },
@@ -3078,13 +3078,13 @@ function rcTick(me, dt, st) {
 const RABBIT = {
   ammo: 50, qCost: 10,
   w: [ // thứ tự hàng vũ khí lúc vào trận
-    { id: 'rifle',  name: 'Súng Trường Trăng', icon: '🔭', col: '#7dd3fc', mult: 2.2, range: 1500, pierce: 2, pierceW: 60 },
-    { id: 'scythe', name: 'Súng Lưỡi Hái',     icon: '🩸', col: '#f87171', mult: 0.9, range: 650, shots: 2, steal: 0.03, stealCap: 0.04 },
+    { id: 'rifle',  name: 'Súng Trường Trăng', icon: '🔭', col: '#7dd3fc', mult: 2.2, range: 1500, pierce: 4, pierceW: 80, pierceMult: 0.8 },
+    { id: 'scythe', name: 'Súng Lưỡi Hái',     icon: '🩸', col: '#f87171', mult: 0.9, range: 650, shots: 2, steal: 0.03, stealCap: 0.06 },
     { id: 'grav',   name: 'Pháo Trọng Lực',    icon: '🌀', col: '#a78bfa', mult: 1.3, range: 900, r: 140, slow: 2.5 },
-    { id: 'flame',  name: 'Súng Phun Lửa',     icon: '🔥', col: '#fb923c', mult: 0.7, range: 400, arc: 1.1 },
-    { id: 'ring',   name: 'Vòng Nguyệt',       icon: '💫', col: '#fde68a', mult: 1.0, range: 750, near: 260, mid: 520 }
+    { id: 'flame',  name: 'Súng Phun Lửa',     icon: '🔥', col: '#fb923c', mult: 0.7, range: 450, arc: 1.3 },
+    { id: 'ring',   name: 'Vòng Nguyệt',       icon: '💫', col: '#fde68a', mult: 1.0, range: 750, near: 300, mid: 560 }
   ],
-  sig: { cd: [0.55, 0.52, 0.49, 0.46, 0.43], evoCd: 0.4, dmg: [60, 72, 84, 96, 108], evoDmg: 125, offMult: 0.5, pct: 0.015 },
+  sig: { cd: [0.55, 0.52, 0.49, 0.46, 0.43], evoCd: 0.4, dmg: [70, 85, 100, 115, 130], evoDmg: 150, offMult: 0.5, pct: 0.015 },
   q: {
     rifle:  { mult: 5, chain: 2.5, markT: 12, range: 1700, pct: 0.03 },
     scythe: { dur: 3, spd: 0.8, every: 0.22, range: 600 },
@@ -3136,9 +3136,12 @@ function rbHit(me, m, d, pct, w, extra) {
 }
 // Một phát bắn của vũ khí w từ điểm (ox, oy)
 function rbShoot(me, w, d, ox, oy, st, pct, extra) {
-  const W = RABBIT.w[w], ar = st.area;
+  const W = RABBIT.w[w], ar = st.area, pj = me.rbProj || 0;
   if (W.id === 'rifle') {
-    const t = findNearestMonster(ox, oy, W.range, true); if (!t) return;
+    // gần nhất; có quái máu to gấp 8 lần (trùm) trong tầm thì nhắm nó
+    const big = findNearestMonster(ox, oy, W.range, true); if (!big) return;
+    const near = extra && extra.mark ? big : findNearestMonster(ox, oy, W.range);
+    const t = !near || big.hp > near.hp * 8 ? big : near;
     const a = Math.atan2(t.y - oy, t.x - ox), len = Math.hypot(t.x - ox, t.y - oy) + 300;
     rbHit(me, t, d, pct, w, extra);
     if (extra && extra.mark) t.rbMarkT = game.elapsed + RABBIT.q.rifle.markT;
@@ -3146,15 +3149,15 @@ function rbShoot(me, w, d, ox, oy, st, pct, extra) {
     queryNear(ox + Math.cos(a) * len / 2, oy + Math.sin(a) * len / 2, len / 2 + 40, _qBuf);
     const L = _qBuf.slice();
     for (const m of L) {
-      if (n >= W.pierce || m === t || !m.active) continue;
+      if (n >= W.pierce + pj * 2 || m === t || !m.active) continue;
       const px = m.x - ox, py = m.y - oy, along = px * Math.cos(a) + py * Math.sin(a), side = Math.abs(-px * Math.sin(a) + py * Math.cos(a));
-      if (along > 0 && along < len && side < W.pierceW + (m.r || 0)) { rbHit(me, m, d * 0.6, pct * 0.5, w, extra); n++; }
+      if (along > 0 && along < len && side < W.pierceW + (m.r || 0)) { rbHit(me, m, d * W.pierceMult, pct * 0.5, w, extra); n++; }
     }
     rbVfx(extra && extra.mark ? 'rb_rifle_chain' : 'rb_rifle_shot', ox + Math.cos(a) * len / 2, oy + Math.sin(a) * len / 2, a, len / 2, { k: 'line', x: ox, y: oy, x2: ox + Math.cos(a) * len, y2: oy + Math.sin(a) * len, col: W.col, w: 4 });
   } else if (W.id === 'scythe') {
     queryNear(ox, oy, W.range, _qBuf);
-    const L = _qBuf.filter(m => m.active).sort((p, q) => ((p.x - ox) ** 2 + (p.y - oy) ** 2) - ((q.x - ox) ** 2 + (q.y - oy) ** 2)).slice(0, W.shots);
-    for (let i = 0; i < W.shots && L.length; i++) {
+    const L = _qBuf.filter(m => m.active).sort((p, q) => ((p.x - ox) ** 2 + (p.y - oy) ** 2) - ((q.x - ox) ** 2 + (q.y - oy) ** 2)).slice(0, W.shots + pj);
+    for (let i = 0; i < W.shots + pj && L.length; i++) {
       const m = L[i % L.length];
       rbHit(me, m, d, pct, w, extra);
       const sa = Math.atan2(m.y - oy, m.x - ox), sd = Math.hypot(m.x - ox, m.y - oy);
@@ -3170,7 +3173,7 @@ function rbShoot(me, w, d, ox, oy, st, pct, extra) {
   } else if (W.id === 'flame') {
     const t = findNearestMonster(ox, oy, W.range * ar + 200);
     const a = extra && extra.a !== undefined ? extra.a : (t ? Math.atan2(t.y - oy, t.x - ox) : getAimAngle(me));
-    const range = (extra && extra.range || W.range) * ar, half = (extra && extra.arc || W.arc) / 2;
+    const range = (extra && extra.range || W.range) * ar, half = (extra && extra.arc || W.arc) * (1 + 0.15 * pj) / 2;
     queryNear(ox, oy, range + 40, _qBuf);
     const L = _qBuf.slice();
     for (const m of L) {
@@ -3184,7 +3187,7 @@ function rbShoot(me, w, d, ox, oy, st, pct, extra) {
     rbVfx('rb_flame_cone', ox + Math.cos(a) * range * 0.5, oy + Math.sin(a) * range * 0.5, a, range * 0.5, { k: 'cone', x: ox, y: oy, a, r: range, half, col: W.col });
   } else { // ring: đứng càng gần bắn càng nhanh (nhiều phát hơn mỗi lần bắn)
     const t = findNearestMonster(ox, oy, W.range); if (!t) return;
-    const dd = Math.hypot(t.x - ox, t.y - oy), k = dd <= W.near ? 3 : dd <= W.mid ? 2 : 1;
+    const dd = Math.hypot(t.x - ox, t.y - oy), k = (dd <= W.near ? 3 : dd <= W.mid ? 2 : 1) + pj;
     for (let i = 0; i < k; i++) rbHit(me, t, d, pct, w, extra);
     rbVfx('rb_ring_shot', t.x, t.y, Math.atan2(t.y - oy, t.x - ox), 30 + k * 12, { k: 'ring', x: t.x, y: t.y, r: 30 + k * 12, col: W.col });
   }
@@ -3195,6 +3198,7 @@ function rbFireSig(me, ws, lv, evo) {
   const base = (evo ? RABBIT.sig.evoDmg : RABBIT.sig.dmg[lv - 1]) * ws.dmgMult;
   const both = me.rbF > 0, cost = both ? 2 : 1;
   const main = me.rbHands[0], off = me.rbHands[1];
+  me.rbProj = ws.proj || 0;
   me.atkPoseT = Math.max(me.atkPoseT || 0, 0.15);
   rbShoot(me, main, base * RABBIT.w[main].mult, me.x, me.y, st, RABBIT.sig.pct);
   if (both || evo) rbShoot(me, off, base * RABBIT.w[off].mult * (both ? 1 : RABBIT.sig.offMult), me.x, me.y, st, RABBIT.sig.pct * (both ? 1 : RABBIT.sig.offMult));
@@ -4970,7 +4974,7 @@ function pickupOrb(me, o) {
 //    Firebase: đăng nhập Google, lưu tiến độ lên tài khoản, ghép phòng, đường dự phòng.
 //    WebRTC: trong trận các máy nối THẲNG tới máy chủ phòng (không qua máy chủ, không tốn hạn mức).
 // ============================================================================
-const GAME_VERSION = '2026-12-14c'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
+const GAME_VERSION = '2026-12-14d'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
 const MAX_ROOM = 5; // [TỰ ĐẶT] bản gốc tối đa 4 người
 const RTC_CFG = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 // TURN Cloudflare qua Worker riêng (thư mục worker-turn/). Để trống = chỉ dùng STUN như cũ, rồi rơi về Firebase.
