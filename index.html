@@ -79,7 +79,14 @@
     }
     .hero-card:hover:not(.locked) { transform: translateY(-2px); border-color: #38bdf8; }
     .hero-card.selected { border-color: #22d3ee; background: #132c47; box-shadow: 0 0 14px rgba(34,211,238,0.35); }
-    .hero-card.locked { opacity: 0.45; cursor: not-allowed; }
+    .hero-card.locked { opacity: 0.45; cursor: pointer; }
+    .hero-card.viewing { opacity: 0.8; border-color: #a78bfa; }
+    .hero-skills { margin-top: 10px; background: #0f1f33; border: 1px solid #1e3a5f; border-radius: 10px; padding: 10px 12px; font-size: 12px; line-height: 1.45; color: #cbd5e1; }
+    .hero-skills .hs-title { font-weight: 900; color: #e2e8f0; font-size: 13px; margin-bottom: 6px; }
+    .hero-skills .hs-row { margin: 4px 0; }
+    .hero-skills .hs-key { display: inline-block; min-width: 22px; padding: 0 5px; margin-right: 6px; border-radius: 5px; background: #1e3a5f; color: #7dd3fc; font-weight: 900; text-align: center; }
+    .hero-skills .hs-name { font-weight: 800; color: #fde68a; }
+    .hero-skills .hs-lv { color: #64748b; font-size: 11px; }
     .hero-title { font-size: 13px; font-weight: 900; color: #fff; display: flex; align-items: center; gap: 6px; }
     .hero-role { font-size: 10px; color: #38bdf8; font-weight: 800; margin-top: 2px; }
     .hero-desc { font-size: 11px; color: #94a3b8; margin-top: 4px; line-height: 1.3; }
@@ -346,6 +353,7 @@
 
       <div id="hero-count-lbl" style="font-size:12px;font-weight:800;color:#38bdf8;">CHỌN TƯỚNG (ĐẶC NHIỆM THÚ MÁY):</div>
       <div class="grid-heroes" id="hero-grid"></div>
+      <div id="hero-skills" class="hero-skills"></div>
 
       <div style="font-size:12px;font-weight:800;color:#fde047;margin-top:6px;">CHỌN BẢN ĐỒ (4 KHU VỰC):</div>
       <div class="grid-maps" id="map-grid"></div>
@@ -778,7 +786,7 @@ const BALANCE = {
   // [GỐC] Ma trận tương tác Chỉ số -> Vũ khí (chỉ số KHÔNG có trong danh sách thì KHÔNG tác động lên vũ khí đó; có 'crit' mới chí mạng được)
   // [TỰ ĐẶT] Hệ số cân bằng theo tướng (nhân TOÀN BỘ sát thương của tướng đó). Số gốc của chiêu/vũ khí giữ nguyên;
   // hệ số này chỉ để bù chênh lệch sức mạnh, chỉnh theo kết quả ?sim=1. 1 = đúng như gốc.
-  heroTune: { cat_gunner: 2.75, dove_singer: 0.90, lion_shield: 0.86, bear_tentacle: 0.92, shark_blood: 0.95, wolf_wind: 0.74, bunny_blade: 0.80, fox_portal: 3.05, bat_feather: 0.55, owl_thunder: 2.4, ant_brood: 1.0, beaver_engineer: 4.5, raccoon_gambler: 4 }, // Đ8 [TỰ ĐẶT] tăng Bồ Câu x1.15, Sư Tử x1.3, Gấu x1.1, Cá Mập x1.1, Thỏ x1.3 (bot đo: các tướng này chỉ gây 25-50% máu Đại Trùm Địa Ngục)
+  heroTune: { cat_gunner: 2.75, dove_singer: 0.90, lion_shield: 0.86, bear_tentacle: 0.92, shark_blood: 0.95, wolf_wind: 0.74, bunny_blade: 0.80, fox_portal: 3.05, bat_feather: 0.55, owl_thunder: 2.4, ant_brood: 1.0, beaver_engineer: 4.5, raccoon_gambler: 4, cat_ninelives: 1.2, rabbit_moon: 1 }, // Đ8 [TỰ ĐẶT] tăng Bồ Câu x1.15, Sư Tử x1.3, Gấu x1.1, Cá Mập x1.1, Thỏ x1.3 (bot đo: các tướng này chỉ gây 25-50% máu Đại Trùm Địa Ngục)
   weaponScales: {
     // 20 Vũ khí phụ
     ring_mine:   ['dmg','haste','area','proj'],
@@ -814,7 +822,9 @@ const BALANCE = {
     sig_owl:     ['dmg','haste','area','crit','proj'], // [TỰ ĐẶT] Cú Lôi Thần (tướng ẩn)
     sig_ant:     ['dmg','haste','dur','proj'],            // [TỰ ĐẶT] Chủ Bầy
     sig_beaver:  ['dmg','haste','area','crit','armor'],   // [TỰ ĐẶT] Kỹ Sư Pháo Đài
-    sig_raccoon: ['dmg','haste','crit','proj']            // [TỰ ĐẶT] Kẻ Đánh Cược
+    sig_raccoon: ['dmg','haste','crit','proj'],           // [TỰ ĐẶT] Kẻ Đánh Cược
+    sig_cat9:    ['dmg','haste','area','crit','proj'],    // [TỰ ĐẶT] Mèo Chín Mạng
+    sig_rabbit:  ['dmg','haste','area','crit']            // [TỰ ĐẶT] Thỏ Ngọc
   },
   heroes: null,   // Gán trực tiếp HEROES ở mục 2
   augments: null  // Gán trực tiếp AUGMENTS ở mục 2
@@ -1102,6 +1112,112 @@ const SUB_WEAPONS = {
 };
 
 // 9 Tướng đặc nhiệm thú máy (thông số chuẩn chế độ Hiểm Họa Đổ Bộ, tốc gốc 330)
+// [TỰ ĐẶT] Mô tả chiêu cho màn chọn tướng, số lấy theo code
+const HERO_SKILLS = {
+  cat_gunner: {
+    sig: 'Hồi 2.5s. Xả liên thanh 3 đến 7 viên (tăng theo cấp, +Số đạn) theo hướng ngắm, mỗi viên gây 20 sát thương.',
+    evo: 'Cần nội tại Giảm Hồi Chiêu. Hồi còn 1.25s, luôn bắn 7 viên, đạn xuyên qua mọi quái; quái thứ hai trở đi nhận 40% sát thương.',
+    e: 'Hồi 8s. Niệm 0.75s rồi bắn 9 tên lửa ngẫu nhiên trong nón 90°, mỗi quả nổ vùng 300 gây 49 (+6 mỗi cấp).',
+    r: 'Hồi 50s. Niệm 0.75s rồi phóng siêu tên lửa tầm 2000, nổ vùng 600 gây 450 (+50 mỗi cấp), tăng tới +200% theo máu đã mất của quái, tối đa 1500 (+30 mỗi cấp).'
+  },
+  dove_singer: {
+    sig: 'Hồi 3s giảm dần theo cấp. Phát 1 đến 5 sóng âm xuyên quái (+Số đạn) tỏa quạt theo hướng ngắm, gây 90 đến 170 và làm chậm 4s. Từ 10 sóng trở lên tỏa tròn 360°.',
+    evo: 'Cần nội tại Số Đạn. Hồi 2s, 6 sóng gây 190, sóng bay xa hơn rồi dội ngược về người chơi, trúng quái thêm lần nữa.',
+    e: 'Hồi 16s. Đồng đội trong bán kính 800 nhận khiên 345 (+5 mỗi cấp) trong 3s và +100% tốc chạy khi khiên còn.',
+    r: 'Hồi 90s. Cả đội bất tử 3s, mọi quái trên bản đồ bị trói 2.5s. Sau 1.25s tung sóng bán kính 900 gây 180 (+20 mỗi cấp) và đẩy lùi quái thường.'
+  },
+  lion_shield: {
+    sig: 'Hồi 2.75s giảm dần theo cấp. Đập khiên hình nón tầm 550 trước mặt, gây 40 đến 180 theo cấp cộng thêm 3 lần Giáp.',
+    evo: 'Cần nội tại Giáp. Hồi 1.5s, tầm 850, quái trúng bị đóng dấu Mặt Trời 7s; đòn kế tiếp của bất kỳ ai lên quái đó kích nổ thêm 300 sát thương.',
+    e: 'Hồi 17s. Giáp x2 trong 3s và nhận khiên 25% máu tối đa; khi còn khiên thì đốt vùng 300 gây 72 (+8 mỗi cấp) mỗi 0.25s. Hết 3s nổ vùng 400 gây 160 (+15 mỗi cấp) và nhận lại khiên 2s.',
+    r: 'Hồi 80s. Gọi bão mặt trời tại điểm ngắm, sau 0.625s đánh vùng 500 gây 180 (+20 mỗi cấp), choáng 3s, để lại vùng cháy 12s gây 18 (+2 mỗi cấp) mỗi 0.25s.'
+  },
+  bear_tentacle: {
+    sig: 'Hồi 5s giảm dần theo cấp. Đập vùng 300 trước mặt gây 125 đến 275 và mọc 1 xúc tu sống 8 đến 10s, cứ 3s quật thẳng về quái gần nhất gây 70 đến 120.',
+    evo: 'Cần nội tại Thời Gian HL. Hồi 4s, xúc tu sống 12s và có tỉ lệ bằng Chí mạng hóa xúc tu khổng lồ (quật 240, vùng lớn hơn). Áp dụng cả cho xúc tu từ E và R.',
+    e: 'Hồi 12s, 2 tích. Niệm 0.45s rồi quật một đường dài 420 gây 100 (+5 mỗi cấp), hất tung 1.5s và mọc 1 xúc tu ở cuối đường.',
+    r: 'Hồi 90s. Niệm 0.5s rồi dậm vùng 480 gây 490 (+10 mỗi cấp), choáng 1s, +150 Giảm hồi chiêu trong 8s và mọc 6 xúc tu quanh mình.'
+  },
+  shark_blood: {
+    sig: 'Hồi 2s giảm dần theo cấp. Cào nón rộng trước mặt gây 25 đến 145 cộng 5% máu tối đa của Cá Mập; tầm tăng theo cấp.',
+    evo: 'Cần nội tại Máu Tối Đa. Tầm cào tăng lên 400 và mỗi lần trúng gây chảy máu 40/giây trong 8s, cộng dồn nhiều tầng.',
+    e: 'Hồi 17s. Lướt rồi Cuồng Ăn 6s: tự lao về quái gần, nhận ít sát thương hơn, Cào Gông +250 Giảm hồi chiêu và hồi máu khi trúng. Hết giờ hoặc bấm lại thì Thét: hồi 40% máu tối đa, gây 95 (+5 mỗi cấp) vùng 260.',
+    r: 'Hồi 120s. Bổ nhào tới điểm ngắm ở bất kỳ đâu (bất tử 0.7s), nổ vùng 575 gây 140 (+10 mỗi cấp), choáng 0.8s rồi vào Cuồng Ăn 6s bản mạnh: Cào Gông +30% sát thương nhưng hồi máu giảm một nửa.'
+  },
+  wolf_wind: {
+    sig: 'Tự tích Khí 25/giây (nhanh hơn theo Giảm hồi chiêu, +3 mỗi lần chí mạng). Đầy 100 Khí thì chém 1 đến 5 luồng gió tỏa tròn (+Số đạn), xuyên quái, gây 120 đến 180.',
+    evo: 'Cần nội tại Chí Mạng. Luôn 5 luồng gây 180; mỗi luồng chậm lại thành cơn bão vùng 200 gây 62.5 mỗi 0.25s trong 2.5s rồi lượn vòng qua lại.',
+    e: 'Hồi 10s, 3 tích. Lướt 475, nhận khiên 150 + 10% máu tối đa trong 1.75s và +100 Khí; gây 45 (+5 mỗi cấp) trên đường và 95 (+5 mỗi cấp) vùng 270 ở cuối.',
+    r: 'Hồi 25s. Tạo tường gió trôi chậm dần theo hướng ngắm trong 5s, làm khựng và đẩy quái, phá đạn của quái chạm vào.'
+  },
+  bunny_blade: {
+    sig: 'Không có hồi chiêu: chạy đủ quãng đường thì đầy thanh Sạc, Thỏ lao 275 và chém vùng 650 gây 65 đến 245; cứ lần nhảy thứ hai hất tung 0.55s. Mỗi cấp +5% tốc chạy.',
+    evo: 'Cần nội tại Tốc Chạy. Mỗi cú nhảy gây 290; lần nhảy có hất tung sẽ chém thêm một nhát nữa tại chỗ sau 0.4s.',
+    e: 'Hồi 8s. Lướt 250 rồi đập đất vùng 250 gây 135 (+15 mỗi cấp), choáng 2s.',
+    r: 'Hồi 100s. Sau 0.25s: 15s +100% tốc chạy, làm mới E ngay; mỗi lần lướt (E hoặc Nhảy Thỏ) bắn 8 nhát chém gió tỏa tròn gây 90 (+10 mỗi cấp).'
+  },
+  fox_portal: {
+    sig: 'Hồi 3s. Bắn 1 đến 3 bùa (+Số đạn) xuyên quái, uốn lượn đuổi mục tiêu, gây 20 đến 60 và yểm bùa. Mỗi lần bắn thứ 3 kích nổ mọi quái đang bị yểm, gây 110 đến 210.',
+    evo: 'Cần nội tại EXP Nhận. 6 bùa tỏa tròn gây 60, kích nổ gây 235 và nổ lan vùng 225 thêm 150. Sát thương còn tăng theo EXP Nhận.',
+    e: 'Hồi 15s. Lướt 250 rồi hóa hồn 2.5s: bất tử, chạy nhanh hơn, quái chạm phải bị yểm bùa 8s và nhận 70 (+10 mỗi cấp). Không đánh thường được; bấm lại để thoát sớm.',
+    r: 'Hồi 90s. Lướt tới gây 135 (+15 mỗi cấp) vùng 260, mở vòng tròn 8s: trong vòng +200 tốc chạy, chạm mép thì dịch chuyển sang phía đối diện và nổ 90 (+10 mỗi cấp); quái ở mép bị choáng 1.5s. Bấm lại để đóng.'
+  },
+  bat_feather: {
+    sig: 'Hồi 2.5s giảm dần theo cấp. Ném 1 đến 2 dao (+Số đạn) xuyên quái gây 55 đến 115, yếu dần sau mỗi quái; hết tầm dao rơi thành lông nằm đất 8 đến 12s.',
+    evo: 'Cần nội tại Tầm Hút. Ném 2 dao gây 130, thêm 1 dao vàng gây 180 nảy qua 8 quái rồi bay về cho khiên 200 trong 6s.',
+    e: 'Hồi 13s. Sau 0.25s gọi mọi lông trong bán kính 2000 bay về, mỗi chiếc gây 54 (+6 mỗi cấp) và trói 1.5s quái đầu tiên trúng.',
+    r: 'Hồi 90s. Bay lên 2s, bất tử và +200% tốc chạy; sau 1s đáp xuống ném 12 dao tỏa tròn tầm 700 gây 225 (+25 mỗi cấp), dao để lại lông 12s.'
+  },
+  owl_thunder: {
+    sig: 'Hồi 1.2s giảm dần theo cấp. Phóng tia sét vào quái gần nhất trong tầm 850 (+1 tia mỗi Số đạn), gây 50 đến 110 rồi lan sang 5 quái, mỗi bước yếu đi 15%.',
+    evo: 'Cần nội tại Kích Thước Vùng. Hồi 0.7s, 2 tia gây 140, lan 8 bước xa hơn và chỉ yếu 10%; khi đang Nạp Lôi mỗi tia cộng 2% máu tối đa. Nâng cấp luôn E, Q và R.',
+    e: 'Hồi 10s. Thả quả cầu điện bay chậm 4s, mỗi 0.5s giật 3 quái quanh nó gây 60 (+6 mỗi cấp), mỗi tia lan 2 bước. Tiến hóa: lan 5 bước và nổ vùng 300 gây 150 (+15 mỗi cấp) khi tan.',
+    q: 'Mở ở cấp 4, hồi 7s. Hóa sét lướt 420, bất tử khi lướt, gây 80 (+8 mỗi cấp) cho quái trên đường; 3 quái đầu lan thêm 3 bước. Tiến hóa: tới nơi bắn thêm một loạt Tia Sét.',
+    f: 'Mở ở cấp 5, hồi 18s. Nạp Lôi 8s: Tia Sét lan thêm 2 bước. Bấm R khi đang nạp thì Bão Sấm nạp đầy, mọi cú giật cộng 6% máu tối đa mục tiêu.',
+    r: 'Hồi 75s. Bão Sấm 4s: mỗi 0.2s sét đánh 3 quái ngẫu nhiên trong bán kính 1100, gây 120 (+12 mỗi cấp) và lan tới 20 bước. Tiến hóa: kéo dài 6s, đánh 4 quái mỗi lần.'
+  },
+  ant_brood: {
+    sig: 'Hồi 2s giảm dần theo cấp. Gọi 1 kiến lính (+Số đạn) cạnh Chủ Bầy, sống 20s, cắn 120 (+4 mỗi cấp) mỗi 0.8s kèm 0.1% máu tối đa. Chủ Bầy không tự đánh.',
+    evo: 'Cần nội tại Thời Gian HL. Gọi Kiến Chiến Binh thay kiến lính: chiếm 2 suất, không hết hạn, máu cao hơn nhiều, mỗi cú cắn gấp 2.5 lần và lan sang tối đa 6 quái quanh mục tiêu.',
+    e: 'Hồi 10s. Chỉ điểm một quái hoặc một điểm trong tầm 1200 trong 4s; cả bầy lao tới đánh, tốc đánh +40% và tốc chạy +35%.',
+    q: 'Mở ở cấp 4, hồi 8s. Cho nổ tối đa 8 kiến già nhất, mỗi con nổ vùng 200 gây 260 (+26 mỗi cấp); chiến binh nổ gấp đôi cả vùng lẫn sát thương. Không có kiến thì không dùng được.',
+    f: 'Mở ở cấp 5, hồi 16s. Đặt vùng độc bán kính 380 trong 8s: quái trúng độc 3s, mất 45 (+5 mỗi cấp) mỗi 0.5s và độc lây sang quái gần. Quái chết trong vùng chắc chắn hóa kiến; bầy đầy thì nâng 1 kiến lính lên chiến binh.',
+    r: 'Hồi 60s. Tiến Quân 10s: cả bầy dồn đánh quái máu cao nhất quanh Chủ Bầy, sát thương cắn và phần % máu tối đa x2, kiến lính không bị hết hạn.'
+  },
+  beaver_engineer: {
+    sig: 'Hồi 1s giảm dần theo cấp. Bắn đinh tán (+Số đạn) theo hướng ngắm, xuyên 3 quái, gây 45 đến 90.',
+    evo: 'Cần nội tại Giáp. Hồi 0.7s, đinh gây 120 và nổ khi trúng, lan 50% sát thương sang tối đa 6 quái quanh đó. Mọi súng đã đặt cũng bắn đinh nổ mỗi 2s.',
+    e: 'Hồi 8s. Đặt súng Gatling trước mặt, bắn mỗi 0.12s gây 60 (+6 mỗi cấp), ưu tiên quái thường gần nhất, mỗi viên văng 60% sang 2 quái sát bên.',
+    q: 'Mở ở cấp 4, hồi 10s. Đắp một bức đập dài 380 trước mặt trong 6s, quái không đi xuyên được; quái bị kẹt ở đập nhận thêm 30% sát thương từ súng.',
+    f: 'Mở ở cấp 5, hồi 10s. Đặt súng Laser bám quái máu tối đa cao nhất trong tầm 1000, mỗi 0.1s gây 20 (+2 mỗi cấp), càng bám lâu càng đau (tối đa x5) kèm một ít % máu tối đa.',
+    r: 'Hồi 45s. Đặt Pháo Ray tồn tại 20s (không tính vào giới hạn súng), mỗi 3s bắn tia xuyên dài 3000 vào quái máu cao nhất, gây 1600 (+160 mỗi cấp) cộng 2% máu tối đa.'
+  },
+  raccoon_gambler: {
+    sig: 'Hồi 1s giảm dần theo cấp. Phi lá bài (+Số đạn) xuyên 4 quái, gây 50 đến 100; lá bài trúng quái được đưa vào tay (tối đa 5 lá).',
+    evo: 'Cần nội tại Chí Mạng. Hồi 0.8s, lá gây 120. Mở Thần Bài: lật đủ 5 loại tay khác nhau thì trong 15s mọi lần lật đều tính ít nhất là Thùng.',
+    e: 'Hồi 6s. Xào Bài: lướt 360 (bất tử khi lướt), bỏ lá thấp nhất trong tay và rút một lá mới.',
+    q: 'Mở ở cấp 4, hồi 7s. Ném 1 lá cho đồng đội gần nhất, 6s hiệu ứng theo chất: ♠ +25% sát thương, ♥ hồi 15% máu, ♦ +30% tốc chạy, ♣ đòn đánh làm chậm. Chơi đơn: lá nổ vùng 300 gây 260 (+26 mỗi cấp), lá càng cao càng đau.',
+    f: 'Mở ở cấp 5, hồi 5s. Lật cả tay, sát thương gốc 300 (+30 mỗi cấp) nhân theo loại tay: Đôi, Thú nổ vùng, Sảnh nảy chuỗi, Cù Lũ hút quái, Tứ Quý 4 cột nổ, Thùng Phá Sảnh quét màn. Mậu Thầu ném lá cao nhất, hoàn 50% hồi chiêu.',
+    r: 'Hồi 60s. Tất Tay 10s: mỗi lần rút được 2 lá, đủ 5 lá thì tự lật. Hết giờ, tay cuối từ Thùng trở lên hoàn 50% hồi chiêu R; nếu chỉ Mậu Thầu thì bị choáng 1s.'
+  },
+  cat_ninelives: {
+    sig: 'Hồi 0.9s giảm dần theo cấp. Cào hình quạt trước mặt (tầm 200), 3 vết liên tiếp, cứ mất 2 mạng thêm 1 vết (+Số đạn), mỗi vết gây 70 đến 130 theo cấp và thêm 0.2% máu tối đa của quái.',
+    evo: 'Cần nội tại Máu Tối Đa. Hồi 0.65s, mỗi vết gây 150; mỗi cú cào để lại một bóng mèo cào lặp lại sau 0.22s với 60% sát thương.',
+    e: 'Hồi 7s. Vồ tới mục tiêu (tầm 560), không nhận sát thương trong lúc vồ, đáp xuống cào vùng 190 gây 320 (+32 mỗi cấp).',
+    q: 'Hồi 14s. Gọi hồn các mạng đã mất thành mèo ma trong 8s, mất bao nhiêu mạng có bấy nhiêu mèo; mỗi con cắn 110 (+11 mỗi cấp) mỗi 0.55s. Chưa mất mạng nào thì không dùng được.',
+    f: 'Hồi 30s. Chủ động đốt 1 mạng: hồi sinh ngay với đầy máu, nổ vùng 340 gây 500 (+50 mỗi cấp) và 4% máu tối đa của quái, làm mới hồi chiêu E, Q, R. Không dùng được khi đang Cửu Vĩ hoặc đã hết mạng.',
+    r: 'Hồi 70s. Thu hồn mèo vào thân, hóa mèo khổng lồ chín đuôi 12s: to gấp 1.8, cào xa gấp 1.7, sát thương nhân 1.5 cộng 0.12 mỗi mạng đã mất. Trong thời gian này không bị mất mạng.'
+  },
+  rabbit_moon: {
+    sig: 'Hồi 0.55s giảm dần theo cấp. Bắn bằng vũ khí tay chính, mất 1 đạn, sát thương gốc 60 đến 108 theo cấp nhân hệ số từng vũ khí: Trường Trăng x2.2 nhắm quái máu cao nhất tầm 1500, xuyên thêm 2 quái; Lưỡi Hái 2 phát x0.9 tầm 650, hút 3% sát thương thành máu (tối đa 4% máu mỗi giây); Trọng Lực x1.3 nổ vùng 140, làm chậm 2.5s; Phun Lửa x0.7 hình nón tầm 400; Vòng Nguyệt x1.0, quái trong 260 thì 3 phát, trong 520 thì 2 phát.',
+    evo: 'Cần nội tại Giảm Hồi Chiêu. Hồi 0.4s, sát thương gốc 125; vũ khí tay phụ cũng tự bắn theo với 50% sát thương (cũng mất đạn).',
+    e: 'Hồi 2s. Đổi vũ khí tay chính và tay phụ cho nhau.',
+    q: 'Hồi 9s. Kỹ năng của vũ khí tay chính, mất 10 đạn. Trường Trăng: bắn x5 đánh dấu mục tiêu 12s rồi bắn nối x2.5 vào mọi quái đang bị đánh dấu. Lưỡi Hái: 3s chạy nhanh +80% và bắn cả hai tay vào quái gần. Trọng Lực: trói 2.5s và gây x2 lên mọi quái đang bị nó làm chậm, ở bất kỳ đâu. Phun Lửa: thổi lửa nón x3.5 tầm 480 rồi bắn thêm vũ khí tay phụ x2. Vòng Nguyệt: đặt trụ 8s bắn bằng vũ khí tay phụ mỗi 0.45s.',
+    f: 'Hồi 24s. Trong 6s mọi đòn bắn ra cả hai vũ khí cùng lúc (tay phụ đủ 100%), nhưng tốn đạn gấp đôi nên hàng vũ khí xoay nhanh hơn.',
+    r: 'Hồi 60s. Ném vầng trăng tầm 760 nổ vùng 340 gây x7, rồi trong 5s cứ 0.4s bắn mọi quái trong vùng x0.9 bằng hiệu ứng tay chính: Lưỡi Hái hồi máu, Trọng Lực làm chậm mạnh và trói ngắn, Phun Lửa nổ lan thêm, Trường Trăng đánh dấu.'
+  }
+};
+
 const HEROES = [
   {
     id:'cat_gunner', idx:1, name:'Mèo Pháo', role:'Xạ thủ', icon:'🐱', color:'#22d3ee', ear:'cat',
@@ -1222,6 +1338,30 @@ const HEROES = [
     f: { name:'Lật Bài', icon:'🂠', cd:5, lv:5 },
     r: { name:'Tất Tay', icon:'🎰', cd:60 },
     masteryReward:'Cấp 35: +10% sát thương', unlockedDefault:false, unlockDesc:'Thắng độ khó Địa Ngục khi bật ít nhất 3 lời nguyền'
+  },
+  {
+    // [TỰ ĐẶT] Tướng ẩn mới: Mèo Chín Mạng (bộ chiêu theo thiết kế của bạn; mọi con số tự đặt, nằm trong CAT9)
+    id:'cat_ninelives', idx:14, name:'Mèo Chín Mạng', role:'Đấu sĩ cận chiến', icon:'🐈‍⬛', color:'#a855f7', ear:'cat',
+    hp:1000, spd:340, armor:10, crit:5,
+    passiveName:'Chín Mạng', passiveDesc:'Có 9 mạng. Máu về 0 thì mất 1 mạng, hồi sinh ngay tại chỗ với đầy máu và nổ quanh mình. Mỗi mạng đã mất tăng vĩnh viễn 15% sát thương, mắt sáng hơn và mọc thêm đuôi. Hết 9 mạng thì gục như tướng thường.',
+    sig: { id:'sig_cat9', name:'Cào', evoName:'Bóng Mèo', icon:'🐾', evoPas:'maxhp', cd:0.9, dmg:70, color:'#c084fc' },
+    e: { name:'Vồ', icon:'💨', cd:7 },
+    q: { name:'Hồn Mèo', icon:'👻', cd:14, lv:4 },
+    f: { name:'Hiến Mạng', icon:'🔥', cd:30, lv:5 },
+    r: { name:'Cửu Vĩ', icon:'🌌', cd:70 },
+    masteryReward:'Cấp 35: +10% sát thương', unlockedDefault:false, unlockDesc:'Thắng độ khó Địa Ngục khi bật ít nhất 5 lời nguyền'
+  },
+  {
+    // [TỰ ĐẶT] Tướng ẩn mới: Thỏ Ngọc (bộ chiêu theo thiết kế của bạn; mọi con số tự đặt, nằm trong RABBIT)
+    id:'rabbit_moon', idx:15, name:'Thỏ Ngọc', role:'Xạ thủ đổi vũ khí', icon:'🐇', color:'#7dd3fc', ear:'bunny',
+    hp:900, spd:350, armor:6, crit:8,
+    passiveName:'Năm Vũ Khí Ánh Trăng', passiveDesc:'Cầm 2 trong 5 vũ khí (tay chính, tay phụ), mỗi vũ khí 50 đạn. Hết đạn thì vũ khí đó xuống cuối hàng và lấy vũ khí kế tiếp. Súng Trường Trăng bắn rất xa, Súng Lưỡi Hái hút máu, Pháo Trọng Lực làm chậm, Súng Phun Lửa đánh lan, Vòng Nguyệt đứng càng gần bắn càng nhanh.',
+    sig: { id:'sig_rabbit', name:'Bắn Ánh Trăng', evoName:'Hai Tay Cùng Bắn', icon:'🌙', evoPas:'haste', cd:0.55, dmg:60, color:'#7dd3fc' },
+    e: { name:'Đổi Tay', icon:'🔁', cd:2 },
+    q: { name:'Kỹ Năng Vũ Khí', icon:'🎯', cd:9, lv:4 },
+    f: { name:'Song Nguyệt', icon:'🌗', cd:24, lv:5 },
+    r: { name:'Canh Trăng', icon:'🌕', cd:60 },
+    masteryReward:'Cấp 35: +10% sát thương', unlockedDefault:false, unlockDesc:'Thắng độ khó Địa Ngục khi bật ít nhất 7 lời nguyền'
   }
 ];
 
@@ -1383,7 +1523,9 @@ const QUESTS = [
   { id:'q_owl',     desc:'Thắng độ khó Cực Hạn khi bật ít nhất 3 lời nguyền', reward:'Mở tướng Cú Lôi Thần', unlockType:'hero', unlockId:'owl_thunder' }, // [TỰ ĐẶT]
   { id:'q_ant',     desc:'Thắng độ khó Cực Hạn khi bật ít nhất 5 lời nguyền', reward:'Mở tướng Chủ Bầy', unlockType:'hero', unlockId:'ant_brood' },
   { id:'q_beaver',  desc:'Thắng độ khó Cực Hạn khi bật ít nhất 7 lời nguyền', reward:'Mở tướng Kỹ Sư Pháo Đài', unlockType:'hero', unlockId:'beaver_engineer' },
-  { id:'q_raccoon', desc:'Thắng độ khó Địa Ngục khi bật ít nhất 3 lời nguyền', reward:'Mở tướng Kẻ Đánh Cược', unlockType:'hero', unlockId:'raccoon_gambler' }
+  { id:'q_raccoon', desc:'Thắng độ khó Địa Ngục khi bật ít nhất 3 lời nguyền', reward:'Mở tướng Kẻ Đánh Cược', unlockType:'hero', unlockId:'raccoon_gambler' },
+  { id:'q_cat9',    desc:'Thắng độ khó Địa Ngục khi bật ít nhất 5 lời nguyền', reward:'Mở tướng Mèo Chín Mạng', unlockType:'hero', unlockId:'cat_ninelives' },
+  { id:'q_rabbit',  desc:'Thắng độ khó Địa Ngục khi bật ít nhất 7 lời nguyền', reward:'Mở tướng Thỏ Ngọc', unlockType:'hero', unlockId:'rabbit_moon' }
 ];
 
 // ============================================================================
@@ -1443,7 +1585,7 @@ function addMasteryXp(heroId, xp) {
 }
 
 // Tướng ẩn: nhiệm vụ -> [độ khó, số nguyền tối thiểu khi thắng]
-const HIDDEN_HERO_QUESTS = { q_owl: ['hell', 3], q_ant: ['hell', 5], q_beaver: ['hell', 7], q_raccoon: ['abyss', 3] };
+const HIDDEN_HERO_QUESTS = { q_owl: ['hell', 3], q_ant: ['hell', 5], q_beaver: ['hell', 7], q_raccoon: ['abyss', 3], q_cat9: ['abyss', 5], q_rabbit: ['abyss', 7] };
 // Quà mở riêng Chủ Bầy (cho trận thắng Cực Hạn 5 nguyền chơi trước khi kỷ lục được lưu): mở link có ?qua=chubay một lần.
 // Ghi cờ vào máy rồi xóa tham số khỏi thanh địa chỉ; cờ giữ cả khi bản lưu tải lại từ tài khoản.
 const GIFT_FLAG_ANT = 'swarm_gift_q_ant';
@@ -1455,7 +1597,7 @@ function isHeroUnlocked(h) {
   if (PARAM_UNLOCK_ALL || h.unlockedDefault) return true;
   const map = {
     lion_shield: 'q_lion', bear_tentacle: 'q_bear', wolf_wind: 'q_wolf',
-    bunny_blade: 'q_bunny', shark_blood: 'q_shark', bat_feather: 'q_bat', fox_portal: 'q_fox', owl_thunder: 'q_owl', ant_brood: 'q_ant', beaver_engineer: 'q_beaver', raccoon_gambler: 'q_raccoon'
+    bunny_blade: 'q_bunny', shark_blood: 'q_shark', bat_feather: 'q_bat', fox_portal: 'q_fox', owl_thunder: 'q_owl', ant_brood: 'q_ant', beaver_engineer: 'q_beaver', raccoon_gambler: 'q_raccoon', cat_ninelives: 'q_cat9', rabbit_moon: 'q_rabbit'
   };
   syncHiddenHeroQuests();
   return Boolean(save.quests[map[h.id]]);
@@ -1551,7 +1693,7 @@ for (let i = 0; i < MAX_PROJS; i++) {
   });
 }
 
-function allocMonster() { for (let i = 0; i < MAX_MONSTERS; i++) if (!monsterPool[i].active) return monsterPool[i]; return null; }
+function allocMonster() { for (let i = 0; i < MAX_MONSTERS; i++) if (!monsterPool[i].active) { const m = monsterPool[i]; m.rbMarkT = 0; m.rbGravT = 0; return m; } return null; }
 function allocProj() { for (let i = 0; i < MAX_PROJS; i++) if (!projPool[i].active) { projPool[i].ghost = false; projPool[i].isBossShot = false; projPool[i].ringHit = null; return projPool[i]; } return null; }
 
 // Spatial Grid
@@ -1796,7 +1938,9 @@ function computeStats(p) {
   if (hasCurse('fragile')) maxHp *= CURSE_BY_ID.fragile.hp; // Lời nguyền Thân Mong Manh
   if (p.cardBuff && p.cardBuff.s === 0) dmgMult += RACCOON.buff.dmg; // [TỰ ĐẶT] Chia Bài ♠
   if (p.cardBuff && p.cardBuff.s === 2) spdMult += RACCOON.buff.spd; // [TỰ ĐẶT] Chia Bài ♦
-  if (mLv >= 35 && (h.id === 'ant_brood' || h.id === 'beaver_engineer' || h.id === 'raccoon_gambler')) dmgMult += 0.10; // [TỰ ĐẶT] Thông Thạo Cấp 35
+  if (mLv >= 35 && (h.id === 'ant_brood' || h.id === 'beaver_engineer' || h.id === 'raccoon_gambler' || h.id === 'cat_ninelives' || h.id === 'rabbit_moon')) dmgMult += 0.10; // [TỰ ĐẶT] Thông Thạo Cấp 35
+  if (h.id === 'rabbit_moon' && p.rbRushT > 0) spdMult += RABBIT.q.scythe.spd; // [TỰ ĐẶT] Lưỡi Hái Q: chạy nhanh
+  if (h.id === 'cat_ninelives') { dmgMult += CAT9.dmgPerLife * (p.c9Lost || 0); if (p.c9R > 0) sizeMult *= CAT9.r.size; } // [TỰ ĐẶT] Chín Mạng / Cửu Vĩ
   if (h.noRegen) regen = 0; // [TỰ ĐẶT] Cú Lôi Thần: không hồi máu theo giây (vẫn ăn gói hồi máu)
 
   const cdMult = 100 / (100 + Math.max(-60, haste));
@@ -2220,9 +2364,9 @@ function drawOwlExtras(now) {
 // Hình tạm vẽ bằng khối; ảnh thật đặt ở assets/summons/*, heroes/*, vfx ant_* / beaver_* / raccoon_*.
 // Lính & súng là của riêng máy người chơi đó (giống đạn), máy khác chỉ thấy vị trí qua gói 'sm'.
 // ============================================================================
-const SUMMON_KINDS = ['ant', 'ant2', 'gat', 'las', 'rail'];
-const SUMMON_SPRITE = ['ant_minion', 'ant_minion_evo', 'beaver_gatling', 'beaver_laser', 'beaver_rail'];
-const SUMMON_SIZE = [34, 54, 70, 70, 84];
+const SUMMON_KINDS = ['ant', 'ant2', 'gat', 'las', 'rail', 'ghost', 'moon'];
+const SUMMON_SPRITE = ['ant_minion', 'ant_minion_evo', 'beaver_gatling', 'beaver_laser', 'beaver_rail', 'cat_ghost', 'rabbit_turret'];
+const SUMMON_SIZE = [34, 54, 70, 70, 84, 52, 64];
 
 const ANT = {
   cap: 35, life: 20, convertR: 1400, chance: 0.30,
@@ -2265,7 +2409,7 @@ const RC_HANDS = ['Mậu Thầu', 'Đôi', 'Hai Đôi', 'Thú', 'Sảnh', 'Thùn
 const RC_SUITS = ['♠', '♥', '♦', '♣'];
 const RC_RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
 // Trần % máu tối đa mỗi đòn theo loại đòn (chủ phòng kẹp lại cả đòn của khách). >=1 nghĩa là kết liễu.
-const PCT_CAP = { rc_f: 0.1, rc_hi: 0.03, rc_q: 0.03, rc_quad: 0.11, rc_sf: 0.28, rc_exec: 99, bv_rail: 0.02, bv_las: 0.003, ant_bite: 0.006 };
+const PCT_CAP = { rc_f: 0.1, rc_hi: 0.03, rc_q: 0.03, rc_quad: 0.11, rc_sf: 0.28, rc_exec: 99, bv_rail: 0.02, bv_las: 0.003, ant_bite: 0.006, cat_claw: 0.006, cat_shadow: 0.004, cat_ghost: 0.004, cat_boom: 0.05, cat_pounce: 0.03, rb_shot: 0.016, rb_q: 0.03, rb_r: 0.06, rb_rz: 0.006 };
 function pctTrueDmg(m, wid, pct) {
   if (!(pct > 0)) return 0;
   const cap = PCT_CAP[wid] ?? OWL.pctCap, p = Math.min(cap, pct);
@@ -2929,6 +3073,492 @@ function rcTick(me, dt, st) {
   }
 }
 
+// ---------------------------------------------------------------- THỎ NGỌC
+// [TỰ ĐẶT] Bộ chiêu theo thiết kế của bạn; mọi con số dưới đây tự đặt.
+const RABBIT = {
+  ammo: 50, qCost: 10,
+  w: [ // thứ tự hàng vũ khí lúc vào trận
+    { id: 'rifle',  name: 'Súng Trường Trăng', icon: '🔭', col: '#7dd3fc', mult: 2.2, range: 1500, pierce: 2, pierceW: 60 },
+    { id: 'scythe', name: 'Súng Lưỡi Hái',     icon: '🩸', col: '#f87171', mult: 0.9, range: 650, shots: 2, steal: 0.03, stealCap: 0.04 },
+    { id: 'grav',   name: 'Pháo Trọng Lực',    icon: '🌀', col: '#a78bfa', mult: 1.3, range: 900, r: 140, slow: 2.5 },
+    { id: 'flame',  name: 'Súng Phun Lửa',     icon: '🔥', col: '#fb923c', mult: 0.7, range: 400, arc: 1.1 },
+    { id: 'ring',   name: 'Vòng Nguyệt',       icon: '💫', col: '#fde68a', mult: 1.0, range: 750, near: 260, mid: 520 }
+  ],
+  sig: { cd: [0.55, 0.52, 0.49, 0.46, 0.43], evoCd: 0.4, dmg: [60, 72, 84, 96, 108], evoDmg: 125, offMult: 0.5, pct: 0.015 },
+  q: {
+    rifle:  { mult: 5, chain: 2.5, markT: 12, range: 1700, pct: 0.03 },
+    scythe: { dur: 3, spd: 0.8, every: 0.22, range: 600 },
+    grav:   { stun: 2.5, mult: 2, pct: 0.02 },
+    flame:  { range: 480, arc: 1.4, mult: 3.5, pct: 0.02 },
+    ring:   { dur: 8, every: 0.45, mult: 0.8 }
+  },
+  f: { dur: 6 },
+  r: { range: 760, r: 340, mult: 7, pct: 0.06, zone: 5, every: 0.4, tick: 0.9, tickPct: 0.005, heal: 0.01, stun: 0.6, splashR: 120, splash: 0.6 }
+};
+function rbInit(me) {
+  if (me.rbHands) return;
+  me.rbHands = [0, 1]; me.rbQueue = [2, 3, 4]; me.rbAmmo = [RABBIT.ammo, RABBIT.ammo, RABBIT.ammo, RABBIT.ammo, RABBIT.ammo];
+  me.rbF = 0; me.rbRushT = 0; me.rbRushTick = 0; me.rbZone = null; me.rbSteal = 0;
+}
+function rbVfx(name, x, y, a, r, fb) { // hình VFX của Antigravity; chưa tải xong thì vẽ hình tạm
+  if (game.simMode) return;
+  if (SPRITES.vfx[name]) spawnVfx(name, x, y, a, r);
+  else { SPRITES.ensureVfx(name); if (fb) rbFxPush(fb); }
+}
+function rbFxPush(o) {
+  if (game.simMode) return;
+  if (!game.rbFx) game.rbFx = [];
+  if (game.rbFx.length < 80) game.rbFx.push(Object.assign({ t: 0.14, max: 0.14 }, o));
+}
+// Tiêu đạn ở tay (0 chính, 1 phụ); hết đạn thì xuống cuối hàng, lấy vũ khí kế tiếp
+function rbUse(me, hand, n) {
+  const w = me.rbHands[hand];
+  me.rbAmmo[w] -= n;
+  if (me.rbAmmo[w] > 0) return;
+  me.rbAmmo[w] = RABBIT.ammo;
+  me.rbQueue.push(w);
+  me.rbHands[hand] = me.rbQueue.shift();
+  if (!game.simMode) spawnFloat(me.x, me.y - 80, `${hand ? 'Tay phụ' : 'Tay chính'}: ${RABBIT.w[me.rbHands[hand]].name}`, RABBIT.w[me.rbHands[hand]].col, false);
+}
+function rbHit(me, m, d, pct, w, extra) {
+  if (!m.active) return;
+  const W = RABBIT.w[w];
+  const slow = W.id === 'grav' ? W.slow * (extra && extra.slowMult || 1) : 0;
+  if (W.id === 'grav') m.rbGravT = game.elapsed + slow;
+  const hp0 = m.hp;
+  applyHitToMonster(me, m, d, extra && extra.wid || 'rb_shot', slow, extra && extra.stun || 0, 0, false, pct);
+  if (W.id === 'scythe') { // hút máu (giới hạn mỗi giây theo máu tối đa)
+    const dealt = Math.max(0, Math.min(d, hp0 - (m.active ? m.hp : 0))) || d * 0.5;
+    const room = me.maxHp * W.stealCap - me.rbSteal;
+    const h = Math.min(room, dealt * W.steal);
+    if (h > 0) { me.rbSteal += h; me.hp = Math.min(me.maxHp, me.hp + h); if (!game.simMode && game.elapsed - (me.rbStealFx || 0) > 0.6) { me.rbStealFx = game.elapsed; rbVfx('rb_lifesteal', me.x, me.y, 0, 50); } }
+  }
+}
+// Một phát bắn của vũ khí w từ điểm (ox, oy)
+function rbShoot(me, w, d, ox, oy, st, pct, extra) {
+  const W = RABBIT.w[w], ar = st.area;
+  if (W.id === 'rifle') {
+    const t = findNearestMonster(ox, oy, W.range, true); if (!t) return;
+    const a = Math.atan2(t.y - oy, t.x - ox), len = Math.hypot(t.x - ox, t.y - oy) + 300;
+    rbHit(me, t, d, pct, w, extra);
+    if (extra && extra.mark) t.rbMarkT = game.elapsed + RABBIT.q.rifle.markT;
+    let n = 0;
+    queryNear(ox + Math.cos(a) * len / 2, oy + Math.sin(a) * len / 2, len / 2 + 40, _qBuf);
+    const L = _qBuf.slice();
+    for (const m of L) {
+      if (n >= W.pierce || m === t || !m.active) continue;
+      const px = m.x - ox, py = m.y - oy, along = px * Math.cos(a) + py * Math.sin(a), side = Math.abs(-px * Math.sin(a) + py * Math.cos(a));
+      if (along > 0 && along < len && side < W.pierceW + (m.r || 0)) { rbHit(me, m, d * 0.6, pct * 0.5, w, extra); n++; }
+    }
+    rbVfx(extra && extra.mark ? 'rb_rifle_chain' : 'rb_rifle_shot', ox + Math.cos(a) * len / 2, oy + Math.sin(a) * len / 2, a, len / 2, { k: 'line', x: ox, y: oy, x2: ox + Math.cos(a) * len, y2: oy + Math.sin(a) * len, col: W.col, w: 4 });
+  } else if (W.id === 'scythe') {
+    queryNear(ox, oy, W.range, _qBuf);
+    const L = _qBuf.filter(m => m.active).sort((p, q) => ((p.x - ox) ** 2 + (p.y - oy) ** 2) - ((q.x - ox) ** 2 + (q.y - oy) ** 2)).slice(0, W.shots);
+    for (let i = 0; i < W.shots && L.length; i++) {
+      const m = L[i % L.length];
+      rbHit(me, m, d, pct, w, extra);
+      const sa = Math.atan2(m.y - oy, m.x - ox), sd = Math.hypot(m.x - ox, m.y - oy);
+      rbVfx('rb_scythe_shot', (ox + m.x) / 2, (oy + m.y) / 2, sa, Math.max(40, sd / 2), { k: 'line', x: ox, y: oy, x2: m.x, y2: m.y, col: W.col, w: 3 });
+    }
+  } else if (W.id === 'grav') {
+    const t = findNearestMonster(ox, oy, W.range); if (!t) return;
+    const r = W.r * ar;
+    queryNear(t.x, t.y, r, _qBuf);
+    const L = _qBuf.slice();
+    for (const m of L) if (m.active && (m.x - t.x) ** 2 + (m.y - t.y) ** 2 <= (r + (m.r || 0)) ** 2) rbHit(me, m, d, pct, w, extra);
+    rbVfx('rb_grav_shot', t.x, t.y, 0, r, { k: 'circle', x: t.x, y: t.y, r, col: W.col });
+  } else if (W.id === 'flame') {
+    const t = findNearestMonster(ox, oy, W.range * ar + 200);
+    const a = extra && extra.a !== undefined ? extra.a : (t ? Math.atan2(t.y - oy, t.x - ox) : getAimAngle(me));
+    const range = (extra && extra.range || W.range) * ar, half = (extra && extra.arc || W.arc) / 2;
+    queryNear(ox, oy, range + 40, _qBuf);
+    const L = _qBuf.slice();
+    for (const m of L) {
+      if (!m.active) continue;
+      const dx = m.x - ox, dy = m.y - oy, dd = Math.hypot(dx, dy);
+      if (dd > range + (m.r || 0)) continue;
+      let da = Math.atan2(dy, dx) - a; da = Math.atan2(Math.sin(da), Math.cos(da));
+      if (dd > (m.r || 0) + 20 && Math.abs(da) > half) continue;
+      rbHit(me, m, d, pct, w, extra);
+    }
+    rbVfx('rb_flame_cone', ox + Math.cos(a) * range * 0.5, oy + Math.sin(a) * range * 0.5, a, range * 0.5, { k: 'cone', x: ox, y: oy, a, r: range, half, col: W.col });
+  } else { // ring: đứng càng gần bắn càng nhanh (nhiều phát hơn mỗi lần bắn)
+    const t = findNearestMonster(ox, oy, W.range); if (!t) return;
+    const dd = Math.hypot(t.x - ox, t.y - oy), k = dd <= W.near ? 3 : dd <= W.mid ? 2 : 1;
+    for (let i = 0; i < k; i++) rbHit(me, t, d, pct, w, extra);
+    rbVfx('rb_ring_shot', t.x, t.y, Math.atan2(t.y - oy, t.x - ox), 30 + k * 12, { k: 'ring', x: t.x, y: t.y, r: 30 + k * 12, col: W.col });
+  }
+}
+function rbFireSig(me, ws, lv, evo) {
+  rbInit(me);
+  const st = computeStats(me);
+  const base = (evo ? RABBIT.sig.evoDmg : RABBIT.sig.dmg[lv - 1]) * ws.dmgMult;
+  const both = me.rbF > 0, cost = both ? 2 : 1;
+  const main = me.rbHands[0], off = me.rbHands[1];
+  me.atkPoseT = Math.max(me.atkPoseT || 0, 0.15);
+  rbShoot(me, main, base * RABBIT.w[main].mult, me.x, me.y, st, RABBIT.sig.pct);
+  if (both || evo) rbShoot(me, off, base * RABBIT.w[off].mult * (both ? 1 : RABBIT.sig.offMult), me.x, me.y, st, RABBIT.sig.pct * (both ? 1 : RABBIT.sig.offMult));
+  rbUse(me, 0, cost);
+  if (both || evo) rbUse(me, 1, cost);
+  SFX.tone(1200, 0.03, 'square', 0.04, 700);
+}
+function rbCastE(me) {
+  rbInit(me);
+  me.rbHands = [me.rbHands[1], me.rbHands[0]];
+  vfxOr('rb_e_swap', me.x, me.y, 80, '#7dd3fc');
+  if (!game.simMode) spawnFloat(me.x, me.y - 80, `Tay chính: ${RABBIT.w[me.rbHands[0]].name}`, RABBIT.w[me.rbHands[0]].col, false);
+}
+function rbCastQ(me, st) {
+  rbInit(me);
+  const w = me.rbHands[0], W = RABBIT.w[w], Q = RABBIT.q[W.id];
+  const lv = me.weapons.sig_rabbit || 1, evo = Boolean(me.evolved.sig_rabbit);
+  const ws = wStats('sig_rabbit', st);
+  const base = (evo ? RABBIT.sig.evoDmg : RABBIT.sig.dmg[lv - 1]) * ws.dmgMult;
+  const cost = Math.min(RABBIT.qCost, me.rbAmmo[w]);
+  if (W.id === 'rifle') {
+    if (!findNearestMonster(me.x, me.y, W.range, true)) return false;
+    rbShoot(me, w, base * Q.mult, me.x, me.y, st, Q.pct, { mark: true, wid: 'rb_q' });
+    for (const m of monsterPool) {
+      if (!m.active || !(m.rbMarkT > game.elapsed) || (m.x - me.x) ** 2 + (m.y - me.y) ** 2 > Q.range * Q.range) continue;
+      rbHit(me, m, base * Q.chain, Q.pct * 0.5, w, { wid: 'rb_q' });
+      const ca = Math.atan2(m.y - me.y, m.x - me.x), cd = Math.hypot(m.x - me.x, m.y - me.y);
+      rbVfx('rb_rifle_chain', (me.x + m.x) / 2, (me.y + m.y) / 2, ca, Math.max(40, cd / 2), { k: 'line', x: me.x, y: me.y, x2: m.x, y2: m.y, col: '#bae6fd', w: 2 });
+    }
+  } else if (W.id === 'scythe') {
+    me.rbRushT = Q.dur * st.dur; me.rbRushTick = 0;
+  } else if (W.id === 'grav') {
+    let n = 0;
+    for (const m of monsterPool) {
+      if (!m.active || !(m.rbGravT > game.elapsed)) continue;
+      rbHit(me, m, base * Q.mult, Q.pct, w, { wid: 'rb_q', stun: Q.stun * st.dur });
+      if (!game.simMode && n++ < 40) vfxOr('rb_grav_bind', m.x, m.y, 50, '#a78bfa');
+    }
+  } else if (W.id === 'flame') {
+    const a = getAimAngle(me);
+    rbShoot(me, w, base * Q.mult, me.x, me.y, st, Q.pct, { a, range: Q.range, arc: Q.arc, wid: 'rb_q' });
+    const off = me.rbHands[1];
+    rbShoot(me, off, base * RABBIT.w[off].mult * 2, me.x, me.y, st, RABBIT.sig.pct * 2, { wid: 'rb_q' });
+  } else { // ring: đặt trụ bắn bằng vũ khí tay phụ
+    if (game.summons.length >= 120) return false;
+    game.summons = game.summons.filter(s => s.k !== 6);
+    const p = heroAimPoint(me, 300);
+    game.summons.push({ k: 6, x: p.x, y: p.y, a: 0, born: game.elapsed, life: Q.dur * st.dur, hp: 1, maxHp: 1, w: me.rbHands[1], atkT: 0 });
+  }
+  rbUse(me, 0, cost);
+  return true;
+}
+function rbCastF(me) { rbInit(me); me.rbF = RABBIT.f.dur * computeStats(me).dur; vfxOr('rb_e_swap', me.x, me.y, 120, '#fde68a'); }
+function rbCastR(me) {
+  rbInit(me);
+  const st = computeStats(me), R = RABBIT.r, p = heroAimPoint(me, R.range);
+  const lv = me.weapons.sig_rabbit || 1, evo = Boolean(me.evolved.sig_rabbit);
+  const base = (evo ? RABBIT.sig.evoDmg : RABBIT.sig.dmg[lv - 1]) * wStats('sig_rabbit', st).dmgMult;
+  const r = R.r * st.area;
+  queryNear(p.x, p.y, r, _qBuf);
+  const L = _qBuf.slice();
+  for (const m of L) if (m.active && (m.x - p.x) ** 2 + (m.y - p.y) ** 2 <= (r + (m.r || 0)) ** 2) applyHitToMonster(me, m, base * R.mult, 'rb_r', 0, 0, 0, false, R.pct);
+  rbVfx('rb_r_moon', (me.x + p.x) / 2, (me.y + p.y) / 2, Math.atan2(p.y - me.y, p.x - me.x), 90);
+  vfxOr('rb_r_burst', p.x, p.y, r, '#fde68a');
+  me.rbZone = { x: p.x, y: p.y, r, t: R.zone * st.dur, tick: 0, base };
+}
+function rbTick(me, dt, st) {
+  rbInit(me);
+  me.rbSteal = Math.max(0, me.rbSteal - me.maxHp * RABBIT.w[1].stealCap * dt);
+  if (me.rbF > 0) me.rbF = Math.max(0, me.rbF - dt);
+  if (game.rbFx && game.rbFx.length) { for (const f of game.rbFx) f.t -= dt; game.rbFx = game.rbFx.filter(f => f.t > 0); }
+  const lv = me.weapons.sig_rabbit || 1, evo = Boolean(me.evolved.sig_rabbit);
+  let base = 0;
+  const getBase = () => base || (base = (evo ? RABBIT.sig.evoDmg : RABBIT.sig.dmg[lv - 1]) * wStats('sig_rabbit', st).dmgMult);
+  if (me.rbRushT > 0) { // Lưỡi Hái Q: chạy nhanh, bắn cả hai tay vào quái gần
+    me.rbRushT -= dt; me.rbRushTick -= dt;
+    if (me.rbRushTick <= 0 && !me.downed) {
+      me.rbRushTick = RABBIT.q.scythe.every;
+      for (const h of [0, 1]) { const w = me.rbHands[h]; rbShoot(me, w, getBase() * RABBIT.w[w].mult, me.x, me.y, st, RABBIT.sig.pct, { wid: 'rb_q' }); }
+      me.atkPoseT = 0.15;
+    }
+  }
+  let dead = false;
+  for (const s of game.summons) {
+    if (s.k !== 6) continue;
+    s.life -= dt; if (s.life <= 0) { s.dead = true; dead = true; continue; }
+    s.atkT -= dt;
+    const t = findNearestMonster(s.x, s.y, 800);
+    if (t) s.a = Math.atan2(t.y - s.y, t.x - s.x);
+    if (s.atkT <= 0 && t && !me.downed) { s.atkT = RABBIT.q.ring.every; rbShoot(me, s.w, getBase() * RABBIT.w[s.w].mult * RABBIT.q.ring.mult, s.x, s.y, st, RABBIT.sig.pct * RABBIT.q.ring.mult, { wid: 'rb_q' }); }
+  }
+  if (dead) game.summons = game.summons.filter(q => !q.dead);
+  const Z = me.rbZone;
+  if (Z) { // Canh Trăng: bắn tiếp mọi quái trong vùng bằng hiệu ứng tay chính
+    Z.t -= dt; Z.tick -= dt;
+    if (Z.t <= 0) me.rbZone = null;
+    else if (Z.tick <= 0) {
+      Z.tick = RABBIT.r.every;
+      const R = RABBIT.r, w = me.rbHands[0], W = RABBIT.w[w], d = Z.base * R.tick;
+      queryNear(Z.x, Z.y, Z.r, _qBuf);
+      const L = _qBuf.slice(); let n = 0;
+      for (const m of L) {
+        if (!m.active || (m.x - Z.x) ** 2 + (m.y - Z.y) ** 2 > (Z.r + (m.r || 0)) ** 2) continue;
+        n++;
+        rbHit(me, m, d, R.tickPct, w, { wid: 'rb_rz', stun: W.id === 'grav' ? R.stun : 0, slowMult: 2 });
+        if (W.id === 'flame') { // nổ lan thêm
+          queryNear(m.x, m.y, R.splashR, _qBuf);
+          const S = _qBuf.slice();
+          for (const o of S) if (o !== m && o.active) applyHitToMonster(me, o, d * R.splash, 'rb_rz', 0, 0, 0, false, 0);
+        }
+        if (W.id === 'rifle') m.rbMarkT = game.elapsed + RABBIT.q.rifle.markT;
+      }
+      if (W.id === 'scythe' && n) me.hp = Math.min(me.maxHp, me.hp + me.maxHp * R.heal * Math.min(5, n));
+      if (n) rbFxPush({ k: 'circle', x: Z.x, y: Z.y, r: Z.r, col: W.col });
+    }
+  }
+}
+function rbDrawFx(me, now) {
+  if (game.rbFx) for (const f of game.rbFx) {
+    const k = f.t / f.max;
+    ctx.save(); ctx.globalAlpha = k; ctx.strokeStyle = f.col; ctx.fillStyle = f.col; ctx.lineCap = 'round';
+    if (f.k === 'line') { ctx.lineWidth = f.w || 3; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.x2, f.y2); ctx.stroke(); }
+    else if (f.k === 'cone') { ctx.globalAlpha = k * 0.45; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.arc(f.x, f.y, f.r, f.a - f.half, f.a + f.half); ctx.closePath(); ctx.fill(); }
+    else if (f.k === 'circle') { ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (1.1 - k * 0.2), 0, 7); ctx.stroke(); }
+    else { ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (1.4 - k * 0.4), 0, 7); ctx.stroke(); }
+    ctx.restore();
+  }
+  if (!me || me.heroId !== 'rabbit_moon') return;
+  if (me.rbZone && !drawLoopVfx('rb_r_zone', me.rbZone.x, me.rbZone.y, 0, me.rbZone.r, now)) {
+    ctx.save(); ctx.globalAlpha = 0.18 + Math.sin(now * 0.008) * 0.06; ctx.fillStyle = '#fde68a';
+    ctx.beginPath(); ctx.arc(me.rbZone.x, me.rbZone.y, me.rbZone.r, 0, 7); ctx.fill(); ctx.restore();
+  }
+  if (me.rbF > 0 && !drawLoopVfx('rb_f_aura', me.x, me.y, 0, 90, now)) {
+    ctx.save(); ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 3;
+    for (let i = 0; i < 2; i++) { const a = now * 0.006 + i * Math.PI; ctx.beginPath(); ctx.arc(me.x + Math.cos(a) * 60, me.y + Math.sin(a) * 60, 12, 0.6, 5.6); ctx.stroke(); }
+    ctx.restore();
+  }
+  for (const m of monsterPool) if (m.active && m.rbMarkT > game.elapsed && !drawLoopVfx('rb_mark', m.x, m.y - (m.r || 30) - 14, 0, 22, now)) {
+    ctx.save(); ctx.fillStyle = '#bae6fd'; ctx.beginPath(); ctx.arc(m.x, m.y - (m.r || 30) - 14, 9, 0.5, 5.8); ctx.fill(); ctx.restore();
+  }
+}
+let _rbHudKey = '';
+function updateRabbitHud(me, box) {
+  rbInit(me);
+  const W = RABBIT.w, h = me.rbHands;
+  const key = `${h[0]}|${h[1]}|${me.rbAmmo[h[0]]}|${me.rbAmmo[h[1]]}|${me.rbQueue.join(',')}|${me.rbF > 0 ? Math.ceil(me.rbF) : ''}`;
+  if (key === _rbHudKey) return;
+  _rbHudKey = key; _rcHudKey = 'rabbit';
+  box.style.display = 'flex';
+  const ic = (w, sz) => ASSETS['icons/rb_w_' + W[w].id] ? `<img src="${ASSETS['icons/rb_w_' + W[w].id]}" style="width:${sz}px;height:${sz}px;vertical-align:middle;">` : W[w].icon;
+  const slot = (w, lbl) => `<div class="pc red" style="width:auto;min-width:70px;height:42px;padding:0 6px;border-color:${W[w].col};"><span>${ic(w, 22)} ${lbl}<br><b>${me.rbAmmo[w]}</b>/${RABBIT.ammo}</span></div>`;
+  let html = slot(h[0], 'Chính') + slot(h[1], 'Phụ') + me.rbQueue.map(w => `<div class="pc empty" style="width:26px;height:30px;"><span>${ic(w, 20)}</span></div>`).join('');
+  let sub = `<span class="hn">${W[h[0]].name} · ${W[h[1]].name}</span>`;
+  if (me.rbF > 0) sub += `<span class="tag god">🌗 Song Nguyệt ${Math.ceil(me.rbF)}s</span>`;
+  box.innerHTML = `<div class="pcs">${html}</div><div class="pcl">${sub}</div>`;
+}
+
+// ---------------------------------------------------------------- MÈO CHÍN MẠNG
+// [TỰ ĐẶT] Bộ chiêu theo thiết kế của bạn; mọi con số dưới đây tự đặt.
+const CAT9 = {
+  lives: 9, dmgPerLife: 0.15,
+  revive: { invuln: 1.2, r: 340, dmg: 500, per: 50, pct: 0.04 },           // nổ khi hồi sinh / Hiến Mạng
+  sig: { cd: [0.9, 0.85, 0.8, 0.75, 0.7], evoCd: 0.65, dmg: [70, 85, 100, 115, 130], evoDmg: 150,
+         base: 3, perLost: 2, range: 200, arc: 1.75, gap: 0.06, pct: 0.002 }, // 3 vết, cứ mất 2 mạng +1 vết
+  shadow: { delay: 0.22, mult: 0.6 },                                       // Bóng Mèo (tiến hóa)
+  e: { range: 560, time: 0.2, r: 190, dmg: 320, per: 32, pct: 0.01 },
+  q: { dur: 8, spd: 500, seekR: 900, leash: 1100, cd: 0.55, dmg: 110, per: 11, reach: 30, pct: 0.0025 },
+  r: { dur: 12, size: 1.8, range: 1.7, base: 1.5, perLost: 0.12 }
+};
+function c9Init(me) {
+  if (me.c9Lives === undefined) Object.assign(me, { c9Lives: CAT9.lives, c9Lost: 0, c9R: 0 });
+}
+function c9RMult(me) { return CAT9.r.base + CAT9.r.perLost * (me.c9Lost || 0); }
+function c9Swipes(me) { return CAT9.sig.base + Math.floor((me.c9Lost || 0) / CAT9.sig.perLost); }
+function c9Fx(x, y, a, r, col, big = false) {
+  if (game.simMode) return;
+  if (!game.c9Fx) game.c9Fx = [];
+  if (game.c9Fx.length < 60) game.c9Fx.push({ x, y, a, r, col, big, t: 0.16, max: 0.16 });
+}
+function c9Aoe(me, x, y, r, d, wid, pct = 0) {
+  hitCrates(x, y, r, d);
+  queryNear(x, y, r, _qBuf);
+  const L = _qBuf.slice();
+  for (const m of L) if (m.active && (m.x - x) ** 2 + (m.y - y) ** 2 <= (r + (m.r || 0)) ** 2) applyHitToMonster(me, m, d, wid, 0, 0, 0, false, pct);
+}
+// Một vết cào hình quạt trước mặt
+function c9Claw(me, x, y, a, range, d, wid, big, shadow) {
+  queryNear(x, y, range + 40, _qBuf);
+  const L = _qBuf.slice(), half = CAT9.sig.arc / 2;
+  for (const m of L) {
+    if (!m.active) continue;
+    const dx = m.x - x, dy = m.y - y, dd = Math.hypot(dx, dy);
+    if (dd > range + (m.r || 0)) continue;
+    let da = Math.atan2(dy, dx) - a; da = Math.atan2(Math.sin(da), Math.cos(da));
+    if (dd > (m.r || 0) + 20 && Math.abs(da) > half) continue;
+    applyHitToMonster(me, m, d, wid, 0, 0, 0, false, shadow ? CAT9.sig.pct * CAT9.shadow.mult : CAT9.sig.pct);
+  }
+  const nm = shadow ? 'cat9_claw_evo' : big ? 'cat9_r_claw' : 'cat9_claw';
+  if (game.simMode) return;
+  if (SPRITES.vfx[nm]) spawnVfx(nm, x + Math.cos(a) * range * 0.5, y + Math.sin(a) * range * 0.5, a, range * 0.6);
+  else { SPRITES.ensureVfx(nm); c9Fx(x, y, a, range, shadow ? '#475569' : big ? '#e879f9' : '#c084fc', big); }
+}
+function c9FireSig(me, ws, lv, evo) {
+  const R = me.c9R > 0;
+  const n = c9Swipes(me) + ws.proj;
+  const d = (evo ? CAT9.sig.evoDmg : CAT9.sig.dmg[lv - 1]) * ws.dmgMult * (R ? c9RMult(me) : 1);
+  const range = CAT9.sig.range * ws.area * (R ? CAT9.r.range : 1);
+  const a0 = getAimAngle(me);
+  me.atkPoseT = Math.max(me.atkPoseT || 0, 0.2);
+  for (let i = 0; i < n; i++) {
+    const off = ((i % 3) - 1) * 0.32 * (i % 2 ? -1 : 1);
+    scheduleAction(i * CAT9.sig.gap, () => {
+      if (me.downed) return;
+      const sx = me.x, sy = me.y, a = a0 + off;
+      c9Claw(me, sx, sy, a, range, d, 'cat_claw', R, false);
+      if (evo) scheduleAction(CAT9.shadow.delay, () => { if (!me.downed) c9Claw(me, sx, sy, a, range, d * CAT9.shadow.mult, 'cat_shadow', false, true); });
+    });
+  }
+  SFX.tone(900, 0.04, 'sawtooth', 0.05, 400);
+}
+// Mất 1 mạng (bị hạ hoặc Hiến Mạng): đầy máu, nổ quanh mình
+function c9LoseLife(me, voluntary) {
+  c9Init(me);
+  if (me.c9Lives <= 0) return false;
+  me.c9Lives--; me.c9Lost++;
+  const st = computeStats(me), R = CAT9.revive;
+  me.hp = st.maxHp;
+  me.invulnT = Math.max(me.invulnT || 0, R.invuln);
+  const r = R.r * st.area;
+  c9Aoe(me, me.x, me.y, r, perLv(me, R.dmg, R.per) * st.dmgMult, 'cat_boom', R.pct);
+  vfxOr(voluntary ? 'cat9_f_sac' : 'cat9_revive', me.x, me.y, r, '#a855f7');
+  if (!game.simMode) {
+    spawnFloat(me.x, me.y - 90, `🐾 Còn ${me.c9Lives}/${CAT9.lives} mạng · +${Math.round(CAT9.dmgPerLife * me.c9Lost * 100)}% ST`, '#e9d5ff', true);
+    shake(10, 0.25);
+  }
+  SFX.explode();
+  return true;
+}
+function c9CastE(me) { // Vồ: lao tới mục tiêu, bất tử trong lúc vồ, đáp xuống cào vùng
+  const E = CAT9.e, p = heroAimPoint(me, E.range);
+  const dx = p.x - me.x, dy = p.y - me.y, dist = Math.max(60, Math.min(E.range, Math.hypot(dx, dy) - 20));
+  const a = Math.atan2(dy, dx);
+  me.dashT = E.time; me.dashA = a; me.dashSpd = dist / E.time;
+  me.invulnT = Math.max(me.invulnT || 0, E.time + 0.15);
+  if (!game.simMode) { if (SPRITES.vfx.cat9_e_pounce) spawnVfx('cat9_e_pounce', me.x + Math.cos(a) * dist / 2, me.y + Math.sin(a) * dist / 2, a, dist * 0.6); else SPRITES.ensureVfx('cat9_e_pounce'); }
+  me.dashOnEnd = () => {
+    if (me.downed) return;
+    const st = computeStats(me), r = E.r * st.area;
+    c9Aoe(me, me.x, me.y, r, perLv(me, E.dmg, E.per) * st.dmgMult * (me.c9R > 0 ? c9RMult(me) : 1), 'cat_pounce', E.pct);
+    vfxOr('cat9_claw', me.x, me.y, r, '#c084fc');
+  };
+}
+function c9CastQ(me, st) { // Hồn Mèo: số mèo ma = số mạng đã mất
+  c9Init(me);
+  const n = Math.min(CAT9.lives, me.c9Lost);
+  if (n <= 0) { if (!game.simMode) spawnFloat(me.x, me.y - 80, 'Chưa mất mạng nào', '#94a3b8', false); return false; }
+  game.summons = game.summons.filter(s => s.k !== 5);
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    game.summons.push({ k: 5, x: me.x + Math.cos(a) * 70, y: me.y + Math.sin(a) * 70, a, born: game.elapsed, life: CAT9.q.dur * st.dur,
+      hp: 1, maxHp: 1, tgt: null, retT: Math.random() * 0.3, atkT: Math.random() * 0.4, ox: Math.cos(a) * 60, oy: Math.sin(a) * 60 });
+    if (!game.simMode && SPRITES.vfx.cat9_q_summon) spawnVfx('cat9_q_summon', me.x + Math.cos(a) * 70, me.y + Math.sin(a) * 70, 0, 50);
+  }
+  if (!game.simMode && !SPRITES.vfx.cat9_q_summon) SPRITES.ensureVfx('cat9_q_summon');
+  return true;
+}
+function c9CastF(me) { // Hiến Mạng: chủ động đốt 1 mạng, làm mới hồi chiêu các chiêu khác
+  c9Init(me);
+  if (me.c9Lives <= 0 || me.c9R > 0) return false;
+  c9LoseLife(me, true);
+  me.eCd = 0; me.qCd = 0; me.rCd = 0;
+  if (me.eCharges !== undefined && me.eMaxCharges) me.eCharges = me.eMaxCharges;
+  return true;
+}
+function c9CastR(me) { // Cửu Vĩ: thu hồn mèo vào thân, hóa mèo khổng lồ
+  c9Init(me);
+  const st = computeStats(me);
+  game.summons = game.summons.filter(s => s.k !== 5);
+  me.c9R = CAT9.r.dur * st.dur;
+  vfxOr('cat9_revive', me.x, me.y, 260, '#e879f9');
+  if (!game.simMode) { spawnFloat(me.x, me.y - 100, '🌌 CỬU VĨ', '#f0abfc', true); shake(12, 0.3); }
+  if (!game.simMode && !SPRITES.vfx.cat9_r_aura) SPRITES.ensureVfx('cat9_r_aura');
+}
+function c9Tick(me, dt, st) {
+  c9Init(me);
+  if (me.c9R > 0) me.c9R = Math.max(0, me.c9R - dt);
+  if (game.c9Fx && game.c9Fx.length) { for (const f of game.c9Fx) f.t -= dt; game.c9Fx = game.c9Fx.filter(f => f.t > 0); }
+  const Q = CAT9.q;
+  let dead = false, d = 0;
+  for (const s of game.summons) {
+    if (s.k !== 5) continue;
+    s.life -= dt;
+    if (s.life <= 0) { s.dead = true; dead = true; continue; }
+    if (!d) d = perLv(me, Q.dmg, Q.per) * st.dmgMult;
+    s.retT -= dt;
+    if (s.retT <= 0 || !s.tgt || !s.tgt.active) {
+      s.retT = 0.35;
+      const c = findNearestMonster(s.x, s.y, Q.seekR);
+      s.tgt = (c && (c.x - me.x) ** 2 + (c.y - me.y) ** 2 < Q.leash * Q.leash) ? c : null;
+    }
+    const t = s.tgt;
+    const gx = t ? t.x : me.x + s.ox, gy = t ? t.y : me.y + s.oy;
+    const dx = gx - s.x, dy = gy - s.y, dd = Math.hypot(dx, dy);
+    const reach = t ? (t.r || 14) + Q.reach : 10;
+    if (dd > reach) { const k = Math.min(1, Q.spd * dt / dd); s.x += dx * k; s.y += dy * k; s.a = Math.atan2(dy, dx); }
+    else if (t) {
+      s.a = Math.atan2(t.y - s.y, t.x - s.x);
+      s.atkT -= dt;
+      if (s.atkT <= 0 && !me.downed) { s.atkT = Q.cd; applyHitToMonster(me, t, d, 'cat_ghost', 0, 0, 0, false, Q.pct); }
+    }
+  }
+  if (dead) game.summons = game.summons.filter(s => !s.dead);
+}
+// Ảnh tướng theo số mạng đã mất (thiếu ảnh bậc thì dùng ảnh gốc)
+function c9SpriteKey(p) {
+  const lost = p.c9Lost || 0;
+  if (p.c9R > 0 && SPRITES.heroes.cat_ninelives_giant) return 'cat_ninelives_giant';
+  const k = lost >= 6 ? 'cat_ninelives_s3' : lost >= 3 ? 'cat_ninelives_s2' : 'cat_ninelives';
+  return SPRITES.heroes[k] ? k : 'cat_ninelives';
+}
+// Hình tạm: đuôi & mắt sáng dần khi chưa có ảnh bậc 2/3
+function c9DrawLook(p, x, y, pr, now) {
+  const lost = p.c9Lost || 0, tails = Math.min(9, 1 + lost), glow = Math.min(1, 0.25 + lost * 0.085);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineCap = 'round';
+  for (let i = 0; i < tails; i++) {
+    const spread = tails > 1 ? (i / (tails - 1) - 0.5) * 2.2 : 0, a = Math.PI / 2 + spread + Math.sin(now * 0.004 + i) * 0.12;
+    ctx.strokeStyle = `rgba(192,132,252,${0.35 + glow * 0.4})`; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(x, y + pr * 0.3);
+    ctx.quadraticCurveTo(x + Math.cos(a) * pr * 0.9, y + pr * 0.3 + Math.sin(a) * pr * 0.9, x + Math.cos(a - 0.4) * pr * 1.5, y + pr * 0.1 + Math.sin(a - 0.4) * pr * 1.4);
+    ctx.stroke();
+  }
+  ctx.fillStyle = `rgba(233,213,255,${glow})`; ctx.shadowColor = '#a855f7'; ctx.shadowBlur = 8 + lost * 2;
+  ctx.beginPath(); ctx.arc(x - pr * 0.22, y - pr * 0.45, 3 + lost * 0.4, 0, 7); ctx.arc(x + pr * 0.22, y - pr * 0.45, 3 + lost * 0.4, 0, 7); ctx.fill();
+  ctx.restore();
+}
+function c9DrawFx(me, now) {
+  if (game.c9Fx) for (const f of game.c9Fx) {
+    const k = f.t / f.max;
+    ctx.save(); ctx.globalAlpha = k; ctx.strokeStyle = f.col; ctx.lineWidth = f.big ? 10 : 5; ctx.lineCap = 'round';
+    for (let j = -1; j <= 1; j++) {
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.75 + j * 0.12), f.a - CAT9.sig.arc / 2 + 0.2, f.a + CAT9.sig.arc / 2 - 0.2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  if (me && me.heroId === 'cat_ninelives' && me.c9R > 0 && !drawLoopVfx('cat9_r_aura', me.x, me.y, 0, 140, now)) {
+    ctx.save(); ctx.globalAlpha = 0.55 + Math.sin(now * 0.01) * 0.2; ctx.strokeStyle = '#e879f9'; ctx.lineWidth = 5;
+    ctx.setLineDash([12, 10]); ctx.lineDashOffset = -now * 0.08; ctx.beginPath(); ctx.arc(me.x, me.y, 120, 0, 7); ctx.stroke(); ctx.restore();
+  }
+}
+let _c9HudKey = '';
+function updateCatHud(me, box) {
+  const key = `${me.c9Lives}|${me.c9Lost}|${me.c9R > 0 ? Math.ceil(me.c9R) : ''}|${me.downed ? 1 : 0}`;
+  if (key === _c9HudKey) return;
+  _c9HudKey = key; _rcHudKey = 'cat';
+  box.style.display = 'flex';
+  let html = '';
+  for (let i = 0; i < CAT9.lives; i++) html += `<div class="pc${i < (me.c9Lives ?? CAT9.lives) ? ' red' : ' empty'}" style="width:22px;height:30px;"><span>${i < (me.c9Lives ?? CAT9.lives) ? '🐾' : ''}</span></div>`;
+  let sub = `<span class="hn">Còn ${me.c9Lives ?? CAT9.lives}/${CAT9.lives} mạng · +${Math.round(CAT9.dmgPerLife * (me.c9Lost || 0) * 100)}% ST</span>`;
+  if (me.c9R > 0) sub += `<span class="tag god">🌌 Cửu Vĩ ${Math.ceil(me.c9R)}s</span>`;
+  box.innerHTML = `<div class="pcs">${html}</div><div class="pcl">${sub}</div>`;
+}
+
 // ---------------------------------------------------------------- CHUNG
 // Q / F của tướng mới (Cú Lôi Thần giữ hàm riêng)
 function triggerHeroQ() {
@@ -2943,6 +3573,8 @@ function triggerHeroQ() {
   if (h.id === 'ant_brood') ok = antCastQ(me, st);
   else if (h.id === 'beaver_engineer') bvCastWall(me, st);
   else if (h.id === 'raccoon_gambler') rcCastQ(me, st);
+  else if (h.id === 'cat_ninelives') ok = c9CastQ(me, st);
+  else if (h.id === 'rabbit_moon') ok = rbCastQ(me, st);
   if (ok === false) return;
   me.qCd = h.q.cd * st.cdMult; me.atkPoseT = 0.22;
   SFX.tone(500, 0.12, 'triangle', 0.12, 900);
@@ -2956,6 +3588,8 @@ function triggerHeroF() {
   if (!h || !h.f || me.level < h.f.lv || me.fCd > 0) return;
   const st = computeStats(me), full = h.f.cd * st.cdMult;
   if (h.id === 'raccoon_gambler') { if (!me.rcHand || !me.rcHand.length) return; me.fCd = full; rcFlip(me, false); return; }
+  if (h.id === 'cat_ninelives') { if (!c9CastF(me)) return; me.fCd = full; me.atkPoseT = 0.22; return; }
+  if (h.id === 'rabbit_moon') { me.fCd = full; rbCastF(me); return; }
   me.fCd = full; me.atkPoseT = 0.22;
   if (h.id === 'ant_brood') antCastF(me, st);
   else if (h.id === 'beaver_engineer') bvCastGun(me, 3);
@@ -2966,18 +3600,24 @@ function newHeroE(me, h) {
   if (h.id === 'ant_brood') { antCastE(me); return true; }
   if (h.id === 'beaver_engineer') { bvCastGun(me, 2); return true; }
   if (h.id === 'raccoon_gambler') { rcCastE(me); return true; }
+  if (h.id === 'cat_ninelives') { c9CastE(me); return true; }
+  if (h.id === 'rabbit_moon') { rbCastE(me); return true; }
   return false;
 }
 function newHeroR(me, h) {
   if (h.id === 'ant_brood') { antCastR(me); return true; }
   if (h.id === 'beaver_engineer') { const st = computeStats(me), a = getAimAngle(me); bvPlace(me, 4, st, me.x + Math.cos(a) * BEAVER.place, me.y + Math.sin(a) * BEAVER.place); return true; }
   if (h.id === 'raccoon_gambler') { rcCastR(me); return true; }
+  if (h.id === 'cat_ninelives') { c9CastR(me); return true; }
+  if (h.id === 'rabbit_moon') { rbCastR(me); return true; }
   return false;
 }
 function heroExtraTick(me, dt) {
   if (!game.summons) game.summons = [];
   if (me.cardBuff) { me.cardBuff.t -= dt; if (me.cardBuff.t <= 0) me.cardBuff = null; }
   const id = me.heroId;
+  if (id === 'cat_ninelives') { c9Tick(me, dt, computeStats(me)); return; }
+  if (id === 'rabbit_moon') { rbTick(me, dt, computeStats(me)); return; }
   if (id !== 'ant_brood' && id !== 'beaver_engineer' && id !== 'raccoon_gambler') return;
   if (me.rcHand === undefined) newHeroState(me);
   const st = computeStats(me);
@@ -2998,6 +3638,21 @@ function drawSummon(k, x, y, a, hpF, now) {
   const img = SPRITES.summons && SPRITES.summons[SUMMON_SPRITE[k]];
   ctx.save(); ctx.translate(x, y);
   if (img) { ctx.save(); ctx.rotate(a); ctx.drawImage(img, -size / 2, -size / 2, size, size); ctx.restore(); }
+  else if (k === 6) { // trụ Vòng Nguyệt (hình tạm)
+    ctx.fillStyle = '#1e293b'; ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.rotate(a); ctx.fillStyle = '#fde68a'; ctx.fillRect(4, -4, 22, 8);
+    ctx.strokeStyle = '#7dd3fc'; ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.stroke();
+  }
+  else if (k === 5) { // mèo ma (hình tạm)
+    ctx.rotate(a); ctx.globalAlpha = 0.6 + Math.sin(now * 0.01 + x) * 0.15;
+    ctx.fillStyle = '#c4b5fd'; ctx.strokeStyle = '#7c3aed'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(-6, 0, 15, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(10, 0, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(12, -8); ctx.lineTo(17, -15); ctx.lineTo(18, -5); ctx.moveTo(12, 8); ctx.lineTo(17, 15); ctx.lineTo(18, 5); ctx.fill();
+    ctx.strokeStyle = '#c4b5fd'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-20, 0); ctx.quadraticCurveTo(-30, -12, -36, 2); ctx.stroke();
+    ctx.fillStyle = '#f5f3ff'; ctx.beginPath(); ctx.arc(14, -3, 2, 0, 7); ctx.arc(14, 3, 2, 0, 7); ctx.fill();
+  }
   else if (k <= 1) { // kiến (hình tạm)
     const r = k === 1 ? 15 : 9;
     ctx.rotate(a);
@@ -3082,12 +3737,18 @@ function drawHeroExtras(now) {
     ctx.setLineDash([8, 8]); ctx.lineDashOffset = now * 0.06; ctx.beginPath(); ctx.arc(me.x, me.y, 74, 0, 7); ctx.stroke(); ctx.restore();
   }
   if (me && me.selfStunT > 0) drawLoopVfx('stun_stars', me.x, me.y - 40, 0, 40, now);
+  c9DrawFx(me, now);
+  rbDrawFx(me, now);
 }
 // Tay bài trên màn hình (Kẻ Đánh Cược): chỉ cập nhật khi đổi
 let _rcHudKey = '';
 function updateCardHud(me) {
   const box = document.getElementById('card-hand');
   if (!box) return;
+  if (me && me.heroId === 'cat_ninelives') { updateCatHud(me, box); return; }
+  _c9HudKey = '';
+  if (me && me.heroId === 'rabbit_moon') { updateRabbitHud(me, box); return; }
+  _rbHudKey = '';
   if (!me || me.heroId !== 'raccoon_gambler') { if (_rcHudKey !== 'off') { box.style.display = 'none'; _rcHudKey = 'off'; } return; }
   const hand = me.rcHand || [];
   const showLast = me.rcLast && game.elapsed - me.rcLastT < 1.6;
@@ -3516,6 +4177,8 @@ function updateWeapons(me, dt) {
     else if (wid === 'sig_ant') baseCd = evo ? ANT.sig.evoCd : ANT.sig.cd[lv - 1];
     else if (wid === 'sig_beaver') baseCd = evo ? BEAVER.sig.evoCd : BEAVER.sig.cd[lv - 1];
     else if (wid === 'sig_raccoon') baseCd = evo ? RACCOON.sig.evoCd : RACCOON.sig.cd[lv - 1];
+    else if (wid === 'sig_cat9') baseCd = evo ? CAT9.sig.evoCd : CAT9.sig.cd[lv - 1];
+    else if (wid === 'sig_rabbit') baseCd = evo ? RABBIT.sig.evoCd : RABBIT.sig.cd[lv - 1];
     else { const bw0 = BALANCE.weapons[wid]; baseCd = bw0 ? (evo && bw0.evoCd ? bw0.evoCd : (bw0.cd[lv - 1] || def.cd)) : def.cd; }
 
     // Chỉ áp dụng Giảm hồi chiêu nếu vũ khí có 'haste' trong BALANCE.weaponScales (vd: Găng Bão, Vết Chân Độc, Vùng Thánh Quang KHÔNG dùng Haste)
@@ -3647,6 +4310,10 @@ function updateWeapons(me, dt) {
         me.atkPoseT = Math.max(me.atkPoseT || 0, 0.15); bvFireSig(me, ws);
       } else if (wid === 'sig_raccoon') {
         me.atkPoseT = Math.max(me.atkPoseT || 0, 0.15); rcFireSig(me, ws);
+      } else if (wid === 'sig_cat9') {
+        c9FireSig(me, ws, lv, evo); // Cào: 3 vết + 1 vết mỗi 2 mạng đã mất
+      } else if (wid === 'sig_rabbit') {
+        rbFireSig(me, ws, lv, evo); // Bắn bằng tay chính (tiến hóa: tay phụ bắn theo 50%)
       } else {
         fireSubWeapon(me, wid, lv, evo, dmg, aimN, areaN, ws, extraP);
       }
@@ -4209,6 +4876,11 @@ function damagePlayer(p, rawDmg, isSpecial = false, fromNet = false) {
     p.hitFlash = 0.08;
     if (p.id === net.uid && dmg >= 18) shake(6, 0.16);
   }
+  if (p.hp <= 0 && p.heroId === 'cat_ninelives') { // [TỰ ĐẶT] Chín Mạng: hồi sinh tại chỗ; trong Cửu Vĩ không mất mạng
+    c9Init(p);
+    if (p.c9R > 0) p.hp = 1;
+    else if (p.c9Lives > 0) c9LoseLife(p, false);
+  }
   if (p.hp <= 0) {
     p.downed = true;
     p.downCount++;
@@ -4298,7 +4970,7 @@ function pickupOrb(me, o) {
 //    Firebase: đăng nhập Google, lưu tiến độ lên tài khoản, ghép phòng, đường dự phòng.
 //    WebRTC: trong trận các máy nối THẲNG tới máy chủ phòng (không qua máy chủ, không tốn hạn mức).
 // ============================================================================
-const GAME_VERSION = '2026-12-14b'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
+const GAME_VERSION = '2026-12-14c'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
 const MAX_ROOM = 5; // [TỰ ĐẶT] bản gốc tối đa 4 người
 const RTC_CFG = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 // TURN Cloudflare qua Worker riêng (thư mục worker-turn/). Để trống = chỉ dùng STUN như cũ, rồi rơi về Firebase.
@@ -4927,6 +5599,7 @@ function applyRemoteState(s, now) {
   if (typeof s.hp === 'number') t.hp = s.hp;
   t.shield = s.sh || 0; t.level = s.lv || t.level || 1; t.downed = Boolean(s.dn);
   if (Array.isArray(s.sm)) { t.sm = s.sm.length > 200 ? s.sm.slice(0, 200) : s.sm; t.smAt = performance.now(); }
+  if (Array.isArray(s.ct)) { t.c9Lost = Math.max(0, Math.min(CAT9.lives, s.ct[0] | 0)); t.c9R = s.ct[1] ? 1 : 0; if (s.ct[2]) t.atkPoseT = 0.15; }
   if (typeof s.x === 'number') {
     t.snapshots.push({ t: now, x: s.x, y: s.y });
     if (t.snapshots.length > 20) t.snapshots.shift();
@@ -5114,6 +5787,7 @@ function syncNet(now) {
   if (me && now - net.lastPSync >= 1000 / 30) {
     net.lastPSync = now;
     const s = { k: 's', id: net.uid, ts: Date.now(), x: Math.round(me.x), y: Math.round(me.y), hp: Math.round(me.hp), sh: Math.round(me.shield), lv: me.level, dn: me.downed ? 1 : 0 };
+    if (me.heroId === 'cat_ninelives') s.ct = [me.c9Lost || 0, me.c9R > 0 ? 1 : 0, me.atkPoseT > 0 ? 1 : 0]; // [TỰ ĐẶT] Mèo Chín Mạng: bậc ngoại hình / Cửu Vĩ
     const heavy = JSON.stringify([Math.round(me.maxHp), me.weapons, me.passives, me.augments]);
     const sendHeavy = heavy !== net.lastHeavy || now - net.lastHeavySend > 3000;
     if (sendHeavy) { net.lastHeavy = heavy; net.lastHeavySend = now; s.mhp = Math.round(me.maxHp); s.w = me.weapons; s.pa = me.passives; s.au = me.augments; }
@@ -5351,7 +6025,7 @@ const GROUND_VFX_SET = new Set([
   'wolf_sig_evo_ground', 'radiant', 'fire_ground', 'toxic_trail', 'lion_r_zone',
   'bolt_blade', 'fox_r', 'dove_e_shield', 'lion_e_aura', 'shark_e_aura', 'bunny_r_aura', 'wolf_r',
   'owl_f_aura', 'owl_r_cloud', 'owl_r_cloud_charged', // Cú Lôi Thần: vẽ mờ để không che quái
-  'ant_f_poison', 'ant_e_mark', 'ant_r_banner', 'raccoon_f_aura' // [TỰ ĐẶT] tướng mới
+  'ant_f_poison', 'ant_e_mark', 'ant_r_banner', 'raccoon_f_aura', 'cat9_r_aura', 'rb_r_zone' // [TỰ ĐẶT] tướng mới
 ]);
 // Độ đậm riêng cho VFX lớn vẽ đặc màu, để không che quái bên dưới
 const VFX_ALPHA = { bunny_sig_evo: 0.2 }; // [TỰ ĐẶT] mặc định 0.48 khi vùng > 260
@@ -5612,7 +6286,7 @@ const SPRITES = {
     const jobs = [];
     // 9 heroes (+ optional _atk attack poses)
     for (const h of HEROES) {
-      for (const suf of ['', '_atk']) {
+      for (const suf of (h.id === 'cat_ninelives' ? ['', '_atk', '_s2', '_s2_atk', '_s3', '_s3_atk', '_giant'] : ['', '_atk'])) {
         const key = h.id + suf;
         const uri = ASSETS['heroes/' + key];
         if (!uri) continue;
@@ -7404,7 +8078,9 @@ function renderMatch(now) {
     ctx.beginPath(); ctx.moveTo(pr + 28, 0); ctx.lineTo(pr + 8, -12); ctx.lineTo(pr + 12, 0); ctx.lineTo(pr + 8, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();
 
-    const heroSprite = (p.atkPoseT > 0 && SPRITES.heroes[p.heroId + '_atk']) ? SPRITES.heroes[p.heroId + '_atk'] : SPRITES.heroes[p.heroId];
+    const sprKey = p.heroId === 'cat_ninelives' ? c9SpriteKey(p) : p.heroId;
+    const heroSprite = (p.atkPoseT > 0 && SPRITES.heroes[sprKey + '_atk']) ? SPRITES.heroes[sprKey + '_atk'] : SPRITES.heroes[sprKey];
+    if (p.heroId === 'cat_ninelives' && !p.downed && !SPRITES.heroes.cat_ninelives_s2) c9DrawLook(p, p.x, py, pr, now);
     if (heroSprite) {
       const sw = pr * 2.25;
       const sh = sw;
@@ -8073,6 +8749,8 @@ function grantMatchRewards(win) {
     if (game.diff === 'hell' && (game.curses || []).length >= 5) completeQuest('q_ant'); // [TỰ ĐẶT] Chủ Bầy (Cực Hạn + 5 nguyền)
     if (game.diff === 'hell' && (game.curses || []).length >= 7) completeQuest('q_beaver'); // [TỰ ĐẶT] Kỹ Sư Pháo Đài (Cực Hạn + 7 nguyền)
     if (game.diff === 'abyss' && (game.curses || []).length >= 3) completeQuest('q_raccoon'); // [TỰ ĐẶT] Kẻ Đánh Cược (Địa Ngục + 3 nguyền)
+    if (game.diff === 'abyss' && (game.curses || []).length >= 5) completeQuest('q_cat9'); // [TỰ ĐẶT] Mèo Chín Mạng (Địa Ngục + 5 nguyền)
+    if (game.diff === 'abyss' && (game.curses || []).length >= 7) completeQuest('q_rabbit'); // [TỰ ĐẶT] Thỏ Ngọc (Địa Ngục + 7 nguyền)
     if (game.diff === 'bossrush') {
       save.stats.bossRushWins++;
 
@@ -8120,6 +8798,25 @@ function showEndScreen(res) {
 }
 
 // --- Menu Rendering (Play, Shop, Mastery, Quests) ---
+function renderHeroSkills() {
+  const box = document.getElementById('hero-skills');
+  if (!box) return;
+  const i = viewHeroIdx !== null ? viewHeroIdx : selHeroIdx;
+  const h = HEROES[i]; if (!h) { box.innerHTML = ''; return; }
+  const sk = HERO_SKILLS[h.id] || {};
+  const esc = t => String(t || '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  const row = (key, name, lv, text) => text ? `<div class="hs-row"><span class="hs-key">${key}</span><span class="hs-name">${esc(name)}</span>${lv ? ` <span class="hs-lv">(từ cấp ${lv})</span>` : ''}: ${esc(text)}</div>` : '';
+  const ok = isHeroUnlocked(h);
+  box.innerHTML = `<div class="hs-title">${h.icon} ${esc(h.name)} · ${esc(h.role)}${ok ? '' : ` <span class="hs-lv">🔒 Mở khóa: ${esc(h.unlockDesc)}</span>`}</div>`
+    + row('Nội tại', h.passiveName, 0, h.passiveDesc)
+    + row('Đánh', h.sig.name, 0, sk.sig)
+    + row('Tiến hóa', h.sig.evoName, 0, sk.evo)
+    + row('E', h.e && h.e.name, 3, sk.e)
+    + (h.q ? row('Q', h.q.name, h.q.lv, sk.q) : '')
+    + (h.f ? row('F', h.f.name, h.f.lv, sk.f) : '')
+    + row('R', h.r && h.r.name, 6, sk.r);
+}
+let viewHeroIdx = null; // [TỰ ĐẶT] tướng đang xem chiêu (xem được cả tướng chưa mở)
 let selHeroIdx = 0, selMapIdx = 0, selShopId = SHOP_ITEMS[0].id, selMasteryHero = HEROES[0].id;
 
 function renderMenu() {
@@ -8131,7 +8828,7 @@ function renderMenu() {
     const ok = isHeroUnlocked(h);
     const m = getMastery(h.id);
     const d = document.createElement('div');
-    d.className = `hero-card ${ok ? '' : 'locked'} ${selHeroIdx === i ? 'selected' : ''}`;
+    d.className = `hero-card ${ok ? '' : 'locked'} ${selHeroIdx === i ? 'selected' : ''} ${viewHeroIdx === i && selHeroIdx !== i ? 'viewing' : ''}`;
     const hUri = ASSETS['heroes/' + h.id];
     const avaHtml = hUri ? `<img class="hero-ava" src="${hUri}" alt="" />` : `<span>${h.icon}</span>`;
     d.innerHTML = `
@@ -8139,9 +8836,11 @@ function renderMenu() {
       <div class="hero-role">${h.role} | ${h.sig.name}</div>
       <div class="hero-desc">${ok ? h.passiveDesc : `Mở khóa: ${h.unlockDesc}`}</div>
     `;
-    if (ok) d.addEventListener('click', () => { selHeroIdx = i; SPRITES.prefetchVfx([HEROES[i].id]); renderMenu(); });
+    if (ok) d.addEventListener('click', () => { selHeroIdx = i; viewHeroIdx = null; SPRITES.prefetchVfx([HEROES[i].id]); renderMenu(); });
+    else d.addEventListener('click', () => { viewHeroIdx = i; renderMenu(); });
     hg.appendChild(d);
   });
+  renderHeroSkills();
 
   // Map grid
   const mg = document.getElementById('map-grid'); mg.innerHTML = '';
