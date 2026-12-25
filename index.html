@@ -873,6 +873,8 @@ const WORLD_SIZE = BALANCE.objects.worldSize;
 const MAP_MASKS = [["########################################", "########################################", "########################################", "#################.######################", "###########...###.######################", "###...##.#....###.######################", "####...........##..#####################", "####................######....##########", "####..........................##########", "####...........................#########", "####............................########", "####.............................#######", "####..............##............########", "###.............####............########", "###..............##..............#######", "###..............#................######", "####...............................#####", "####................................####", "####.....###.....#...#..............####", "####......###....#...............##.####", "####......##................###..#######", "####......#.................####.#######", "####........................####..######", "####...................#.....#......####", "######.................##............###", "#######.................##...........###", "~~~~~~~#................###..##......###", "~~~~~~~~##...............#...####...####", "~~~~~~~####..................####...####", "~~~~~~~~####................#####...####", "~~~~~~~~~~###.......................####", "~~~~~~~~~~####......................####", "~~~~~~~~~~~####.....................####", "~~~~~~~~~~~~~~##...................####~", "~~~~~~~~~~~~~~~#######################~~", "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~", "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~", "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~", "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~", "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"], ["###~~~~~~~~~~~~~########################", "###~~~~~~~~~~~~#########################", "###~~~~~~~~~~~##########################", "~~~~~~~~##~~~###############.#..########", "~~~~~~~~~###~##########.##.........#####", "~~~~~~~~##############.........#....####", "~~~~~~~~~#####..#####........####....###", "~~~~~~~~#~~##.....##......#######....###", "~~~~~~~~##~#..............#..........###", "~~~~~~~#~###.........................###", "~~~~~~~###...................##.....####", "~~~~~~~###.......##.........#####...####", "~~~~~~~##....#...............###..######", "~~~~~~~#.....#....................######", "~~~#~###.....#.#.................#######", "~~~######....##.###..............#######", "~~######......#..................#######", "~#######......##.................#######", "~######....#......#...............######", "~~####....##....#.#.................####", "~~###....####..###...................###", "~###.....######.#....................###", "~####....#...........................###", "#####.....##.........................###", "#####.##............................####", "#####................................###", "#####................................###", "#####................................###", "##..........#.................##....####", "###...##...###...............#####..####", "####..##...###...............#...#...###", "####..###..##.....#..........#.......###", "####..###.###...######.......##......###", "####......###..#######...............###", "####.......#.....#####................##", "###...................................##", "###..................................###", "###..################....###############", "########################################", "########################################"], ["########################################", "########################################", "########################################", "########################################", "########################################", "########################################", "########################################", "########################################", "########################################", "##########################..############", "####################..............######", "#############......................#####", "#########.........##.#####.........#####", "###................######...........####", "##..........#....#....#.....##.....#####", "##...##.....#....#..........##....######", "##....###...................###...######", "##...#####........###.......###...######", "##......##.........##.##....###....#####", "##...............#.....#.........#..####", "##........##.....##.............##..####", "##.........###......................####", "##.....####.....................#...####", "##......#.#..........######.....#...####", "##....................####.....##...####", "###................................#####", "##..............................########", "##.....##......#..........##############", "##.....#.......##....###################", "##....##......##########################", "##.......###############################", "########################################", "########################################", "########################################", "########################################", "########################################", "########################################", "########################################", "########################################", "########################################"], ["########################################", "########################################", "########################################", "#.......################################", "#...........############################", "#...........########.######.#........###", "#............#####....####............~~", "###...........####....###.............~~", "###..###......##.......##...###......#~~", "#.#..###.....##............######....#~~", "#....###....##.................##....~~~", "##..###.....###..##.............#....~~~", "##..###......##...##............#....~~~", "#.................###..............#~~~~", "#..................###.............~~~~~", "#...............##..##.............~~~~~", "#................##...............~~~~~~", "#.................##.......###....~~~~~~", "#.................###......#......~~~~~~", "#.................#..............#~~~~~~", "#.....##.........##................~~~~~", "#...#...........###................~~~~~", "#...#...##......##..##.............~~~~~", "#.............#....##..............#~~~~", "#.............#...##................#~~~", "#................##..................~~~", "#................#...................~~~", "#............##..................#...#~~", "#.............##.................#...#~~", "#.............####.....##........#...#~~", "#.###.##.....#####....####......##...~~~", "#........##..#######..#####..####....~~~", "####################..######.........~~~", "##############################..####~~~~", "####################################~~~~", "####################################~~~~", "####################################~~~~", "####################################~~~~", "####################################~~~~", "####################################~~~~"]];
 // [TỰ ĐẶT] Map 5 Trạm Băng Cực: * = băng trơn (đi được)
 MAP_MASKS.push(["########################################", "########################################", "##############################~~~~~#####", "############...#####.#.###...........###", "########.####.######....###....~~~...###", "########.......#####..........~~~~~..~##", "########........####.........~~~~~~~.~##", "#######......#.#.###.........~~~~~~~.~##", "########...#.#...............~~~~~~~.~##", "########...#.#....###.........~~~~~..~##", "#######....#......###..........~~~...###", "#######..###......###................###", "######...###...............***.......###", "########.###..............*****.#....###", "#######..................*******.###.###", "########.......#.........*******.#######", "########.................*******.#######", "#######...................*****...######", "#######....................***...#######", "#######............................#####", "########...........................#####", "#########..................*.......#####", "###########**.*...........***......#####", "###########*****.........*****.......###", "###.....*********....###..***........###", "###.....*******##....###...*.........###", "###.....*******##****#..#............###", "###.....*******##****.........#......###", "###.....*******.********.............###", "####.##.***##**.*#*#*****..#*........###", "######...**##*..*#*******..#*##......###", "#######...*##*##....*****.*#*##......###", "######.....#####.....*###..**##......###", "##########***###*...........*........###", "##########.#*##*...........#..##.#######", "##########.#####...........#.###########", "#########...###........#################", "########################################", "########################################", "########################################"]);
+// [TỰ ĐẶT] Map 6 Lò Đúc Dung Nham: ^ = dung nham (người đi qua được nhưng mất máu, quái đi bộ tránh)
+MAP_MASKS.push(["########################################", "########################################", "########################################", "###..........##..####.#...........#.####", "####..#......###..###....^^.......#.####", "####.##....#####...###...^........#..###", "###..##............####..^^..........###", "#######..............###.^...........###", "###..##.......###...####.^...........###", "###...........###...####.^.....##....###", "###...........###.###.#..^......###..###", "###.......#...........#..^..#######.####", "###...................#..^..####.#######", "###.....................###.##...#######", "###.....................###......##..###", "########................###.......#.####", "########.#...............^^..........###", "########.#...............^...........###", "###########.##...........^^..........###", "#####.#####.##...........^^..........###", "####......#.##...........^...........###", "####......#...............^..........###", "####......#...............^..........###", "###......##...............^^.....#..####", "###....^.###..............^..###....####", "###.^.^..###..............^^.###.#######", "#####.#.^^................^..###.#######", "#######....^...^.^^^^.....^....^^^^#####", "#######...^^^^.^....#^^^^.^^^^^^^.^^####", "#######......^..^^^.#..^....^......#####", "#######.##^^^^.###..#...###..........###", "####....##^^...###....^^###^.........###", "####...######..###.....####..........###", "####....####....######.##............###", "####...######...#########^...........###", "###...#######...########.^^......#######", "###...#######...########....#..#.#######", "########################################", "########################################", "########################################"]);
 const GRID_N = 40, CELL = WORLD_SIZE / GRID_N;
 const SOLID = new Uint8Array(GRID_N * GRID_N); // 0 đi được, 1 tường, 2 nước
 const FLOW = new Int16Array(GRID_N * GRID_N);
@@ -883,13 +885,16 @@ const TERRAIN_THEME = [
   { floor:'#d6b98a', wall:'#2a2016', wallTop:'#4a3a26', edge:'rgba(251,191,36,0.5)',  water:'#0e7490' },
   { floor:'#c4b5fd', wall:'#151827', wallTop:'#283046', edge:'rgba(103,232,249,0.55)', water:'#0e7490' },
   { floor:'#5eead4', wall:'#132a2a', wallTop:'#21403f', edge:'rgba(94,234,212,0.5)',  water:'#0369a1' },
-  { floor:'#e0f2fe', wall:'#0f1e2e', wallTop:'#1e3a5f', edge:'rgba(186,230,253,0.6)', water:'#0c4a6e' } // [TỰ ĐẶT] Trạm Băng Cực
+  { floor:'#e0f2fe', wall:'#0f1e2e', wallTop:'#1e3a5f', edge:'rgba(186,230,253,0.6)', water:'#0c4a6e' }, // [TỰ ĐẶT] Trạm Băng Cực
+  { floor:'#57534e', wall:'#1c1210', wallTop:'#3f2a1e', edge:'rgba(249,115,22,0.55)', water:'#7c2d12' }  // [TỰ ĐẶT] Lò Đúc Dung Nham
 ];
+let MAP_FX_ANY = false;
 function loadTerrain(mi) {
   const m = MAP_MASKS[mi] || MAP_MASKS[0];
+  MAP_FX_ANY = false;
   for (let y = 0; y < GRID_N; y++) for (let x = 0; x < GRID_N; x++) {
     const c = m[y][x], fx = c === '*' ? 1 : (c === '^' ? 2 : (c === '=' ? 3 : 0)); // ô đặc biệt vẫn đi được
-    MAP_FX[y * GRID_N + x] = fx;
+    MAP_FX[y * GRID_N + x] = fx; if (fx === 2) MAP_FX_ANY = true;
     SOLID[y * GRID_N + x] = (c === '.' || fx) ? 0 : (c === '~' ? 2 : 1);
   }
   game.flowT = 0;
@@ -961,7 +966,7 @@ function updateFlow(players) {
       const nx = cx + dx, ny = cy + dy;
       if (nx < 0 || ny < 0 || nx >= GRID_N || ny >= GRID_N) continue;
       const n = ny * GRID_N + nx;
-      if (SOLID[n] !== 0 || FLOW[n] >= 0) continue;
+      if (SOLID[n] !== 0 || FLOW[n] >= 0 || MAP_FX[n] === 2) continue; // dung nham: quái đi bộ không tìm đường qua
       if (dx && dy && (SOLID[cy * GRID_N + nx] !== 0 || SOLID[ny * GRID_N + cx] !== 0)) continue;
       FLOW[n] = v; _flowQ[qt++] = n;
     }
@@ -1416,7 +1421,8 @@ const MAPS = [
   { id:2, name:'Ngoại Ô',            icon:'🌆', bg:'#1f1c2e', grid:'rgba(244,114,182,0.07)',feature:'ion',      bossName:'Quái Cá Mập Máu',  bossId:'evil_shark', bossKind:1, desc:'Nhặt Pin nạp Pháo Ion quét sạch quái. Trùm: Quái Cá Mập Máu hung bạo.' },
   { id:3, name:'Phòng Thí Nghiệm',   icon:'🧪', bg:'#102630', grid:'rgba(103,232,249,0.08)',feature:'cryo',     bossName:'Nữ Hoàng Hư Không',bossId:'void_queen', bossKind:2, desc:'2 Bom Băng đóng băng diện rộng. Trùm: Nữ Hoàng Hư Không 2 dạng.' },
   { id:4, name:'Bãi Đổ Bộ',          icon:'🛸', bg:'#241424', grid:'rgba(250,204,21,0.07)', feature:'captain',  bossName:'Chiến Thần Diệt Vong',bossId:'warlord', bossKind:3, desc:'NPC Nữ Thuyền Trưởng đánh cùng. Trùm: Chiến Thần 2 giai đoạn chém toàn màn.' },
-  { id:5, name:'Trạm Băng Cực',      icon:'🧊', bg:'#0b1726', grid:'rgba(186,230,253,0.08)', feature:'heater',   bossName:'Voi Ma Mút Băng Thép', bossId:'mammoth', bossKind:4, desc:'[TỰ ĐẶT] Giá rét: ra khỏi vùng ấm của 4 Lò Sưởi là lạnh dần, lạnh đầy thì cóng. Sàn băng trơn, Bão Tuyết phút 4, 8, 12. Trùm: Voi Ma Mút Băng Thép.' }
+  { id:5, name:'Trạm Băng Cực',      icon:'🧊', bg:'#0b1726', grid:'rgba(186,230,253,0.08)', feature:'heater',   bossName:'Voi Ma Mút Băng Thép', bossId:'mammoth', bossKind:4, desc:'[TỰ ĐẶT] Giá rét: ra khỏi vùng ấm của 4 Lò Sưởi là lạnh dần, lạnh đầy thì cóng. Sàn băng trơn, Bão Tuyết phút 4, 8, 12. Trùm: Voi Ma Mút Băng Thép.' },
+  { id:6, name:'Lò Đúc Dung Nham',   icon:'🌋', bg:'#1a0f0a', grid:'rgba(249,115,22,0.07)', feature:'foundry',  bossName:'Lò Luyện Sống', bossId:'furnace', bossKind:5, desc:'[TỰ ĐẶT] Dung nham chặn quái đi bộ, người đi qua được nhưng mất máu. 3 Gầu Xỉ Thép đổ thép lên bầy quái. Lò Quá Nhiệt phút 7:30, 12:30. Trùm: Lò Luyện Sống.' }
 ];
 
 // Đại Trùm theo loại (không theo map đang chơi), để một map gọi được trùm của map khác (Vô Tận, Liên Hoàn Trùm).
@@ -5145,7 +5151,7 @@ function pickupOrb(me, o) {
 //    Firebase: đăng nhập Google, lưu tiến độ lên tài khoản, ghép phòng, đường dự phòng.
 //    WebRTC: trong trận các máy nối THẲNG tới máy chủ phòng (không qua máy chủ, không tốn hạn mức).
 // ============================================================================
-const GAME_VERSION = '2026-12-25d'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
+const GAME_VERSION = '2026-12-25e'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
 const MAX_ROOM = 5; // [TỰ ĐẶT] bản gốc tối đa 4 người
 const RTC_CFG = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 // TURN Cloudflare qua Worker riêng (thư mục worker-turn/). Để trống = chỉ dùng STUN như cũ, rồi rơi về Firebase.
@@ -6317,7 +6323,7 @@ function spawnMob(type, nearX, nearY) {
     const aa = a + t * 0.79;
     x = Math.max(80, Math.min(WORLD_SIZE - 80, nearX + Math.cos(aa) * spawnDist));
     y = Math.max(80, Math.min(WORLD_SIZE - 80, nearY + Math.sin(aa) * spawnDist));
-    if (!isSolid(x, y)) break;
+    if (!isSolid(x, y) && mapFxAt(x, y) !== 2) break;
   }
   if (isSolid(x, y)) { const sw = snapWalk(x, y); x = sw.x; y = sw.y; }
 
@@ -6341,8 +6347,9 @@ const ASSETS = {"heroes/bat_feather": "assets/heroes/bat_feather.png","heroes/ba
 const VFX_META = {"bat_r":{"frames":10,"w":320,"h":320,"fps":30,"loop":false,"unitRadius":134.4},"bat_sig":{"frames":8,"w":208,"h":91,"fps":30,"loop":true,"unitRadius":79.64},"bat_sig_evo":{"frames":8,"w":208,"h":91,"fps":30,"loop":true,"unitRadius":79.64},"bear_e":{"frames":8,"w":208,"h":206,"fps":30,"loop":false,"unitRadius":107.52},"bear_r":{"frames":12,"w":320,"h":320,"fps":30,"loop":false,"unitRadius":144.76},"bear_sig_slam":{"frames":10,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":83.2},"bear_tentacle":{"frames":12,"w":208,"h":124,"fps":30,"loop":false,"unitRadius":87.29},"bolt_blade":{"frames":8,"w":208,"h":160,"fps":30,"loop":false,"unitRadius":102.59},"boss_warning":{"frames":12,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":92.24},"bounce_mine":{"frames":10,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":83.2},"bunny_e":{"frames":10,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":83.2},"bunny_r_aura":{"frames":12,"w":196,"h":196,"fps":30,"loop":true,"unitRadius":92.16},"bunny_r_wave":{"frames":8,"w":208,"h":206,"fps":30,"loop":false,"unitRadius":107.52},"bunny_sig":{"frames":8,"w":208,"h":204,"fps":30,"loop":false,"unitRadius":94.76},"bunny_sig_evo":{"frames":10,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":87.36},"bunny_xbow":{"frames":8,"w":208,"h":91,"fps":30,"loop":true,"unitRadius":79.64},"cat_drone_heal":{"frames":8,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":87.36},"cat_e_boom":{"frames":10,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":83.2},"cat_e_rocket":{"frames":8,"w":208,"h":91,"fps":30,"loop":true,"unitRadius":79.64},"cat_r_boom":{"frames":12,"w":320,"h":320,"fps":30,"loop":false,"unitRadius":128},"cat_r_rocket":{"frames":8,"w":208,"h":98,"fps":30,"loop":true,"unitRadius":72.8},"cat_sig":{"frames":8,"w":208,"h":52,"fps":30,"loop":true,"unitRadius":79.64},"cat_sig_evo":{"frames":8,"w":208,"h":54,"fps":30,"loop":true,"unitRadius":72.8},"crescent":{"frames":8,"w":208,"h":206,"fps":30,"loop":false,"unitRadius":107.52},"dove_e_shield":{"frames":12,"w":196,"h":196,"fps":30,"loop":true,"unitRadius":92.16},"dove_r":{"frames":12,"w":320,"h":320,"fps":30,"loop":false,"unitRadius":144.76},"dove_sig":{"frames":10,"w":168,"h":194,"fps":30,"loop":true,"unitRadius":102.4},"elite_death":{"frames":12,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":83.2},"enemy_bullet":{"frames":8,"w":208,"h":52,"fps":30,"loop":true,"unitRadius":79.64},"enemy_death":{"frames":8,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":87.36},"evolve":{"frames":12,"w":176,"h":208,"fps":30,"loop":false,"unitRadius":74.88},"exp_pickup":{"frames":6,"w":170,"h":176,"fps":30,"loop":false,"unitRadius":107.52},"fire_bow":{"frames":8,"w":208,"h":91,"fps":30,"loop":true,"unitRadius":79.64},"fire_ground":{"frames":12,"w":202,"h":202,"fps":30,"loop":true,"unitRadius":99.84},"fox_e":{"frames":8,"w":208,"h":86,"fps":30,"loop":false,"unitRadius":87.36},"fox_purge":{"frames":10,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":87.36},"fox_r":{"frames":12,"w":320,"h":317,"fps":30,"loop":true,"unitRadius":152.87},"fox_sig":{"frames":8,"w":208,"h":52,"fps":30,"loop":true,"unitRadius":79.64},"hit_spark":{"frames":6,"w":196,"h":202,"fps":30,"loop":false,"unitRadius":107.52},"ice_armor":{"frames":10,"w":206,"h":208,"fps":30,"loop":false,"unitRadius":92.24},"ice_aura":{"frames":12,"w":196,"h":196,"fps":30,"loop":true,"unitRadius":92.16},"level_up":{"frames":12,"w":176,"h":208,"fps":30,"loop":false,"unitRadius":74.88},"lion_e_aura":{"frames":12,"w":196,"h":196,"fps":30,"loop":true,"unitRadius":92.16},"lion_e_boom":{"frames":10,"w":206,"h":208,"fps":30,"loop":false,"unitRadius":92.24},"lion_r_strike":{"frames":12,"w":264,"h":320,"fps":30,"loop":false,"unitRadius":115.2},"lion_r_zone":{"frames":12,"w":202,"h":202,"fps":30,"loop":true,"unitRadius":99.84},"lion_sig":{"frames":8,"w":174,"h":142,"fps":30,"loop":false,"unitRadius":107.52},"mecha_bear_swipe":{"frames":8,"w":208,"h":206,"fps":30,"loop":false,"unitRadius":107.52},"metro_train_boom":{"frames":10,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":83.2},"mini_laser":{"frames":8,"w":208,"h":42,"fps":30,"loop":true,"unitRadius":93.6},"mirror_bat":{"frames":8,"w":208,"h":91,"fps":30,"loop":true,"unitRadius":79.64},"obliterate":{"frames":12,"w":264,"h":320,"fps":30,"loop":false,"unitRadius":115.2},"orbital":{"frames":12,"w":176,"h":208,"fps":30,"loop":false,"unitRadius":74.88},"radiant":{"frames":12,"w":208,"h":208,"fps":30,"loop":true,"unitRadius":99.84},"return_dart":{"frames":8,"w":208,"h":208,"fps":30,"loop":true,"unitRadius":100.47},"ring_mine":{"frames":10,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":83.2},"shark_bleed":{"frames":8,"w":196,"h":204,"fps":30,"loop":false,"unitRadius":107.52},"shark_e_aura":{"frames":12,"w":196,"h":196,"fps":30,"loop":true,"unitRadius":92.16},"shark_e_scream":{"frames":10,"w":206,"h":208,"fps":30,"loop":false,"unitRadius":92.24},"shark_r":{"frames":12,"w":320,"h":320,"fps":30,"loop":false,"unitRadius":128},"shark_sig":{"frames":8,"w":208,"h":206,"fps":30,"loop":false,"unitRadius":107.52},"storm_glove":{"frames":8,"w":208,"h":52,"fps":30,"loop":true,"unitRadius":79.64},"stun_stars":{"frames":12,"w":206,"h":138,"fps":30,"loop":true,"unitRadius":92.16},"toxic_trail":{"frames":12,"w":202,"h":202,"fps":30,"loop":true,"unitRadius":99.84},"twin_flame":{"frames":10,"w":154,"h":172,"fps":30,"loop":true,"unitRadius":107.52},"vortex_disc":{"frames":8,"w":208,"h":208,"fps":30,"loop":true,"unitRadius":100.47},"wolf_e_dash":{"frames":8,"w":208,"h":86,"fps":30,"loop":false,"unitRadius":87.36},"wolf_e_slice":{"frames":8,"w":208,"h":204,"fps":30,"loop":false,"unitRadius":94.76},"wolf_r":{"frames":10,"w":198,"h":118,"fps":30,"loop":true,"unitRadius":102.4},"wolf_sig":{"frames":10,"w":150,"h":204,"fps":30,"loop":true,"unitRadius":92.16},"wolf_sig_evo_ground":{"frames":12,"w":202,"h":202,"fps":30,"loop":true,"unitRadius":99.84},"owl_sig":{"frames":8,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":87.36},"owl_sig_evo":{"frames":10,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":87.36},"owl_orb":{"frames":10,"w":208,"h":208,"fps":30,"loop":true,"unitRadius":88.0},"owl_orb_boom":{"frames":12,"w":320,"h":320,"fps":30,"loop":false,"unitRadius":128.0},"owl_q_dash":{"frames":8,"w":256,"h":96,"fps":30,"loop":false,"unitRadius":108.0},"owl_f_aura":{"frames":12,"w":196,"h":196,"fps":30,"loop":true,"unitRadius":92.16},"owl_r_strike":{"frames":10,"w":240,"h":320,"fps":30,"loop":false,"unitRadius":105.0},"owl_r_strike_charged":{"frames":10,"w":240,"h":320,"fps":30,"loop":false,"unitRadius":105.0},"owl_r_cloud":{"frames":12,"w":320,"h":320,"fps":30,"loop":true,"unitRadius":148.0},"owl_r_cloud_charged":{"frames":12,"w":320,"h":320,"fps":30,"loop":true,"unitRadius":148.0},"ant_raise":{"frames":10,"w":192,"h":224,"fps":30,"loop":false,"unitRadius":88.0},"ant_e_mark":{"frames":12,"w":196,"h":196,"fps":30,"loop":true,"unitRadius":92.16},"ant_q_burst":{"frames":10,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":87.36},"ant_f_poison":{"frames":12,"w":202,"h":202,"fps":30,"loop":true,"unitRadius":99.84},"ant_r_banner":{"frames":12,"w":208,"h":208,"fps":30,"loop":true,"unitRadius":99.84},"beaver_sig":{"frames":8,"w":208,"h":64,"fps":30,"loop":true,"unitRadius":80.0},"beaver_sig_evo":{"frames":8,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":87.36},"beaver_build":{"frames":10,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":87.36},"beaver_wall_up":{"frames":10,"w":240,"h":160,"fps":30,"loop":false,"unitRadius":100.0},"beaver_repair":{"frames":10,"w":176,"h":176,"fps":30,"loop":true,"unitRadius":80.0},"beaver_laser_hit":{"frames":8,"w":196,"h":196,"fps":30,"loop":true,"unitRadius":88.0},"beaver_rail_shot":{"frames":8,"w":320,"h":64,"fps":30,"loop":false,"unitRadius":144.0},"raccoon_sig":{"frames":8,"w":176,"h":176,"fps":30,"loop":true,"unitRadius":80.0},"raccoon_e_dash":{"frames":8,"w":256,"h":96,"fps":30,"loop":false,"unitRadius":108.0},"raccoon_q_card":{"frames":10,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":87.36},"raccoon_hand_low":{"frames":10,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":87.36},"raccoon_hand_mid":{"frames":12,"w":256,"h":256,"fps":30,"loop":false,"unitRadius":110.0},"raccoon_hand_high":{"frames":12,"w":264,"h":320,"fps":30,"loop":false,"unitRadius":115.2},"raccoon_royal":{"frames":12,"w":320,"h":320,"fps":30,"loop":false,"unitRadius":140.0},"raccoon_f_aura":{"frames":12,"w":196,"h":196,"fps":30,"loop":true,"unitRadius":92.16},"cat9_claw":{"frames":8,"w":208,"h":206,"fps":30,"loop":false,"unitRadius":107.52},"cat9_claw_evo":{"frames":8,"w":208,"h":206,"fps":30,"loop":false,"unitRadius":107.52},"cat9_revive":{"frames":12,"w":320,"h":320,"fps":30,"loop":false,"unitRadius":134.4},"cat9_e_pounce":{"frames":8,"w":256,"h":96,"fps":30,"loop":false,"unitRadius":108.0},"cat9_q_summon":{"frames":10,"w":192,"h":224,"fps":30,"loop":false,"unitRadius":88.0},"cat9_f_sac":{"frames":10,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":87.36},"cat9_r_aura":{"frames":12,"w":256,"h":256,"fps":30,"loop":true,"unitRadius":118.0},"cat9_r_claw":{"frames":10,"w":320,"h":320,"fps":30,"loop":false,"unitRadius":140.0},"rb_rifle_shot":{"frames":8,"w":256,"h":64,"fps":30,"loop":false,"unitRadius":112.0},"rb_mark":{"frames":12,"w":160,"h":160,"fps":30,"loop":true,"unitRadius":72.0},"rb_rifle_chain":{"frames":8,"w":256,"h":64,"fps":30,"loop":false,"unitRadius":112.0},"rb_scythe_shot":{"frames":8,"w":176,"h":176,"fps":30,"loop":true,"unitRadius":80.0},"rb_lifesteal":{"frames":8,"w":208,"h":64,"fps":30,"loop":false,"unitRadius":88.0},"rb_grav_shot":{"frames":10,"w":196,"h":196,"fps":30,"loop":true,"unitRadius":86.0},"rb_grav_bind":{"frames":12,"w":208,"h":208,"fps":30,"loop":true,"unitRadius":94.0},"rb_flame_cone":{"frames":8,"w":240,"h":176,"fps":30,"loop":false,"unitRadius":105.0},"rb_ring_shot":{"frames":8,"w":176,"h":176,"fps":30,"loop":true,"unitRadius":80.0},"rb_e_swap":{"frames":8,"w":196,"h":196,"fps":30,"loop":false,"unitRadius":88.0},"rb_f_aura":{"frames":12,"w":208,"h":208,"fps":30,"loop":true,"unitRadius":96.0},"rb_r_moon":{"frames":10,"w":224,"h":224,"fps":30,"loop":true,"unitRadius":98.0},"rb_r_burst":{"frames":12,"w":320,"h":320,"fps":30,"loop":false,"unitRadius":138.0},"rb_r_zone":{"frames":12,"w":320,"h":320,"fps":30,"loop":true,"unitRadius":148.0}};
 // __ASSETS_END__
 // [TỰ ĐẶT] Chỗ ảnh cho nội dung mới 25/12 (Antigravity vẽ; chưa có file thì game vẽ hình tạm)
-Object.assign(ASSETS, Object.fromEntries(['spore_healer', 'egg_spider', 'egg', 'thorn_ball', 'hooker', 'el_warden', 'el_mirror', 'boss_mammoth'].map(k => ['mobs/' + k, 'assets/mobs/' + k + '.png'])));
+Object.assign(ASSETS, Object.fromEntries(['spore_healer', 'egg_spider', 'egg', 'thorn_ball', 'hooker', 'el_warden', 'el_mirror', 'boss_mammoth', 'boss_furnace'].map(k => ['mobs/' + k, 'assets/mobs/' + k + '.png'])));
 Object.assign(ASSETS, { 'maps/floor_4': 'assets/maps/floor_4.png', 'props/4_1': 'assets/props/4_1.png', 'props/4_2': 'assets/props/4_2.png', 'props/4_3': 'assets/props/4_3.png' });
+Object.assign(ASSETS, { 'maps/floor_5': 'assets/maps/floor_5.png', 'props/5_1': 'assets/props/5_1.png', 'props/5_2': 'assets/props/5_2.png', 'props/5_3': 'assets/props/5_3.png' });
 
 const ASSET_RETRY_MS = 1000;     // [TỰ ĐẶT] ảnh tải lỗi -> thử lại 1 lần sau 1 giây
 const VFX_BG_CONCURRENCY = 4;    // [TỰ ĐẶT] tải nền tối đa 4 ảnh hiệu ứng cùng lúc
@@ -7923,6 +7930,132 @@ function mapApplySnap(v) {
   if (typeof mapApplySnapMore === 'function') mapApplySnapMore(v);
 }
 
+// ---- Đợt 5: Lò Đúc Dung Nham [TỰ ĐẶT] ----
+const LAVA = {
+  tick: 0.5, pct: 0.04,                        // đứng trên dung nham: mất 4% máu tối đa mỗi 0,5 giây
+  events: [[450, 30], [750, 30]], warn: 5,     // Lò Quá Nhiệt phút 7:30 và 12:30, 30 giây, báo trước 5 giây
+  pads: [[9, 8], [32, 7], [8, 28]], padR: 170, padNeed: 2, padCd: 75, pourDist: 700, pourR: 600, pourWarn: 1.5,
+  pourPct: [0.30, 0.10, 0.03, 0.03]             // % máu tối đa: quái thường, tinh anh, Trùm Nhỏ, Đại Trùm
+};
+function lavaBlocks(m) { const d = MONSTER_DEFS[m.type]; return MOB_RANK[m.type] < 3 && d.kind !== 'flyer' && mapFeature() === 'foundry'; }
+function overheatPhase() { // 0 không, 1 báo trước, 2 đang nóng
+  for (const [t0, d] of LAVA.events) { if (game.elapsed >= t0 && game.elapsed < t0 + d) return 2; if (game.elapsed >= t0 - LAVA.warn && game.elapsed < t0) return 1; }
+  return 0;
+}
+function lavaHotAt(cx, cy) { return !!game.hotSet && game.hotSet.has(cy * GRID_N + cx) && overheatPhase() === 2; }
+function mapMatchInitMore() {
+  game.pads = []; game.pours = []; game.hotCells = []; game.hotSet = null; game.hotOn = false;
+  if (mapFeature() === 'foundry') {
+    const C2 = GRID_N / 2;
+    game.pads = LAVA.pads.map(([cx, cy]) => {
+      const x = (cx + 0.5) * CELL, y = (cy + 0.5) * CELL, a = Math.atan2((C2 + 0.5) * CELL - y, (C2 + 0.5) * CELL - x);
+      const t = snapWalk(x + Math.cos(a) * LAVA.pourDist, y + Math.sin(a) * LAVA.pourDist);
+      return { x, y, tx: t.x, ty: t.y, cd: 0, prog: 0 };
+    });
+    for (let cy = 1; cy < GRID_N - 1; cy++) for (let cx = 1; cx < GRID_N - 1; cx++) {
+      const i = cy * GRID_N + cx;
+      if (SOLID[i] !== 0 || MAP_FX[i]) continue;
+      if (MAP_FX[i - 1] === 2 || MAP_FX[i + 1] === 2 || MAP_FX[i - GRID_N] === 2 || MAP_FX[i + GRID_N] === 2) game.hotCells.push(i);
+    }
+    game.hotSet = new Set(game.hotCells);
+  }
+}
+function mapLocalTickMore(me, dt) {
+  if (mapFeature() !== 'foundry') return;
+  const on = overheatPhase() === 2;
+  if (on !== game.hotOn) { game.hotOn = on; for (const i of game.hotCells) MAP_FX[i] = on ? 2 : 0; if (on) showEvoBanner('🌋 LÒ QUÁ NHIỆT! DUNG NHAM TRÀN RA BỜ'); }
+  if (overheatPhase() === 1 && !game.hotWarned) { game.hotWarned = true; showEvoBanner('⚠️ LÒ SẮP QUÁ NHIỆT: TRÁNH XA BỜ DUNG NHAM'); }
+  if (overheatPhase() === 0) game.hotWarned = false;
+  if (mapFxAt(me.x, me.y) === 2) {
+    me.lavaT = (me.lavaT || 0) + dt;
+    if (me.lavaT >= LAVA.tick) { me.lavaT -= LAVA.tick; damagePlayer(me, me.maxHp * LAVA.pct, true); spawnParts(me.x, me.y, '#f97316', 6, 140, 0.3, 4); }
+  } else me.lavaT = 0;
+}
+function mapHostTickMore(dt) {
+  if (mapFeature() !== 'foundry') return;
+  for (const pd of game.pads) {
+    if (pd.cd > 0) { pd.cd -= dt; pd.prog = 0; continue; }
+    let who = null, n = 0;
+    for (const p of Object.values(game.players)) if (!p.downed && (p.x - pd.x) ** 2 + (p.y - pd.y) ** 2 < LAVA.padR * LAVA.padR) { n++; who = who || p.id; }
+    pd.prog = n ? pd.prog + dt * (1 + (n - 1) * 0.65) : Math.max(0, pd.prog - dt);
+    if (pd.prog >= LAVA.padNeed) {
+      pd.prog = 0; pd.cd = LAVA.padCd;
+      game.pours.push({ x: pd.tx, y: pd.ty, r: LAVA.pourR, life: LAVA.pourWarn, max: LAVA.pourWarn, from: who });
+      showEvoBanner('🪣 GẦU XỈ THÉP ĐANG ĐỔ!');
+    }
+  }
+  for (let i = game.pours.length - 1; i >= 0; i--) {
+    const po = game.pours[i]; po.life -= dt;
+    if (po.life > 0) continue;
+    game.pours.splice(i, 1);
+    for (const m of monsterPool) {
+      if (!m.active || (m.x - po.x) ** 2 + (m.y - po.y) ** 2 > po.r * po.r) continue;
+      const r = MOB_RANK[m.type]; if (r > 3) continue;
+      damageMonster(m, m.maxHp * LAVA.pourPct[r], po.from || net.uid, false, 0, 0, 0, 'pour');
+    }
+    spawnShockwave(po.x, po.y, po.r, '#f97316'); spawnParts(po.x, po.y, '#f97316', 30, 320, 0.6, 7); SFX.explode();
+  }
+}
+function mapObjectivesMore(out) {
+  for (const pd of game.pads || []) out.push({ x: pd.x, y: pd.y, icon: '🪣', color: '#f97316', label: pd.cd > 0 ? `Gầu Xỉ Thép (hồi ${Math.ceil(pd.cd)}s)` : 'Gầu Xỉ Thép: đứng trên bệ 2 giây để đổ thép', ready: pd.cd <= 0, small: true });
+  if (typeof mapObjectivesMore2 === 'function') mapObjectivesMore2(out);
+}
+function drawMapFxMore(now) {
+  if (game.hotCells && game.hotCells.length && overheatPhase() === 1) {
+    ctx.fillStyle = `rgba(249,115,22,${0.18 + 0.18 * Math.sin(now * 0.02)})`;
+    for (const i of game.hotCells) ctx.fillRect((i % GRID_N) * CELL, ((i / GRID_N) | 0) * CELL, CELL, CELL);
+  }
+  for (const pd of game.pads || []) {
+    ctx.strokeStyle = 'rgba(249,115,22,0.35)'; ctx.lineWidth = 6; ctx.setLineDash([20, 16]);
+    ctx.beginPath(); ctx.moveTo(pd.x, pd.y); ctx.lineTo(pd.tx, pd.ty); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = pd.cd > 0 ? '#475569' : '#f97316'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(pd.x, pd.y, 70, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    if (pd.prog > 0) { ctx.strokeStyle = '#fde047'; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(pd.x, pd.y, LAVA.padR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pd.prog / LAVA.padNeed); ctx.stroke(); }
+    ctx.fillStyle = '#fff'; ctx.font = '900 28px Segoe UI'; ctx.textAlign = 'center';
+    ctx.fillText(pd.cd > 0 ? `🪣 ${Math.ceil(pd.cd)}s` : '🪣 GẦU XỈ THÉP', pd.x, pd.y + 110);
+  }
+  for (const po of game.pours || []) {
+    const a = 1 - po.life / po.max;
+    ctx.fillStyle = 'rgba(249,115,22,0.16)'; ctx.strokeStyle = '#f97316'; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.arc(po.x, po.y, po.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(253,186,116,0.35)'; ctx.beginPath(); ctx.arc(po.x, po.y, po.r * a, 0, Math.PI * 2); ctx.fill();
+  }
+  if (typeof drawMapFxMore2 === 'function') drawMapFxMore2(now);
+}
+function mapSnapExtraMore(out) {
+  if (game.pads && game.pads.length) out.pd = game.pads.map(p => [Math.round(p.cd * 10) / 10, Math.round(p.prog * 10) / 10]);
+  if (game.pours && game.pours.length) out.po = game.pours.map(p => [Math.round(p.x), Math.round(p.y), p.r, Math.round(p.life * 100) / 100, p.max]);
+  if (typeof mapSnapExtraMore2 === 'function') mapSnapExtraMore2(out);
+}
+function mapApplySnapMore(v) {
+  if (Array.isArray(v.pd) && game.pads) v.pd.forEach((a, i) => { const p = game.pads[i]; if (p) { p.cd = +a[0] || 0; p.prog = +a[1] || 0; } });
+  game.pours = Array.isArray(v.po) ? v.po.map(a => ({ x: a[0], y: a[1], r: a[2], life: a[3], max: a[4] })) : [];
+  if (typeof mapApplySnapMore2 === 'function') mapApplySnapMore2(v);
+}
+function bossAttackNewMore(m, tgt, mi, p2, D, aliveTgt) {
+  if (mi === 5) { // Lò Luyện Sống: phun xỉ, mưa thép, vòng đạn nhiệt
+    const k = m.bossAtk % 3;
+    let cd;
+    if (k === 1) {
+      const a = bossAim(m, tgt), n = p2 ? 5 : 3;
+      for (let j = 0; j < n; j++) bossLine(m.x, m.y, a + (j - (n - 1) / 2) * 0.3, 720, 80, D * 1.3, 0.9);
+      cd = p2 ? 2.2 : 2.8;
+    } else if (k === 2) {
+      for (let j = 0; j < 6; j++) bossLater(m, j * 0.25, () => { const t = aliveTgt(); bossCirc(t.x, t.y, 120, D * 1.3, 0.9); });
+      cd = 6 * 0.25 + (p2 ? 1.4 : 2.0);
+    } else {
+      const cx = m.x, cy = m.y;
+      bossShots(cx, cy, 16, 240, D * 0.6, 0, '#f97316');
+      bossLater(m, 0.4, () => bossShots(cx, cy, 16, 240, D * 0.6, Math.PI / 16, '#f97316'));
+      cd = p2 ? 2.4 : 3.0;
+    }
+    if (p2) bossLater(m, 0.5, () => { for (let j = 0; j < 8; j++) { const a = (j / 8) * Math.PI * 2; bossCirc(m.x + Math.cos(a) * 300, m.y + Math.sin(a) * 300, 90, D * 1.1, 0.8); } });
+    return cd;
+  }
+  if (typeof bossAttackNewMore2 === 'function') return bossAttackNewMore2(m, tgt, mi, p2, D, aliveTgt);
+  return 3;
+}
+
 function saveModeSel() { try { localStorage.setItem(MODE_STORE_KEY, JSON.stringify({ mode: selMode, ascend: selAscend })); } catch (_) {} }
 
 const _hellTouch = new Map();
@@ -8073,6 +8206,7 @@ function updateMonstersInner(dt, pl, hellStack) {
       else if (!isSolid(m.x, _py)) m.y = _py;
       else { m.x = _px; m.y = _py; }
     }
+    if (MAP_FX_ANY && mapFxAt(m.x, m.y) === 2 && mapFxAt(_px, _py) !== 2 && lavaBlocks(m)) { m.x = _px; m.y = _py; } // không bước vào dung nham
     if (game.bvWalls && game.bvWalls.length && MOB_RANK[m.type] !== 3) bvWallBlock(m, _px, _py); // Đắp Đập (Đại Trùm đi xuyên)
 
     if (dist < m.r + BALANCE.player.radius) {
