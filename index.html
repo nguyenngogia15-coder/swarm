@@ -5138,7 +5138,7 @@ function pickupOrb(me, o) {
 //    Firebase: đăng nhập Google, lưu tiến độ lên tài khoản, ghép phòng, đường dự phòng.
 //    WebRTC: trong trận các máy nối THẲNG tới máy chủ phòng (không qua máy chủ, không tốn hạn mức).
 // ============================================================================
-const GAME_VERSION = '2026-12-25b'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
+const GAME_VERSION = '2026-12-25c'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
 const MAX_ROOM = 5; // [TỰ ĐẶT] bản gốc tối đa 4 người
 const RTC_CFG = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 // TURN Cloudflare qua Worker riêng (thư mục worker-turn/). Để trống = chỉ dùng STUN như cũ, rồi rơi về Firebase.
@@ -6617,6 +6617,7 @@ function rndAround(x, y, dMin, dMax) {
   return snapWalk(Math.max(250, Math.min(WORLD_SIZE - 250, x + Math.cos(a) * d)), Math.max(250, Math.min(WORLD_SIZE - 250, y + Math.sin(a) * d)));
 }
 function updateSpire(me, dt) {
+  if (game.mode === 'gauntlet') return; // Liên Hoàn Trùm không có tháp
   const t = game.tower;
   if (!t.active && !t.quest && game.elapsed >= t.nextAt) {
     const trialOk = isHardPlus(game.diff) && game.elapsed >= 300;
@@ -6931,6 +6932,7 @@ function updateMatch(dt, now) {
   }
 
   const me = game.players[net.uid];
+  modeLocalTick(me);
   const timeDt = dt * FAST_MULT;
   if (net.isHost) game.elapsed += timeDt;
 
@@ -7322,7 +7324,8 @@ function updateMatch(dt, now) {
 
   // 3. Wave Spawner, Elites, Mini-Bosses, Augments (phút 3, 6, 9), Big Boss (phút 15)
   if (net.isHost && me) {
-    if (game.diff !== 'bossrush') {
+    if (game.mode === 'gauntlet') gauntletTick(me);
+    else if (game.diff !== 'bossrush') {
       const min = Math.floor(game.elapsed / 60);
       const minF = game.elapsed / 60;
       const HELL = hellCfg(game.diff);
@@ -7469,6 +7472,7 @@ function mobOnSpawn(m) {
     const hk = 1 + ASCEND.hpPer * game.ascend, dk = 1 + ASCEND.dmgPer * game.ascend;
     m.hp *= hk; m.maxHp *= hk; m.dmg *= dk;
   }
+  const ek = endlessHpMult(); if (ek !== 1) { m.hp *= ek; m.maxHp *= ek; }
   const n = affixCount(m);
   if (n > 0) {
     m.aff = rollAffixes(n);
@@ -7573,7 +7577,12 @@ try { const sm = JSON.parse(localStorage.getItem(MODE_STORE_KEY) || 'null'); if 
 if (URLP.get('mode')) selMode = URLP.get('mode');
 if (URLP.get('bac')) selAscend = parseInt(URLP.get('bac'), 10) || 1;
 // Độ khó thật của trận theo chế độ (Leo Tháp luôn chơi trên Địa Ngục)
-function modeDiff(mode, diff) { return mode === 'ascend' ? 'abyss' : diff; }
+function modeDiff(mode, diff) {
+  if (mode === 'ascend') return 'abyss';
+  if (mode === 'endless') return (diff === 'hell' || diff === 'abyss') ? diff : 'hell';
+  if (mode === 'gauntlet') return diff === 'bossrush' ? 'hard' : diff;
+  return diff;
+}
 // Gọi trong startMatchLocal sau khi đã có lời nguyền
 function modeMatchInit() {
   const online = !net.solo && game.meta;
@@ -7641,6 +7650,123 @@ function renderModeUi() {
   if (!endgameUnlocked()) t = '';
   note.textContent = t; note.style.display = t ? '' : 'none';
 }
+// ---- Đợt 3: Vô Tận và Liên Hoàn Trùm. Số liệu [TỰ ĐẶT] ----
+const ENDLESS = { hpStep: 1.35, stepSec: 180, bossEvery: 180, bossAfterKill: 20, goldPerMin: 40 };
+const GAUNTLET = { startLv: 30, subWeapons: 3, subLv: 3, breakSec: 15, picks: 3, firstAt: 3, goldPerBoss: 300, stageHp: 0.15, refMin: 15 };
+MODES.push(
+  { id:'endless',  name:'Vô Tận', endgame:true, tag:'♾️', desc:'Chơi trên Cực Hạn hoặc Địa Ngục (độ khó thấp hơn sẽ thành Cực Hạn). Hạ Đại Trùm phút 15 xong trận chạy tiếp: cứ 3 phút có một Đại Trùm của map khác, máu quái x1,35 mỗi 3 phút. Hết khi cả đội gục; đã hạ ít nhất 1 Đại Trùm thì tính là thắng, +40 vàng mỗi phút sau phút 15.' },
+  { id:'gauntlet', name:'Liên Hoàn Trùm', endgame:true, tag:'⚔️', desc:'Đánh lần lượt mọi Đại Trùm trên một sân, không có quái thường. Bắt đầu cấp 30 với 3 vũ khí phụ cấp 3. Giữa hai trùm nghỉ 15 giây: hồi đầy máu và chọn thẻ 3 lần. +300 vàng mỗi trùm hạ được.' }
+);
+function modeMatchInitMore() {
+  game.endlessKills = 0; game.endlessNextBoss = 0; game.endlessStage = 0; game.endlessLastSpawn = 0; game.modeGold = 0;
+  game.gStage = 0; game.gBreakUntil = 0; game.gNextAt = GAUNTLET.firstAt; game.gOrder = []; game.gSeenBreak = 0; game.extraPicks = 0;
+  if (game.mode === 'gauntlet') {
+    const k0 = mapBossKind();
+    game.gOrder = BOSS_KINDS.map((_, i) => (k0 + i) % BOSS_KINDS.length);
+    const me = game.players[net.uid];
+    if (me) {
+      me.level = GAUNTLET.startLv; me.expNext = BALANCE.exp.needed(me.level); me.exp = 0;
+      const pool = Object.keys(SUB_WEAPONS).filter(id => isWeaponUnlocked(id) && !me.weapons[id]);
+      for (let i = 0; i < GAUNTLET.subWeapons && pool.length; i++) { const j = Math.floor(Math.random() * pool.length); me.weapons[pool[j]] = GAUNTLET.subLv; pool.splice(j, 1); }
+      const st = computeStats(me); me.maxHp = st.maxHp; me.hp = st.maxHp;
+      if (typeof renderHudSlots === 'function') try { renderHudSlots(); } catch (_) {}
+    }
+  }
+}
+// Hệ số máu quái thêm của Vô Tận (sau phút 15)
+function endlessHpMult() {
+  if (game.mode !== 'endless' || game.elapsed <= MATCH_DURATION) return 1;
+  return Math.pow(ENDLESS.hpStep, Math.floor((game.elapsed - MATCH_DURATION) / ENDLESS.stepSec));
+}
+function nextBossKind(stage) { return (mapBossKind() + stage) % BOSS_KINDS.length; }
+function modeSpawnTickMore(me) {
+  if (game.mode === 'endless' && game.endlessKills > 0 && game.endlessNextBoss > 0 && game.elapsed >= game.endlessNextBoss) {
+    game.endlessStage++;
+    const k = nextBossKind(game.endlessStage);
+    spawnBoss(k, me.x, me.y); SFX.boss();
+    game.endlessLastSpawn = game.elapsed; game.endlessNextBoss = game.elapsed + ENDLESS.bossEvery;
+    showEvoBanner(`♾️ ĐẠI TRÙM THỨ ${game.endlessStage + 1}: ${BOSS_KINDS[k].name.toUpperCase()}!`);
+  }
+}
+// Liên Hoàn Trùm: chạy thay vòng sinh quái (chủ phòng)
+function gauntletTick(me) {
+  if (game.gBreakUntil > 0) {
+    if (game.elapsed < game.gBreakUntil) return;
+    game.gBreakUntil = 0; game.gNextAt = game.elapsed;
+  }
+  if (game.gNextAt > 0 && game.elapsed >= game.gNextAt && game.gStage < game.gOrder.length) {
+    game.gNextAt = 0;
+    const k = game.gOrder[game.gStage];
+    const b = spawnBoss(k, me.x, me.y);
+    if (b) {
+      // Trùm mạnh như ở phút 15 (Thử Thách Trùm cũ dùng sức trùm phút 0), mỗi trùm sau +15%
+      const min = game.elapsed / 60, R = GAUNTLET.refMin, st = 1 + GAUNTLET.stageHp * game.gStage;
+      const hk = BALANCE.enemies.hpAtMin(R) / BALANCE.enemies.hpAtMin(min) * st;
+      const dk = BALANCE.enemies.dmgAtMin(R) / BALANCE.enemies.dmgAtMin(min) * diffSkillMult(game.diff, R) / diffSkillMult(game.diff, min);
+      b.hp *= hk; b.maxHp *= hk; b.dmg *= dk;
+      b.x = me.x + 420; b.y = me.y; const sp = snapWalk(b.x, b.y); b.x = b.tx = sp.x; b.y = b.ty = sp.y;
+    }
+    SFX.boss(); showEvoBanner(`⚔️ TRÙM ${game.gStage + 1}/${game.gOrder.length}: ${BOSS_KINDS[k].name.toUpperCase()}!`);
+  }
+}
+// Đại Trùm chết trong chế độ riêng. true = trận chưa kết thúc
+function modeOnBossDeadMore(m) {
+  if (game.mode === 'endless') {
+    game.endlessKills++;
+    const due = Math.max((game.endlessLastSpawn || MATCH_DURATION) + ENDLESS.bossEvery, game.elapsed + ENDLESS.bossAfterKill);
+    if (!game.endlessNextBoss || game.endlessNextBoss < game.elapsed) game.endlessNextBoss = due;
+    showEvoBanner(`♾️ ĐÃ HẠ ${bossNameOf(m).toUpperCase()}! VÔ TẬN TIẾP TỤC`);
+    return true;
+  }
+  if (game.mode === 'gauntlet') {
+    for (const o of monsterPool) if (o.active && o !== m && MOB_RANK[o.type] === 3) return true;
+    game.gStage++;
+    if (game.gStage >= game.gOrder.length) return false; // hạ hết: thắng
+    game.gBreakUntil = game.elapsed + GAUNTLET.breakSec;
+    showEvoBanner(`⚔️ ĐÃ HẠ ${game.gStage}/${game.gOrder.length} TRÙM! NGHỈ ${GAUNTLET.breakSec} GIÂY`);
+    return true;
+  }
+  return false;
+}
+// Mỗi khung hình trên mọi máy: vào giờ nghỉ Liên Hoàn Trùm thì tự hồi máu và chọn thẻ
+function modeLocalTick(me) {
+  if (game.mode !== 'gauntlet' || !me) return;
+  if (game.gBreakUntil > 0 && game.gSeenBreak !== game.gStage) {
+    game.gSeenBreak = game.gStage;
+    if (me.downed) { me.downed = false; me.invulnT = 3; }
+    me.hp = me.maxHp;
+    spawnFloat(me.x, me.y - 40, 'HỒI ĐẦY MÁU', '#4ade80', true);
+    if (!game.simMode) { game.extraPicks = GAUNTLET.picks - 1; openLevelUpModal(); }
+  }
+}
+// Thua theo luật cũ nhưng Vô Tận đã hạ được trùm thì tính là thắng
+function modeFinish(win, reason) {
+  if (game.mode === 'endless' && !win && game.endlessKills > 0) {
+    const t = Math.floor(game.elapsed), mm = Math.floor(t / 60), ss = String(t % 60).padStart(2, '0');
+    return [true, `♾️ Vô Tận: sống ${mm}:${ss}, hạ ${game.endlessKills} Đại Trùm. (${reason || ''})`];
+  }
+  if (game.mode === 'gauntlet' && !win) return [false, `⚔️ Liên Hoàn Trùm: hạ ${game.gStage}/${game.gOrder.length} trùm. ${reason || ''}`];
+  return [win, reason];
+}
+function modeRewardsMore(win, me) {
+  if (!me) return;
+  const cm = curseGoldMult(game.curses);
+  if (game.mode === 'endless') {
+    const extra = Math.round(Math.max(0, (game.elapsed - MATCH_DURATION) / 60) * ENDLESS.goldPerMin * cm);
+    if (extra > 0) { save.gold += extra; game.modeGold = (game.modeGold || 0) + extra; }
+    const eb = save.endlessBest || (save.endlessBest = {});
+    eb[me.heroId] = Math.max(eb[me.heroId] || 0, Math.floor(game.elapsed));
+  }
+  if (game.mode === 'gauntlet') {
+    const g = Math.round(game.gStage * GAUNTLET.goldPerBoss * cm);
+    if (g > 0) { save.gold += g; game.modeGold = (game.modeGold || 0) + g; }
+    if (win) { const gb = save.gauntletBest || (save.gauntletBest = {}); gb[me.heroId] = gb[me.heroId] ? Math.min(gb[me.heroId], Math.floor(game.elapsed)) : Math.floor(game.elapsed); }
+  }
+}
+// Gửi trạng thái chế độ cho khách trong gói quái
+function snapExtra(out) { if (game.mode === 'gauntlet') out.gm = [game.gStage, Math.round(game.gBreakUntil * 10) / 10]; }
+function applySnapExtra(v) { if (Array.isArray(v.gm)) { game.gStage = v.gm[0] | 0; game.gBreakUntil = +v.gm[1] || 0; } }
+
 function saveModeSel() { try { localStorage.setItem(MODE_STORE_KEY, JSON.stringify({ mode: selMode, ascend: selAscend })); } catch (_) {} }
 
 const _hellTouch = new Map();
@@ -9107,6 +9233,7 @@ function pickCard(c) {
   game.pickingMode = null; me.choosing = false;
   document.getElementById('card-overlay').classList.remove('active');
   renderHudSlots();
+  if (game.extraPicks > 0 && c.kind !== 'aug' && game.phase === 'playing') { game.extraPicks--; openLevelUpModal(); } // Liên Hoàn Trùm: chọn thẻ nhiều lần
 }
 
 // --- Tab Stats & Evolution Recipes ---
@@ -9184,6 +9311,7 @@ function finishMatch(win, reason) {
   if (game.phase === 'ended') return;
   if (!net.solo && !net.isHost) return; // máy khách chờ kết quả từ chủ phòng
   if (!net.solo && game.rewardGiven) return;
+  [win, reason] = modeFinish(win, reason);
   const masteryGain = grantMatchRewards(win);
   const res = { win, reason, time: game.elapsed, kills: game.kills, gold: game.goldRun, masteryGain };
   if (net.solo) showEndScreen(res);
@@ -9201,7 +9329,7 @@ function showEndScreen(res) {
   document.getElementById('end-summary').innerHTML = `
     <span>⏱ ${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}</span>
     <span>☠ ${res.kills || 0} quái</span>
-    <span style="color:#fde047;">🪙 +${Math.round((res.gold || 0) * curseGoldMult(game.curses))} vàng</span>
+    <span style="color:#fde047;">🪙 +${Math.round((res.gold || 0) * curseGoldMult(game.curses)) + (game.modeGold || 0)} vàng</span>
     ${(game.curses || []).length ? `<span style="color:#e879f9;">☠️ ${game.curses.length} lời nguyền: +${Math.round(curseGoldBonus(game.curses) * 100)}% vàng</span>` : ''}
     <span style="color:#22d3ee;">⭐ +${res.masteryGain || 0} EXP Tướng</span>
   `;
