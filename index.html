@@ -340,8 +340,11 @@
           <option value="abyss">Độ khó: Địa Ngục</option>
           <option value="bossrush">Thử Thách Trùm (5p)</option>
         </select>
+        <select id="sel-mode" style="display:none;padding:9px 12px;border-radius:10px;background:#070c18;color:#a5f3fc;border:1.5px solid #334155;font-weight:800;"></select>
+        <select id="sel-ascend" style="display:none;padding:9px 12px;border-radius:10px;background:#070c18;color:#c4b5fd;border:1.5px solid #334155;font-weight:800;"></select>
         <button id="btn-curses" class="btn-dark" style="padding:9px 12px;font-weight:800;">☠️ Lời nguyền <b id="curse-count" style="color:#e879f9;">0</b></button>
       </div>
+      <div id="mode-note" style="display:none;margin:0 0 8px;padding:8px 10px;border-radius:10px;background:#0b1424;border:1px solid #1e3a5f;font-size:11px;color:#a5f3fc;"></div>
       <div id="curse-panel" style="display:none;margin:0 0 8px;padding:10px;border-radius:12px;background:#140a1c;border:1.5px solid #7e22ce;">
         <div class="row" style="justify-content:space-between;font-size:12px;">
           <b style="color:#e879f9;">☠️ LỜI NGUYỀN: bật thêm luật khó, đổi lại nhận thêm vàng</b>
@@ -1710,7 +1713,7 @@ for (let i = 0; i < MAX_PROJS; i++) {
   });
 }
 
-function allocMonster() { for (let i = 0; i < MAX_MONSTERS; i++) if (!monsterPool[i].active) { const m = monsterPool[i]; m.rbMarkT = 0; m.rbGravT = 0; return m; } return null; }
+function allocMonster() { for (let i = 0; i < MAX_MONSTERS; i++) if (!monsterPool[i].active) { const m = monsterPool[i]; m.rbMarkT = 0; m.rbGravT = 0; m.aff = 0; m.shieldT = 0; return m; } return null; }
 function allocProj() { for (let i = 0; i < MAX_PROJS; i++) if (!projPool[i].active) { projPool[i].ghost = false; projPool[i].isBossShot = false; projPool[i].ringHit = null; return projPool[i]; } return null; }
 
 // Spatial Grid
@@ -4637,7 +4640,7 @@ function breakCrate(i) {
   save.stats.crates++;
   if (save.stats.crates >= 200) completeQuest('q_exp');
   const r = Math.random();
-  game.orbs.push({ x: c.x, y: c.y, val: r < 0.5 ? 25 : (r < 0.85 ? 45 : 1), kind: r < 0.5 ? 'gold' : (r < 0.85 ? 'heal' : 'magnet') });
+  game.orbs.push({ x: c.x, y: c.y, val: r < 0.5 ? 25 : (r < 0.85 ? 45 : 1), kind: r < 0.5 ? 'gold' : (r < 0.85 ? (ascendRule('noHeal') ? 'gold' : 'heal') : 'magnet') }); // Leo Tháp bậc 25+: không rơi gói hồi máu
   spawnParts(c.x, c.y, '#fbbf24', 14, 170, 0.4, 4);
 }
 function crateDmg(dmg) { return Math.max(34, dmg || 0); } // [TỰ ĐẶT] đòn yếu nhất cũng phá thùng sau 3 lần
@@ -4805,6 +4808,7 @@ function applyKillLoot(x, y, type, expVal, attId, wid, onHost) {
 
 function damageMonster(m, dmg, fromId, isCrit = false, slow = 0, stun = 0, bleed = 0, wid = '') {
   if (!m.active) return;
+  dmg = mobDmgTaken(m, dmg, fromId);
   m.hp -= dmg;
   m.hitFlash = 0.08; // Nháy trắng 0.08s
   if (slow > 0) m.slowT = Math.max(m.slowT, slow);
@@ -4827,6 +4831,7 @@ function damageMonster(m, dmg, fromId, isCrit = false, slow = 0, stun = 0, bleed
 
   if (m.hp <= 0) {
     m.active = false;
+    mobOnDeath(m, fromId);
 
     const def = MONSTER_DEFS[m.type] || MONSTER_DEFS[0];
     // Vỡ thành mảnh khi chết
@@ -4991,7 +4996,7 @@ function pickupOrb(me, o) {
 //    Firebase: đăng nhập Google, lưu tiến độ lên tài khoản, ghép phòng, đường dự phòng.
 //    WebRTC: trong trận các máy nối THẲNG tới máy chủ phòng (không qua máy chủ, không tốn hạn mức).
 // ============================================================================
-const GAME_VERSION = '2026-12-14d'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
+const GAME_VERSION = '2026-12-25a'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
 const MAX_ROOM = 5; // [TỰ ĐẶT] bản gốc tối đa 4 người
 const RTC_CFG = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 // TURN Cloudflare qua Worker riêng (thư mục worker-turn/). Để trống = chỉ dùng STUN như cũ, rồi rơi về Firebase.
@@ -5435,7 +5440,8 @@ function renderOnlineLobbyBox() {
   document.getElementById('wait-curses').textContent = rc.length
     ? `☠️ Lời nguyền của phòng: ${rc.map(id => CURSE_BY_ID[id].icon + ' ' + CURSE_BY_ID[id].name).join(', ')} (+${Math.round(curseGoldBonus(rc) * 100)}% vàng)`
     : '☠️ Phòng chưa bật lời nguyền.';
-  renderCursePanel();
+  { const rm = net.isHost ? selMode : (game.meta?.mode || 'normal'); if (rm !== 'normal') document.getElementById('wait-curses').textContent += ` · ${(MODES.find(x => x.id === rm) || {}).name || ''}${rm === 'ascend' ? ' bậc ' + (net.isHost ? selAscend : (game.meta?.ascend | 0)) : ''}`; }
+  renderCursePanel(); renderModeUi();
   document.getElementById('btn-start-online').style.display = net.isHost ? 'inline-block' : 'none';
   document.getElementById('btn-leave-online').style.display = 'inline-block';
   const note = document.getElementById('wait-note');
@@ -5655,7 +5661,11 @@ function buildMobSnapshot() {
     if (z.kind === 'warn_circle') wz.push([0, Math.round(z.x), Math.round(z.y), Math.round(z.r), +z.life.toFixed(2), +z.maxLife.toFixed(2)]);
     else if (z.kind === 'warn_line') wz.push([1, Math.round(z.x), Math.round(z.y), +z.a.toFixed(3), Math.round(z.len), Math.round(z.w), +z.life.toFixed(2), +z.maxLife.toFixed(2)]);
   }
-  return { k: 'm', q: ++net.mobSeq, a: flat, ep, wz, fl: game.floodX || 0 };
+  const af = [];
+  for (const m of chosen) if (m.aff) af.push(m.id, m.aff);
+  const out = { k: 'm', q: ++net.mobSeq, a: flat, ep, wz, fl: game.floodX || 0, af };
+  if (typeof snapExtra === 'function') snapExtra(out);
+  return out;
 }
 
 function applyMobSnapshot(v) {
@@ -5679,6 +5689,10 @@ function applyMobSnapshot(v) {
     }
   }
   for (const m of monsterPool) if (m.active && !seen.has(m.id)) m.active = false;
+  const afm = new Map(); const afa = v.af || [];
+  for (let k = 0; k + 1 < afa.length; k += 2) afm.set(afa[k], afa[k + 1]);
+  for (const m of monsterPool) if (m.active) m.aff = afm.get(m.id) || 0;
+  if (typeof applySnapExtra === 'function') applySnapExtra(v);
   // Đạn của quái (chỉ để nhìn; sát thương do chủ phòng tính)
   for (const pr of projPool) if (pr.active && pr.ghost) pr.active = false;
   const ep = v.ep || [];
@@ -6121,7 +6135,14 @@ function showEvoBanner(txt) {
   evoBannerT = setTimeout(() => el.classList.remove('show'), 2600);
 }
 
+// Hết chỗ trong bể quái mà cần sinh tinh anh/trùm: bỏ con quái thường xa người chơi nhất để nhường chỗ
+function freeMobSlot(nearX, nearY) {
+  let far = null, fd = -1;
+  for (const o of monsterPool) { if (!o.active || MOB_RANK[o.type] !== 0) continue; const d = (o.x - nearX) ** 2 + (o.y - nearY) ** 2; if (d > fd) { fd = d; far = o; } }
+  if (far) far.active = false;
+}
 function spawnMob(type, nearX, nearY) {
+  if (MOB_RANK[type] >= 1 && MOB_RANK[type] <= 3 && !monsterPool.some(o => !o.active)) freeMobSlot(nearX, nearY);
   const m = allocMonster();
   if (!m) return null;
   const def = MONSTER_DEFS[type] || MONSTER_DEFS[0];
@@ -6156,6 +6177,7 @@ function spawnMob(type, nearX, nearY) {
     hitFlash: 0, burrowed: false, phase2: false, enrageT: 0,
     bossCd: 2.4, bossAtk: 0, bq: null, isChild: false
   });
+  mobOnSpawn(m);
   return m;
 }
 
@@ -6450,6 +6472,7 @@ function updateSpire(me, dt) {
     const trialOk = isHardPlus(game.diff) && game.elapsed >= 300;
     const r = Math.random();
     t.type = trialOk && r < 0.3 ? 'trial' : (r < 0.62 ? 'yuumi' : 'bunny');
+    if (t.type === 'bunny' && ascendRule('noBunny')) t.type = 'yuumi'; // Leo Tháp bậc 10+
     const pos = rndAround(me.x, me.y, 900, 1500);
     t.x = pos.x; t.y = pos.y; t.prog = 0; t.active = true;
     const inf = SPIRE_INFO[t.type];
@@ -6649,6 +6672,7 @@ function startMatchLocal() {
   game.phase = 'playing';
   // Lời nguyền: online lấy theo chủ phòng (meta), solo lấy theo lựa chọn trên máy (đặt trước mọi chỗ đọc shopVal)
   game.curses = (!net.solo && game.meta) ? cleanCurses(game.meta.curses, game.diff) : cleanCurses(selCurses, game.diff);
+  modeMatchInit();
   game.woundHp = null; game.woundDowned = false;
   game.rewardGiven = false; game.lastMasteryGain = 0;
   game.elapsed = 0; game.kills = 0; game.goldRun = 0;
@@ -6731,7 +6755,7 @@ function startMatchLocal() {
   document.getElementById('card-overlay').classList.remove('active');
   document.getElementById('hud').classList.add('active');
   document.getElementById('hud-map-tag').textContent = MAPS[game.mapIdx].name.toUpperCase() + (FAST_MULT > 1 ? ' (x5)' : '')
-    + (game.curses.length ? ' ☠️' + game.curses.map(id => CURSE_BY_ID[id].icon).join('') : '');
+    + (game.curses.length ? ' ☠️' + game.curses.map(id => CURSE_BY_ID[id].icon).join('') : '') + modeTag();
   renderHudSlots();
 }
 
@@ -7172,8 +7196,7 @@ function updateMatch(dt, now) {
         game.spawnAcc -= 1;
         if (aliveCnt >= capNow) continue;
         aliveCnt++;
-        const maxT = Math.min(9, 3 + Math.floor(min / 1.5));
-        spawnMob(Math.floor(Math.random() * (maxT + 1)), me.x, me.y);
+        spawnMob(pickNormalType(minF), me.x, me.y);
       }
       if (game.elapsed >= game.nextEliteAt) {
         game.nextEliteAt += (HELL ? HELL.eliteEvery : BALANCE.spawn.eliteEvery) * (hasCurse('hunted') ? CURSE_BY_ID.hunted.every : 1); // Lời nguyền Bị Săn Đuổi
@@ -7190,9 +7213,10 @@ function updateMatch(dt, now) {
       }
       if (game.elapsed >= 300 && !game.mini5Done) { game.mini5Done = true; spawnMob(13, me.x, me.y); SFX.boss(); showEvoBanner('👹 TRÙM NHỎ PHÚT 5 XUẤT HIỆN!'); }
       if (game.elapsed >= 600 && !game.mini10Done) { game.mini10Done = true; spawnMob(13, me.x, me.y); SFX.boss(); showEvoBanner('👹 TRÙM NHỎ PHÚT 10 XUẤT HIỆN!'); }
+      modeSpawnTick(me);
       if (game.elapsed >= MATCH_DURATION && !game.bigBossSpawned) {
         game.bigBossSpawned = true;
-        spawnBoss(mapBossKind(), me.x, me.y);
+        modeBigBossSpawn(me);
         SFX.boss();
         showEvoBanner(`💀 ĐẠI TRÙM ${MAPS[game.mapIdx].bossName.toUpperCase()} XUẤT HIỆN!`);
       }
@@ -7256,6 +7280,219 @@ function updateMatch(dt, now) {
   updateHUD();
 }
 
+// ============================================================================
+// NỘI DUNG MỚI 25/12: HỆ BIẾN DỊ, CHẾ ĐỘ CHƠI (mọi tên, luật, con số ở đây là [TỰ ĐẶT])
+// ============================================================================
+// ---- Hệ Biến Dị cho tinh anh và Trùm Nhỏ (chủ phòng quyết, khách nhận qua gói quái mục af) ----
+const AFFIXES = [
+  { id:'fast',    name:'Nhanh',      icon:'💨', color:'#38bdf8', desc:'+40% tốc chạy, đòn lao hồi nhanh hơn' },
+  { id:'boom',    name:'Nổ Chết',    icon:'💣', color:'#f97316', desc:'Chết để lại vòng nổ' },
+  { id:'regen',   name:'Tái Sinh',   icon:'💚', color:'#4ade80', desc:'Không bị đánh 3 giây thì hồi máu' },
+  { id:'reflect', name:'Phản Đòn',   icon:'🔁', color:'#e879f9', desc:'Bị đánh thì bắn trả' },
+  { id:'shield',  name:'Khiên Thép', icon:'🛡️', color:'#cbd5e1', desc:'Giảm 60% sát thương lúc mới ra và mỗi khi mất 25% máu' },
+  { id:'call',    name:'Gọi Bầy',    icon:'📯', color:'#facc15', desc:'Mỗi 10 giây gọi 6 quái' }
+];
+const AFF_BIT = Object.fromEntries(AFFIXES.map((a, i) => [a.id, 1 << i]));
+const AFFIX = { // [TỰ ĐẶT]
+  fastSpd: 1.4, fastTimer: 0.3, boomR: 220, boomDmg: 1.5, boomLife: 1.2, regenWait: 3, regenPct: 0.02,
+  reflShots: 3, reflCd: 1, reflSpd: 320, reflDmg: 0.5, shieldMult: 0.4, shieldDur: 4, callEvery: 10, callN: 6, expBonus: 1.5
+};
+function hasAff(m, id) { return !!(m.aff & AFF_BIT[id]); }
+function affixCount(m) {
+  const r = MOB_RANK[m.type]; if (r !== 1 && r !== 2) return 0;
+  let n = 0;
+  if (game.diff === 'extreme') n = (r === 1 && Math.random() < 0.5) ? 1 : 0; // Gian Nan: nửa số tinh anh có 1 biến dị
+  else if (game.diff === 'hell') n = 1;                                   // Cực Hạn: tinh anh và Trùm Nhỏ có 1
+  else if (game.diff === 'abyss') n = 2;                                  // Địa Ngục: có 2
+  if (r === 1 && ascendRule('affix')) n++;                               // Leo Tháp bậc 5+: tinh anh thêm 1
+  return Math.min(3, n);
+}
+function rollAffixes(n) {
+  const ids = AFFIXES.map(a => a.id); let mask = 0;
+  for (let k = 0; k < n && ids.length; k++) { const i = Math.floor(Math.random() * ids.length); mask |= AFF_BIT[ids[i]]; ids.splice(i, 1); }
+  return mask;
+}
+// Gọi cuối spawnMob (chỉ chủ phòng sinh quái)
+function mobOnSpawn(m) {
+  m.aff = 0; m.shieldT = 0; m.lastHitT = -99; m.reflT = 0; m.callT = 0; m.hpMark = 1; m.eggT = 0; m.hookT = 0; m.healT = 0; m.splitDone = 0; m.thornDone = false;
+  if (game.mode === 'ascend' && game.ascend > 0) { // Leo Tháp: quái mạnh thêm theo bậc
+    const hk = 1 + ASCEND.hpPer * game.ascend, dk = 1 + ASCEND.dmgPer * game.ascend;
+    m.hp *= hk; m.maxHp *= hk; m.dmg *= dk;
+  }
+  const n = affixCount(m);
+  if (n > 0) {
+    m.aff = rollAffixes(n);
+    if (hasAff(m, 'fast')) m.spd *= AFFIX.fastSpd;
+    if (hasAff(m, 'shield')) m.shieldT = AFFIX.shieldDur;
+    m.exp *= AFFIX.expBonus;
+  }
+  if (typeof newMobOnSpawn === 'function') newMobOnSpawn(m);
+}
+// Gọi đầu damageMonster: trả về sát thương sau giảm
+function mobDmgTaken(m, dmg, fromId) {
+  if (!net.isHost) return dmg;
+  m.lastHitT = game.elapsed;
+  if (m.aff) {
+    if (hasAff(m, 'shield')) {
+      const f = (m.hp - dmg) / Math.max(1, m.maxHp);
+      if (f > 0 && f < m.hpMark - 0.25) { m.hpMark -= 0.25; m.shieldT = AFFIX.shieldDur; }
+      if (m.shieldT > 0) dmg *= AFFIX.shieldMult;
+    }
+    if (hasAff(m, 'reflect') && m.reflT <= 0) {
+      const p = game.players[fromId];
+      if (p && !p.downed) {
+        m.reflT = AFFIX.reflCd;
+        const a0 = Math.atan2(p.y - m.y, p.x - m.x);
+        for (let k = 0; k < AFFIX.reflShots; k++) mobShot(m.x, m.y, a0 + (k - 1) * 0.18, AFFIX.reflSpd, m.dmg * AFFIX.reflDmg, '#e879f9');
+      }
+    }
+  }
+  if (typeof newMobDmgTaken === 'function') dmg = newMobDmgTaken(m, dmg, fromId);
+  return dmg;
+}
+function mobShot(x, y, a, spd, dmg, color, r = 9) {
+  const pr = allocProj();
+  if (pr) Object.assign(pr, { active:true, kind:'ebullet', isEnemy:true, isBossShot:false, ringHit:null, x, y, vx:Math.cos(a) * spd, vy:Math.sin(a) * spd, r, dmg, life:2.6, maxLife:2.6, color, pierce:0, bounce:0 });
+  return pr;
+}
+// Gọi ngay sau khi quái chết trên máy chủ phòng
+function mobOnDeath(m, fromId) {
+  if (!net.isHost) return;
+  if (m.aff && hasAff(m, 'boom')) game.zones.push({ kind:'warn_circle', x:m.x, y:m.y, r:AFFIX.boomR, dmg:m.dmg * AFFIX.boomDmg, life:AFFIX.boomLife, maxLife:AFFIX.boomLife });
+  if (typeof newMobOnDeath === 'function') newMobOnDeath(m, fromId);
+}
+// Gọi mỗi khung hình cho quái có biến dị (chủ phòng), trước khi xét choáng/đóng băng
+function mobAffixTick(m, dt) {
+  if (m.reflT > 0) m.reflT -= dt;
+  if (m.shieldT > 0) m.shieldT -= dt;
+  if (hasAff(m, 'fast')) m.timer -= dt * AFFIX.fastTimer;
+  if (hasAff(m, 'regen') && game.elapsed - (m.lastHitT || 0) > AFFIX.regenWait) m.hp = Math.min(m.maxHp, m.hp + m.maxHp * AFFIX.regenPct * dt);
+  if (hasAff(m, 'call')) {
+    m.callT += dt;
+    if (m.callT >= AFFIX.callEvery) { m.callT = 0; for (let k = 0; k < AFFIX.callN; k++) spawnNear(pickNormalType(game.elapsed / 60), m.x, m.y, 120, 320); }
+  }
+}
+// Sinh quái ngay quanh một điểm (spawnMob mặc định sinh ngoài màn hình)
+function spawnNear(type, x, y, dMin, dMax) {
+  const c = spawnMob(type, x, y);
+  if (c) { const a = Math.random() * Math.PI * 2, d = dMin + Math.random() * (dMax - dMin), p = snapWalk(x + Math.cos(a) * d, y + Math.sin(a) * d); c.x = c.tx = p.x; c.y = c.ty = p.y; }
+  return c;
+}
+// Chọn loại quái thường để sinh. Phần cũ giữ nguyên cách bốc 0..maxT; loại mới (đợt sau) thêm vào qua NEW_NORMAL_POOL
+function pickNormalType(min) {
+  const maxT = Math.min(9, 3 + Math.floor(Math.floor(min) / 1.5)); // giữ đúng cách tính cũ (phút làm tròn xuống)
+  if (typeof NEW_NORMAL_POOL !== 'undefined') {
+    const extra = NEW_NORMAL_POOL.filter(e => min >= e.fromMin && (!e.maps || e.maps.includes(game.mapIdx)));
+    if (extra.length && Math.random() < NEW_NORMAL_SHARE) return extra[Math.floor(Math.random() * extra.length)].type;
+  }
+  return Math.floor(Math.random() * (maxT + 1));
+}
+function drawMobAffixes(m, now) {
+  if (!m.aff) return;
+  const list = AFFIXES.filter(a => m.aff & AFF_BIT[a.id]);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = list[0].color; ctx.lineWidth = 6; ctx.globalAlpha = 0.6 + 0.3 * Math.sin(now * 0.006);
+  ctx.beginPath(); ctx.arc(m.x, m.y, m.r + 14, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+  ctx.save();
+  ctx.font = '900 26px Segoe UI'; ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+  const txt = list.map(a => a.icon + a.name).join(' · '), y = m.y - m.r * 1.75 - 18;
+  ctx.strokeText(txt, m.x, y); ctx.fillStyle = list[0].color; ctx.fillText(txt, m.x, y);
+  ctx.restore();
+}
+
+// ---- Chế độ chơi (chọn cạnh độ khó; online do chủ phòng chọn và gửi trong meta) ----
+const MODES = [
+  { id:'normal',  name:'Chế độ: Thường' },
+  { id:'ascend',  name:'Leo Tháp Hư Không', endgame:true, desc:'30 bậc trên nền Địa Ngục, quái mạnh dần, thêm luật tháp ở bậc 5, 10, 15, 20, 25, 30.' }
+];
+const MODE_STORE_KEY = 'neon_fang_mode';
+const ASCEND = { // [TỰ ĐẶT]
+  max: 30, hpPer: 0.04, dmgPer: 0.02, goldBase: 500, goldPer: 100, miniEvery: 180,
+  rules: [[5, 'affix'], [10, 'noBunny'], [15, 'mini3'], [20, 'cards2'], [25, 'noHeal'], [30, 'twinBoss']]
+};
+const ASCEND_RULE_TEXT = { affix:'Tinh anh thêm 1 biến dị', noBunny:'Không có Tháp Thỏ Chiến', mini3:'Trùm Nhỏ mỗi 3 phút', cards2:'Lên cấp chỉ còn 2 thẻ', noHeal:'Thùng không rơi gói hồi máu', twinBoss:'2 Đại Trùm cùng lúc' };
+function ascendRule(id) { const N = game.mode === 'ascend' ? (game.ascend || 0) : 0; return N > 0 && ASCEND.rules.some(([lv, r]) => r === id && N >= lv); }
+function ascendRulesAt(N) { return ASCEND.rules.filter(([lv]) => N >= lv).map(([, r]) => ASCEND_RULE_TEXT[r]); }
+function endgameUnlocked() { return PARAM_UNLOCK_ALL || !!(save.quests && save.quests.q_rabbit); }
+function modeAvail(id) { const md = MODES.find(x => x.id === id); return !!md && (!md.endgame || endgameUnlocked()); }
+function ascendMaxPick() { return Math.min(ASCEND.max, (save.ascendBest || 0) + 1); }
+let selMode = 'normal', selAscend = 1;
+try { const sm = JSON.parse(localStorage.getItem(MODE_STORE_KEY) || 'null'); if (sm) { selMode = sm.mode || 'normal'; selAscend = sm.ascend || 1; } } catch (_) {}
+if (URLP.get('mode')) selMode = URLP.get('mode');
+if (URLP.get('bac')) selAscend = parseInt(URLP.get('bac'), 10) || 1;
+// Độ khó thật của trận theo chế độ (Leo Tháp luôn chơi trên Địa Ngục)
+function modeDiff(mode, diff) { return mode === 'ascend' ? 'abyss' : diff; }
+// Gọi trong startMatchLocal sau khi đã có lời nguyền
+function modeMatchInit() {
+  const online = !net.solo && game.meta;
+  game.mode = online ? (game.meta.mode || 'normal') : selMode;
+  if (!MODES.some(x => x.id === game.mode) || (!online && !modeAvail(game.mode))) game.mode = 'normal';
+  game.ascend = game.mode === 'ascend' ? Math.max(1, Math.min(ASCEND.max, online ? (game.meta.ascend | 0) : Math.min(selAscend, ascendMaxPick()))) : 0;
+  game.nextAscMini = ASCEND.miniEvery;
+  if (typeof modeMatchInitMore === 'function') modeMatchInitMore();
+}
+function modeTag() {
+  if (game.mode === 'ascend') return ` 🗼${game.ascend}`;
+  const md = MODES.find(x => x.id === game.mode);
+  return md && md.id !== 'normal' && md.tag ? ' ' + md.tag : '';
+}
+// Gọi trong vòng sinh quái của chủ phòng (sau phần cũ)
+function modeSpawnTick(me) {
+  if (ascendRule('mini3') && game.elapsed >= game.nextAscMini && game.elapsed < MATCH_DURATION) {
+    game.nextAscMini += ASCEND.miniEvery; spawnMob(13, me.x, me.y); SFX.boss(); showEvoBanner('🗼 TRÙM NHỎ CỦA THÁP XUẤT HIỆN!');
+  }
+  if (typeof modeSpawnTickMore === 'function') modeSpawnTickMore(me);
+}
+// Đại Trùm xuất hiện ở phút 15
+function modeBigBossSpawn(me) {
+  spawnBoss(mapBossKind(), me.x, me.y);
+  if (ascendRule('twinBoss')) { const k = (mapBossKind() + 1 + Math.floor(Math.random() * (BOSS_KINDS.length - 1))) % BOSS_KINDS.length; spawnBoss(k, me.x, me.y); }
+}
+// Đại Trùm chết: true = chưa kết thúc trận
+function modeOnBossDead(m) {
+  if (typeof modeOnBossDeadMore === 'function' && modeOnBossDeadMore(m)) return true;
+  for (const o of monsterPool) if (o.active && o !== m && MOB_RANK[o.type] === 3) { showEvoBanner('💀 CÒN ĐẠI TRÙM KHÁC TRÊN BẢN ĐỒ!'); return true; }
+  return false;
+}
+// Thưởng thêm khi thắng (trong grantMatchRewards)
+function modeRewards(win, me) {
+  if (game.mode === 'ascend' && win && me) {
+    const N = game.ascend;
+    if (N > (save.ascendBest || 0)) { save.ascendBest = N; const g = ASCEND.goldBase + ASCEND.goldPer * N; save.gold += g; game.modeGold = (game.modeGold || 0) + g; showEvoBanner(`🗼 VƯỢT BẬC ${N} LẦN ĐẦU: +${g} VÀNG, MỞ BẬC ${Math.min(ASCEND.max, N + 1)}`); }
+    const ah = save.ascendHero || (save.ascendHero = {});
+    ah[me.heroId] = Math.max(ah[me.heroId] || 0, N);
+  }
+  if (typeof modeRewardsMore === 'function') modeRewardsMore(win, me);
+}
+function renderModeUi() {
+  const sel = document.getElementById('sel-mode'), asc = document.getElementById('sel-ascend'), note = document.getElementById('mode-note');
+  if (!sel) return;
+  const guest = !!net.roomCode && !net.isHost;
+  const opts = MODES.filter(m => !m.endgame || endgameUnlocked() || m.id === selMode);
+  sel.innerHTML = opts.map(m => `<option value="${m.id}" ${m.id === selMode ? 'selected' : ''} ${modeAvail(m.id) ? '' : 'disabled'}>${m.name}${modeAvail(m.id) ? '' : ' 🔒'}</option>`).join('');
+  sel.style.display = opts.length > 1 ? '' : 'none';
+  sel.disabled = guest;
+  const curMode = guest ? (game.meta?.mode || 'normal') : selMode;
+  if (guest) sel.value = curMode;
+  asc.style.display = curMode === 'ascend' ? '' : 'none';
+  if (curMode === 'ascend') {
+    const mx = guest ? Math.max(1, game.meta?.ascend | 0) : ascendMaxPick();
+    if (!guest) selAscend = Math.max(1, Math.min(selAscend, mx));
+    asc.innerHTML = Array.from({ length: mx }, (_, i) => `<option value="${i + 1}" ${(guest ? (game.meta?.ascend | 0) : selAscend) === i + 1 ? 'selected' : ''}>Bậc ${i + 1}</option>`).join('');
+    asc.disabled = guest;
+  }
+  const dsel = document.getElementById('sel-diff');
+  if (dsel) dsel.disabled = curMode === 'ascend';
+  const md = MODES.find(m => m.id === curMode);
+  let t = md && md.desc ? md.desc : '';
+  if (curMode === 'ascend') { const N = guest ? (game.meta?.ascend | 0) : selAscend, rs = ascendRulesAt(N); t += ` Bậc ${N}: máu quái +${Math.round(ASCEND.hpPer * N * 100)}%, sát thương +${Math.round(ASCEND.dmgPer * N * 100)}%${rs.length ? '. Luật: ' + rs.join(', ') : ''}. Bậc cao nhất đã vượt: ${save.ascendBest || 0}.`; }
+  if (!endgameUnlocked()) t = '';
+  note.textContent = t; note.style.display = t ? '' : 'none';
+}
+function saveModeSel() { try { localStorage.setItem(MODE_STORE_KEY, JSON.stringify({ mode: selMode, ascend: selAscend })); } catch (_) {} }
+
 const _hellTouch = new Map();
 function updateMonsters(dt) {
   const pl = Object.values(game.players).filter(p => !p.downed);
@@ -7288,6 +7525,7 @@ function updateMonstersInner(dt, pl, hellStack) {
     if (m.sunMarkT > 0) m.sunMarkT -= dt;
     if (m.charmT > 0) { m.charmT -= dt; if (m.charmT <= 0) m.charmed = false; }
     if (m.bleedT > 0) { m.bleedT -= dt; damageMonster(m, m.bleedDps * dt, net.uid); if (!m.active) continue; }
+    if (m.aff) { mobAffixTick(m, dt); if (!m.active) continue; }
     if (m.freezeT > 0) { m.freezeT -= dt; continue; }
     if (m.stunT > 0) { m.stunT -= dt; continue; }
 
@@ -8079,6 +8317,8 @@ function renderMatch(now) {
         ctx.beginPath(); ctx.arc(m.x + m.r * 0.3, m.y - m.r * 0.12, Math.max(7, m.r * 0.15), 0, Math.PI * 2); ctx.fill();
       }
       if (m.stunT > 0) drawLoopVfx('stun_stars', m.x, m.y - m.r - 12, 0, Math.max(24, m.r * 0.65), now);
+      if (m.aff) drawMobAffixes(m, now);
+      if (typeof drawNewMobExtras === 'function') drawNewMobExtras(m, def, now);
       continue;
     }
 
@@ -8570,7 +8810,7 @@ function buildLevelUpCards() {
   }
 
   pool.sort(() => Math.random() - 0.5);
-  let chosen = pool.slice(0, 3);
+  let chosen = pool.slice(0, ascendRule('cards2') ? 2 : 3); // Leo Tháp bậc 20+: chỉ 2 thẻ
   if (!chosen.length) {
     chosen = [
       { kind:'refine', id:'r', name:'Tinh Luyện', icon:'💠', desc:`Mọi thứ đã tối đa! +${Math.round(BALANCE.refine.dmg*100)}% sát thương, +${Math.round(BALANCE.refine.hp*100)}% máu tối đa (cộng dồn)` },
@@ -8782,6 +9022,7 @@ function grantMatchRewards(win) {
 
     }
   }
+  modeRewards(win, me);
   persistSave();
   game.lastMasteryGain = masteryGain;
   return masteryGain;
@@ -8858,7 +9099,7 @@ function renderMenu() {
     const hUri = ASSETS['heroes/' + h.id];
     const avaHtml = hUri ? `<img class="hero-ava" src="${hUri}" alt="" />` : `<span>${h.icon}</span>`;
     d.innerHTML = `
-      <div class="hero-title">${avaHtml}<span>${h.name}</span>${ok ? `<span style="margin-left:auto;font-size:10px;color:#fde047;">Lv.${m.lv}</span>` : '<span style="margin-left:auto;">🔒</span>'}</div>
+      <div class="hero-title">${avaHtml}<span>${h.name}</span>${ok ? `<span style="margin-left:auto;font-size:10px;color:#fde047;">${(save.ascendHero && save.ascendHero[h.id]) ? `<span style="color:#c4b5fd;">🗼${save.ascendHero[h.id]}</span> ` : ''}Lv.${m.lv}</span>` : '<span style="margin-left:auto;">🔒</span>'}</div>
       <div class="hero-role">${h.role} | ${h.sig.name}</div>
       <div class="hero-desc">${ok ? h.passiveDesc : `Mở khóa: ${h.unlockDesc}`}</div>
     `;
@@ -8882,6 +9123,7 @@ function renderMenu() {
   renderShop();
   renderMastery();
   renderQuests();
+  renderModeUi();
 }
 
 // Bộ biểu tượng neon phong cách Anima Squad cho 17 mục Cửa Hàng
@@ -9071,7 +9313,7 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
 
 document.getElementById('btn-play-solo').addEventListener('click', () => {
   SFX.init();
-  startSoloMatch(selHeroIdx, selMapIdx, document.getElementById('sel-diff').value);
+  startSoloMatch(selHeroIdx, selMapIdx, modeDiff(selMode, document.getElementById('sel-diff').value));
 });
 document.getElementById('btn-create-room').addEventListener('click', async () => {
   const err = document.getElementById('menu-err'); err.style.display = 'none';
@@ -9091,7 +9333,7 @@ document.getElementById('btn-start-online').addEventListener('click', () => {
   if (old.length) { menuError(`${old.map(p => p.name || '?').join(', ')} đang dùng bản game cũ. Nhờ họ tải lại trang (Ctrl+F5) rồi vào lại phòng.`); return; }
   menuError('');
   net.fb.dbM.update(net.fb.dbM.ref(net.fb.db, `rooms/${net.roomCode}/meta`), {
-    status: 'playing', mapIdx: selMapIdx, diff: document.getElementById('sel-diff').value, elapsed: 0, round: (game.meta?.round || 0) + 1,
+    status: 'playing', mapIdx: selMapIdx, diff: modeDiff(selMode, document.getElementById('sel-diff').value), mode: modeAvail(selMode) ? selMode : 'normal', ascend: selMode === 'ascend' ? Math.min(selAscend, ascendMaxPick()) : 0, elapsed: 0, round: (game.meta?.round || 0) + 1,
     ver: GAME_VERSION, curses: selCurses.slice(), progS: roomProgS(selCurses.includes('bare'))
   });
 });
@@ -9139,6 +9381,13 @@ document.getElementById('btn-curses').addEventListener('click', () => {
 });
 document.getElementById('sel-diff').addEventListener('change', () => renderCursePanel());
 renderCursePanel();
+document.getElementById('sel-mode').addEventListener('change', (e) => { selMode = e.target.value; saveModeSel(); renderModeUi(); syncRoomMode(); });
+document.getElementById('sel-ascend').addEventListener('change', (e) => { selAscend = parseInt(e.target.value, 10) || 1; saveModeSel(); renderModeUi(); syncRoomMode(); });
+function syncRoomMode() {
+  if (!net.roomCode || !net.isHost || !net.fb || (game.meta && game.meta.status === 'playing')) return;
+  net.fb.dbM.update(net.fb.dbM.ref(net.fb.db, `rooms/${net.roomCode}/meta`), { mode: selMode, ascend: selAscend }).catch(() => {});
+}
+renderModeUi();
 function menuError(msg) { const err = document.getElementById('menu-err'); err.textContent = msg; err.style.display = msg ? 'block' : 'none'; }
 document.getElementById('btn-login').addEventListener('click', async () => {
   menuError('');
