@@ -583,7 +583,7 @@ const FIREBASE_SDK_BASE = 'https://www.gstatic.com/firebasejs/10.12.0';
 const URLP = new URLSearchParams(window.location.search);
 const PARAM_SOLO = URLP.get('solo') === '1';
 const PARAM_HERO = Math.max(0, Math.min(9, parseInt(URLP.get('hero') || '0', 10) || 0));
-const PARAM_MAP = Math.max(0, Math.min(4, parseInt(URLP.get('map') || '0', 10) || 0));
+const PARAM_MAP = Math.max(0, Math.min(99, parseInt(URLP.get('map') || '0', 10) || 0));
 const FAST_MULT = URLP.get('fast') === '1' ? 5 : 1;
 const PARAM_GOLD = parseInt(URLP.get('gold') || '0', 10) || 0;
 const PARAM_UNLOCK_ALL = URLP.get('unlock') === 'all';
@@ -716,12 +716,12 @@ const BALANCE = {
       { id:'burrower', name:'Đào Đất',        r:48, hpM:1.5, dmgM:1.5, spd:210, expM:2.0, fromMin:8, color:'#d97706', kind:'burrow' },
       { id:'ptero',    name:'Quái Bay',       r:44, hpM:1.0, dmgM:1.0, spd:210, expM:1.5, fromMin:9, color:'#38bdf8', kind:'flyer' },
       // 3 Tinh anh (r: 95-115) + Trùm nhỏ (165) + Trùm lớn (280)
-      { id:'el_stomp', name:'Quái Dậm Đất',   r:105,hpM:15,  dmgM:1.8, spd:185, expM:15,  fromMin:2, color:'#facc15', kind:'elite_stomp' },
-      { id:'el_arty',  name:'Quái Bắn Pháo',  r:98, hpM:15,  dmgM:1.7, spd:170, expM:15,  fromMin:2, color:'#f97316', kind:'elite_arty' },
-      { id:'el_beetle',name:'Bọ Cánh Cứng',   r:108,hpM:15,  dmgM:2.0, spd:210, expM:15,  fromMin:2, color:'#ef4444', kind:'elite_dash' },
-      { id:'miniboss', name:'TRÙM NHỎ',       r:165,hpM:120, dmgM:2.4, spd:195, expM:60,  fromMin:5, color:'#f43f5e', kind:'miniboss' },
-      { id:'bigboss',  name:'ĐẠI TRÙM',       r:280,hpM:600, dmgM:3.0, spd:190, expM:200, fromMin:15,color:'#dc2626', kind:'bigboss' },
-      { id:'vase',     name:'Bình Cổ',        r:42, hpM:3,   dmgM:0,   spd:0,   expM:0,   fromMin:99, color:'#fbbf24', kind:'vase' }
+      { id:'el_stomp', name:'Quái Dậm Đất',   r:105,hpM:15,  dmgM:1.8, spd:185, expM:15,  fromMin:2, color:'#facc15', kind:'elite_stomp', tier:'elite' },
+      { id:'el_arty',  name:'Quái Bắn Pháo',  r:98, hpM:15,  dmgM:1.7, spd:170, expM:15,  fromMin:2, color:'#f97316', kind:'elite_arty', tier:'elite' },
+      { id:'el_beetle',name:'Bọ Cánh Cứng',   r:108,hpM:15,  dmgM:2.0, spd:210, expM:15,  fromMin:2, color:'#ef4444', kind:'elite_dash', tier:'elite' },
+      { id:'miniboss', name:'TRÙM NHỎ',       r:165,hpM:120, dmgM:2.4, spd:195, expM:60,  fromMin:5, color:'#f43f5e', kind:'miniboss', tier:'mini' },
+      { id:'bigboss',  name:'ĐẠI TRÙM',       r:280,hpM:600, dmgM:3.0, spd:190, expM:200, fromMin:15,color:'#dc2626', kind:'bigboss', tier:'boss' },
+      { id:'vase',     name:'Bình Cổ',        r:42, hpM:3,   dmgM:0,   spd:0,   expM:0,   fromMin:99, color:'#fbbf24', kind:'vase', tier:'prop' }
     ]
   },
   spawn: {
@@ -1404,12 +1404,15 @@ const AUGMENTS = [
 
 // 4 Bản đồ
 const MAPS = [
-  { id:1, name:'Khu Kho Bãi',        icon:'🏭', bg:'#141e2e', grid:'rgba(34,211,238,0.07)', feature:'fountain', bossName:'Sâu Đất Khổng Lồ', bossId:'worm', desc:'Đài Phun Hồi Máu giữa bản đồ. Trùm: Sâu Đất đào hầm (phá hầm để ép trồi lên).' },
-  { id:2, name:'Ngoại Ô',            icon:'🌆', bg:'#1f1c2e', grid:'rgba(244,114,182,0.07)',feature:'ion',      bossName:'Quái Cá Mập Máu',  bossId:'evil_shark', desc:'Nhặt Pin nạp Pháo Ion quét sạch quái. Trùm: Quái Cá Mập Máu hung bạo.' },
-  { id:3, name:'Phòng Thí Nghiệm',   icon:'🧪', bg:'#102630', grid:'rgba(103,232,249,0.08)',feature:'cryo',     bossName:'Nữ Hoàng Hư Không',bossId:'void_queen', desc:'2 Bom Băng đóng băng diện rộng. Trùm: Nữ Hoàng Hư Không 2 dạng.' },
-  { id:4, name:'Bãi Đổ Bộ',          icon:'🛸', bg:'#241424', grid:'rgba(250,204,21,0.07)', feature:'captain',  bossName:'Chiến Thần Diệt Vong',bossId:'warlord', desc:'NPC Nữ Thuyền Trưởng đánh cùng. Trùm: Chiến Thần 2 giai đoạn chém toàn màn.' }
+  { id:1, name:'Khu Kho Bãi',        icon:'🏭', bg:'#141e2e', grid:'rgba(34,211,238,0.07)', feature:'fountain', bossName:'Sâu Đất Khổng Lồ', bossId:'worm', bossKind:0, desc:'Đài Phun Hồi Máu giữa bản đồ. Trùm: Sâu Đất đào hầm (phá hầm để ép trồi lên).' },
+  { id:2, name:'Ngoại Ô',            icon:'🌆', bg:'#1f1c2e', grid:'rgba(244,114,182,0.07)',feature:'ion',      bossName:'Quái Cá Mập Máu',  bossId:'evil_shark', bossKind:1, desc:'Nhặt Pin nạp Pháo Ion quét sạch quái. Trùm: Quái Cá Mập Máu hung bạo.' },
+  { id:3, name:'Phòng Thí Nghiệm',   icon:'🧪', bg:'#102630', grid:'rgba(103,232,249,0.08)',feature:'cryo',     bossName:'Nữ Hoàng Hư Không',bossId:'void_queen', bossKind:2, desc:'2 Bom Băng đóng băng diện rộng. Trùm: Nữ Hoàng Hư Không 2 dạng.' },
+  { id:4, name:'Bãi Đổ Bộ',          icon:'🛸', bg:'#241424', grid:'rgba(250,204,21,0.07)', feature:'captain',  bossName:'Chiến Thần Diệt Vong',bossId:'warlord', bossKind:3, desc:'NPC Nữ Thuyền Trưởng đánh cùng. Trùm: Chiến Thần 2 giai đoạn chém toàn màn.' }
 ];
 
+// Đại Trùm theo loại (không theo map đang chơi), để một map gọi được trùm của map khác (Vô Tận, Liên Hoàn Trùm).
+// Thứ tự 0-3 giữ đúng thứ tự chiêu cũ trong bossAttack.
+const BOSS_KINDS = MAPS.map(mp => ({ id: mp.bossId, name: mp.bossName }));
 const DIFFS = BALANCE.difficulty;
 // ============ LỜI NGUYỀN TỰ CHỌN ([TỰ ĐẶT] toàn bộ: tên, luật, hệ số, phần thưởng) ============
 // gold: phần vàng cộng thêm (cộng dồn, nhân vào toàn bộ vàng cuối trận). noBR: không dùng ở Thử Thách Trùm (chế độ đó không sinh quái thường).
@@ -1669,6 +1672,20 @@ function shopVal(id) {
 // ============================================================================
 
 const MONSTER_DEFS = BALANCE.enemies.types;
+// Bậc của từng loại quái: 0 thường, 1 tinh anh, 2 Trùm Nhỏ, 3 Đại Trùm, 4 vật thể (bình). Mọi chỗ phân biệt loại quái dùng bậc này
+// thay cho số thứ tự cố định (0-9 thường, 10-12 tinh anh, 13, 14, 15), để thêm loại mới ở cuối bảng không làm sai luật cũ.
+const MOB_TIER_RANK = { normal: 0, elite: 1, mini: 2, boss: 3, prop: 4 };
+const MOB_RANK = [];
+function rebuildMobRanks() { MOB_RANK.length = 0; for (const d of MONSTER_DEFS) MOB_RANK.push(MOB_TIER_RANK[d.tier || 'normal']); }
+// Mỗi Đại Trùm có mã loại riêng (cùng chỉ số với ĐẠI TRÙM gốc ở ô 14) để máy khách biết vẽ ảnh nào
+const BOSS_TYPE_BASE = MONSTER_DEFS.length;
+BOSS_KINDS.forEach((bk, i) => MONSTER_DEFS.push(Object.assign({}, MONSTER_DEFS[14], { bossKind: i, bossName: bk.name })));
+rebuildMobRanks();
+function bossTypeOf(kind) { return BOSS_TYPE_BASE + kind; }
+function bossKindOf(m) { const d = MONSTER_DEFS[m.type]; return d && typeof d.bossKind === 'number' ? d.bossKind : (MAPS[game.mapIdx] || MAPS[0]).bossKind; }
+function bossNameOf(m) { return (BOSS_KINDS[bossKindOf(m)] || BOSS_KINDS[0]).name; }
+function spawnBoss(kind, x, y) { return spawnMob(bossTypeOf(kind), x, y); }
+function mapBossKind() { return (MAPS[game.mapIdx] || MAPS[0]).bossKind; }
 BALANCE.heroes = HEROES;
 BALANCE.augments = AUGMENTS;
 
@@ -2438,7 +2455,7 @@ function vfxOr(name, x, y, r, color) {
 function mobContactDmg(m) {
   if (net.isHost && m.dmg > 0) return m.dmg;
   const d = MONSTER_DEFS[m.type] || MONSTER_DEFS[0], min = game.elapsed / 60;
-  return BALANCE.enemies.dmgAtMin(min) * (d.dmgM || 1) * (m.type >= 10 ? diffSkillMult(game.diff, min) : diffDmgMult(game.diff, min));
+  return BALANCE.enemies.dmgAtMin(min) * (d.dmgM || 1) * (MOB_RANK[m.type] >= 1 ? diffSkillMult(game.diff, min) : diffDmgMult(game.diff, min));
 }
 // Quái chạm lính/súng: trừ máu (máy chủ lính tự tính, quái không đổi hướng)
 function summonHurt(s, dt, rr) {
@@ -2449,7 +2466,7 @@ function summonHurt(s, dt, rr) {
   let n = 0;
   for (let i = 0; i < _qBuf.length && n < ANT.hurtMax; i++) {
     const m = _qBuf[i];
-    if (!m.active || m.burrowed || m.type === 15) continue;
+    if (!m.active || m.burrowed || MOB_RANK[m.type] === 4) continue;
     const rad = (m.r || 14) + rr;
     if ((m.x - s.x) ** 2 + (m.y - s.y) ** 2 > rad * rad) continue;
     s.hp -= mobContactDmg(m); n++;
@@ -2489,12 +2506,12 @@ function antPromote(me, s) {
 // Quái chết gần Chủ Bầy (ai giết cũng tính): 30% hóa kiến lính, tinh anh & trùm nhỏ chắc chắn.
 // Chết trong vùng Dịch Hạch: chắc chắn hóa lính; bầy đầy thì nâng 1 kiến lính lên chiến binh.
 function antOnKill(me, x, y, type) {
-  if (me.downed || type === 14 || type === 15) return;
+  if (me.downed || MOB_RANK[type] === 3 || MOB_RANK[type] === 4) return;
   const zones = game.antZones || [];
   let inZone = false;
   for (const z of zones) if ((x - z.x) ** 2 + (y - z.y) ** 2 <= z.r * z.r) { inZone = true; break; }
   if (!inZone && (x - me.x) ** 2 + (y - me.y) ** 2 > ANT.convertR * ANT.convertR) return;
-  if (!inZone && type < 10 && Math.random() >= ANT.chance) return;
+  if (!inZone && MOB_RANK[type] < 1 && Math.random() >= ANT.chance) return;
   if (antSlots() + 1 <= ANT.cap) { antSpawn(me, x, y, false); return; }
   if (inZone) { const s = game.summons.find(q => q.k === 0); if (s) antPromote(me, s); }
 }
@@ -2756,7 +2773,7 @@ function bvTick(me, dt, st) {
       for (let i = 0; i < _qBuf.length; i++) {
         const m = _qBuf[i]; if (!m.active) continue;
         const d = (m.x - s.x) ** 2 + (m.y - s.y) ** 2;
-        if (m.type >= 13) { if (d < tbd) { tbd = d; tb = m; } } else if (d < td) { td = d; t = m; }
+        if (MOB_RANK[m.type] >= 2) { if (d < tbd) { tbd = d; tb = m; } } else if (d < td) { td = d; t = m; }
       }
       if (!t) t = tb;
       if (!t) continue;
@@ -2892,7 +2909,7 @@ function rcTeamHeal(me, pct) {
 function rcNearestOrSelf(me, r = 900) {
   queryNear(me.x, me.y, r, _qBuf);
   let t = null, bv = -1;
-  for (let i = 0; i < _qBuf.length; i++) { const m = _qBuf[i]; if (m.active && m.type !== 15 && (m.maxHp || 0) > bv) { bv = m.maxHp || 0; t = m; } }
+  for (let i = 0; i < _qBuf.length; i++) { const m = _qBuf[i]; if (m.active && MOB_RANK[m.type] !== 4 && (m.maxHp || 0) > bv) { bv = m.maxHp || 0; t = m; } }
   return t ? { x: t.x, y: t.y } : { x: me.x, y: me.y };
 }
 // F "Lật Bài": lật cả tay, mỗi loại tay ra một chiêu. fromR: lật tự động trong Tất Tay.
@@ -2975,7 +2992,7 @@ function rcFlip(me, fromR = false) {
       const L = _qBuf.slice();
       for (const m of L) {
         if (!m.active) continue;
-        if (m.type < 13 || m.type === 15 || cat === 9) hit(m, M[8], 'rc_exec', 99);
+        if (MOB_RANK[m.type] < 2 || MOB_RANK[m.type] === 4 || cat === 9) hit(m, M[8], 'rc_exec', 99);
         else hit(m, M[8], 'rc_sf', 0.25);
       }
       vfxOr('raccoon_royal', me.x, me.y, RACCOON.wipeR * 0.6, '#fde047');
@@ -3009,7 +3026,7 @@ function rcPull(x, y, r) {
   if (!net.isHost) return;
   queryNear(x, y, r, _qBuf);
   for (const m of _qBuf) {
-    if (!m.active || m.type >= 13) continue;
+    if (!m.active || MOB_RANK[m.type] >= 2) continue;
     const dx = x - m.x, dy = y - m.y, d = Math.hypot(dx, dy) || 1, mv = Math.min(d - 40, r * 0.6);
     if (mv > 0) { m.x += dx / d * mv; m.y += dy / d * mv; }
   }
@@ -3962,7 +3979,7 @@ function triggerHeroR() {
       queryNear(me.x, me.y, 900, _qBuf);
       for (const m of _qBuf) {
         const ka = Math.atan2(m.y - me.y, m.x - me.x);
-        if (m.type < 13) { m.x += Math.cos(ka) * 120; m.y += Math.sin(ka) * 120; }
+        if (MOB_RANK[m.type] < 2) { m.x += Math.cos(ka) * 120; m.y += Math.sin(ka) * 120; }
         applyHitToMonster(me, m, d, 'R');
       }
       spawnVfx('dove_r', me.x, me.y, 0, 850);
@@ -4342,7 +4359,7 @@ function tickMechaBear(me, dt) {
   // Gấu Máy [GỐC LoL Swarm]: ưu tiên lao tới quái có MÁU HIỆN TẠI CAO NHẤT trong tầm 650 quanh người chơi
   let tgt = null, bestHp = -1;
   for (const m of monsterPool) {
-    if (!m.active || m.type === 15) continue;
+    if (!m.active || MOB_RANK[m.type] === 4) continue;
     const d2 = (m.x - me.x) ** 2 + (m.y - me.y) ** 2;
     if (d2 <= 650 * 650 && m.hp > bestHp) { bestHp = m.hp; tgt = m; }
   }
@@ -4555,7 +4572,7 @@ function fireSubWeapon(me, wid, lv, evo, dmg, aimA, effArea, ws, extraP) {
       queryNear(me.x, me.y, rad, _qBuf);
       for (let i = 0; i < _qBuf.length; i++) {
         const m = _qBuf[i];
-        const d = m.type < 10 ? m.hp + 99 : dmg;
+        const d = MOB_RANK[m.type] < 1 ? m.hp + 99 : dmg;
         applyHitToMonster(me, m, d, wid);
       }
       game.zones.push({ kind:'player_aoe', x:me.x, y:me.y, r:rad, life:0.35, maxLife:0.35, color:'#f43f5e' });
@@ -4659,7 +4676,7 @@ function applyHitToMonster(attacker, m, baseDmg, wid, slow = 0, stun = 0, bleed 
   const d = Math.hypot(m.x - attacker.x, m.y - attacker.y);
   if (hasAug(attacker, 'long_range')) dmg *= 1 + Math.min(0.3, d / 1600);
   if (hasAug(attacker, 'close_range')) dmg *= 1 + Math.max(0, 0.3 - d / 1000);
-  if (hasAug(attacker, 'elite_hunter') && m.type >= 10) dmg *= 1.3;
+  if (hasAug(attacker, 'elite_hunter') && MOB_RANK[m.type] >= 1) dmg *= 1.3;
 
   // Thỏ Kiếm Passive "Kiếm Ngọc": +0%..+15% ST theo khoảng cách (nhân theo vùng); khiên = 25% ST gây ra giảm dần trong 1s
   if (attacker.heroId === 'bunny_blade') {
@@ -4743,21 +4760,21 @@ function distSeg(px, py, x1, y1, x2, y2) {
 function applyKillLoot(x, y, type, expVal, attId, wid, onHost) {
   game.kills++;
   save.stats.kills++;
-  if (type === 13 && hellCfg(game.diff) && net.isHost) game.reliefT = hellCfg(game.diff).reliefAfterMini; // [TỰ ĐẶT] hạ Trùm nhỏ: được thở 8s
+  if (MOB_RANK[type] === 2 && hellCfg(game.diff) && net.isHost) game.reliefT = hellCfg(game.diff).reliefAfterMini; // [TỰ ĐẶT] hạ Trùm nhỏ: được thở 8s
   if (save.stats.kills >= 500) completeQuest('q_crit');
   if (save.stats.kills >= 25000) completeQuest('q_kills25k');
   const def = MONSTER_DEFS[type] || MONSTER_DEFS[0];
   if (!onHost) {
-    spawnParts(x, y, def.color, type >= 10 ? 24 : 9, 190, 0.48, type >= 10 ? 6 : 4);
-    if (type >= 10) spawnVfx('elite_death', x, y, 0, Math.max(120, def.r * 1.6));
+    spawnParts(x, y, def.color, MOB_RANK[type] >= 1 ? 24 : 9, 190, 0.48, MOB_RANK[type] >= 1 ? 6 : 4);
+    if (MOB_RANK[type] >= 1) spawnVfx('elite_death', x, y, 0, Math.max(120, def.r * 1.6));
     else if ((game.curFps || 60) >= 50) spawnVfx('enemy_death', x, y, 0, Math.max(50, def.r * 1.25));
   }
   const me = game.players[net.uid];
   if (me && me.heroId === 'ant_brood' && game.phase === 'playing') antOnKill(me, x, y, type); // [TỰ ĐẶT] Vua Bầy Đàn
   if (me && attId === me.id) {
     if (me.heroId === 'cat_gunner') {
-      if (type === 15) { /* bình cổ không tính */ }
-      else if (type >= 10) { me.frenzyProcs = (me.frenzyProcs || 0) + 1; me.frenzyT = 8.0; }
+      if (MOB_RANK[type] === 4) { /* bình cổ không tính */ }
+      else if (MOB_RANK[type] >= 1) { me.frenzyProcs = (me.frenzyProcs || 0) + 1; me.frenzyT = 8.0; }
       else {
         me.frenzyKills++;
         if (me.frenzyKills >= 70) { me.frenzyKills = 0; me.frenzyProcs = (me.frenzyProcs || 0) + 1; me.frenzyT = 8.0; }
@@ -4768,15 +4785,15 @@ function applyKillLoot(x, y, type, expVal, attId, wid, onHost) {
     if (hasAug(me, 'fish_feast') && Math.random() < 0.25) game.orbs.push({ x, y, val: 15, kind: 'heal' });
     if (wid === 'metro_train' && me.evolved.metro_train && Math.random() < 0.35) game.orbs.push({ x, y, val: 10, kind: 'gold' });
     if (wid === 'obliterate' && me.evolved.obliterate && Math.random() < 0.4) game.orbs.push({ x, y, val: 15, kind: 'gold' });
-    if (type >= 10 && type < 13 && hasAug(me, 'elite_hunter')) game.zones.push({ kind:'mine', wid:'aug', from:me.id, x, y, r:150, dmg:140, life:1.0, maxLife:1.0, pulses:1 });
+    if (MOB_RANK[type] >= 1 && MOB_RANK[type] < 2 && hasAug(me, 'elite_hunter')) game.zones.push({ kind:'mine', wid:'aug', from:me.id, x, y, r:150, dmg:140, life:1.0, maxLife:1.0, pulses:1 });
   }
   // Rơi EXP
   game.orbs.push({ x, y, val: expVal, kind: 'exp' });
   // Tinh Anh / Trùm nhỏ -> Thẻ Truy Cập + Vàng
-  if (type >= 10 && type <= 13) {
+  if (MOB_RANK[type] >= 1 && MOB_RANK[type] <= 2) {
     game.orbs.push({ x, y, val: 1, kind: 'card' });
-    game.orbs.push({ x: x + 18, y, val: type === 13 ? 80 : 30, kind: 'gold' });
-    if (type < 13) {
+    game.orbs.push({ x: x + 18, y, val: MOB_RANK[type] === 2 ? 80 : 30, kind: 'gold' });
+    if (MOB_RANK[type] < 2) {
       save.stats.elites++;
       if (save.stats.elites >= 15) completeQuest('q_area');
     } else if (isHardPlus(game.diff)) {
@@ -4791,7 +4808,7 @@ function damageMonster(m, dmg, fromId, isCrit = false, slow = 0, stun = 0, bleed
   m.hp -= dmg;
   m.hitFlash = 0.08; // Nháy trắng 0.08s
   if (slow > 0) m.slowT = Math.max(m.slowT, slow);
-  if (stun > 0 && m.type < 13) m.stunT = Math.max(m.stunT, stun);
+  if (stun > 0 && MOB_RANK[m.type] < 2) m.stunT = Math.max(m.stunT, stun);
   if (bleed > 0) {
     m.bleedStacks = (m.bleedStacks || 0) + 1;
     m.bleedT = 8.0; m.bleedDps = bleed * m.bleedStacks;
@@ -4800,7 +4817,7 @@ function damageMonster(m, dmg, fromId, isCrit = false, slow = 0, stun = 0, bleed
 
   // Đẩy lùi nhẹ khi trúng
   const att = game.players[fromId];
-  if (att && m.type < 13) {
+  if (att && MOB_RANK[m.type] < 2) {
     const a = Math.atan2(m.y - att.y, m.x - att.x);
     m.x += Math.cos(a) * 10; m.y += Math.sin(a) * 10;
   }
@@ -4813,8 +4830,8 @@ function damageMonster(m, dmg, fromId, isCrit = false, slow = 0, stun = 0, bleed
 
     const def = MONSTER_DEFS[m.type] || MONSTER_DEFS[0];
     // Vỡ thành mảnh khi chết
-    spawnParts(m.x, m.y, def.color, m.type >= 10 ? 24 : 9, 190, 0.48, m.type >= 10 ? 6 : 4);
-    if (m.type >= 10) spawnVfx('elite_death', m.x, m.y, 0, Math.max(120, m.r * 1.6));
+    spawnParts(m.x, m.y, def.color, MOB_RANK[m.type] >= 1 ? 24 : 9, 190, 0.48, MOB_RANK[m.type] >= 1 ? 6 : 4);
+    if (MOB_RANK[m.type] >= 1) spawnVfx('elite_death', m.x, m.y, 0, Math.max(120, m.r * 1.6));
     else if ((game.curFps || 60) >= 50) spawnVfx('enemy_death', m.x, m.y, 0, Math.max(50, m.r * 1.25));
 
     if (att && wid === 'radiant' && att.evolved && att.evolved.radiant) dealAoE(att, m.x, m.y, 90, 55, 'radiant');
@@ -4831,13 +4848,13 @@ function damageMonster(m, dmg, fromId, isCrit = false, slow = 0, stun = 0, bleed
         }
       }
     }
-    if (m.type >= 10 && m.type <= 13) { game.hitStop = 0.05; SFX.explode(); }
+    if (MOB_RANK[m.type] >= 1 && MOB_RANK[m.type] <= 2) { game.hitStop = 0.05; SFX.explode(); }
 
     // Trùm lớn chết -> THẮNG!
-    if (m.type === 14) {
+    if (MOB_RANK[m.type] === 3) {
       game.hitStop = 0.08;
       SFX.evolve();
-      finishMatch(true, `Đã tiêu diệt ${MAPS[game.mapIdx].bossName}!`);
+      onBigBossDead(m);
     }
   }
 }
@@ -5617,7 +5634,7 @@ function buildMobSnapshot() {
   const per = Math.max(40, Math.floor(160 / Math.max(1, pl.length)));
   const chosen = new Set(), flat = [];
   const push = (m) => { if (chosen.has(m)) return; chosen.add(m); flat.push(m.id, m.type, Math.round(m.x), Math.round(m.y), Math.round(m.hp)); };
-  for (const m of monsterPool) if (m.active && m.type >= 10) push(m);
+  for (const m of monsterPool) if (m.active && MOB_RANK[m.type] >= 1) push(m);
   for (const p of pl) {
     const near = [];
     for (const m of monsterPool) {
@@ -5913,7 +5930,7 @@ function bossLater(m, t, f) { (m.bq || (m.bq = [])).push({ t, f }); }
 function bossAim(m, tgt) { return Math.atan2(tgt.y - m.y, tgt.x - m.x); }
 
 function bossAttack(m, tgt) {
-  const p2 = !!m.phase2, D = m.dmg, mi = game.mapIdx;
+  const p2 = !!m.phase2, D = m.dmg, mi = bossKindOf(m);
   m.bossAtk = (m.bossAtk || 0) + 1;
   const aliveTgt = () => { // người gần nhất còn đứng (mục tiêu có thể đã gục giữa các bước chiêu)
     let best = tgt, bd = Infinity;
@@ -6006,9 +6023,14 @@ function bossAttack(m, tgt) {
   }
 }
 
+// Đại Trùm chết: thắng trận (chế độ Vô Tận / Liên Hoàn Trùm thay bằng luật riêng)
+function onBigBossDead(m) {
+  if (typeof modeOnBossDead === 'function' && modeOnBossDead(m)) return;
+  finishMatch(true, `Đã tiêu diệt ${bossNameOf(m)}!`);
+}
 const BOSS_SPRITE_KEYS = ['boss_worm', 'boss_shark', 'boss_queen', 'boss_queen2', 'boss_warlord'];
 function bossSpriteKey(m) {
-  const mi = game.mapIdx;
+  const mi = bossKindOf(m);
   if (mi === 2) return (m.hp < m.maxHp * 0.5) ? 'boss_queen2' : 'boss_queen'; // Nữ Hoàng đổi dạng dưới 50% máu
   return ['boss_worm', 'boss_shark', null, 'boss_warlord'][mi] || 'bigboss';
 }
@@ -6107,12 +6129,12 @@ function spawnMob(type, nearX, nearY) {
   const pCount = Math.max(1, Object.keys(game.players).length);
   const baseHp = BALANCE.enemies.hpAtMin(min);
   const baseDmg = BALANCE.enemies.dmgAtMin(min);
-  const coopHpM = type >= 10 ? BALANCE.coop.bossHpMult(pCount) : 1;
-  const hpM = type === 14 ? bossHpMult(game.diff) : diffHpMult(game.diff, min);
+  const coopHpM = MOB_RANK[type] >= 1 ? BALANCE.coop.bossHpMult(pCount) : 1;
+  const hpM = MOB_RANK[type] === 3 ? bossHpMult(game.diff) : diffHpMult(game.diff, min);
   let hp = baseHp * def.hpM * hpM * coopHpM;
-  if (type < 13 && hasCurse('ironhide')) hp *= CURSE_BY_ID.ironhide.hp; // Lời nguyền Da Thép
-  if (type >= 13 && hasCurse('tyrant')) hp *= CURSE_BY_ID.tyrant.hp;    // Lời nguyền Bạo Chúa
-  const dmg = baseDmg * def.dmgM * (type >= 10 ? diffSkillMult(game.diff, min) : diffDmgMult(game.diff, min));
+  if (MOB_RANK[type] < 2 && hasCurse('ironhide')) hp *= CURSE_BY_ID.ironhide.hp; // Lời nguyền Da Thép
+  if (MOB_RANK[type] >= 2 && hasCurse('tyrant')) hp *= CURSE_BY_ID.tyrant.hp;    // Lời nguyền Bạo Chúa
+  const dmg = baseDmg * def.dmgM * (MOB_RANK[type] >= 1 ? diffSkillMult(game.diff, min) : diffDmgMult(game.diff, min));
 
   const a = Math.random() * Math.PI * 2;
   const spawnDist = (game.viewW || BALANCE.camera.defaultViewW) * 0.56 + 180;
@@ -6612,8 +6634,8 @@ function getObjectives(me) {
   if (game.mapIdx === 1 && game.carryFuel) out.push({ x:game.ionCannon.x, y:game.ionCannon.y, icon:'⚡', color:'#38bdf8', label:'Đang cầm pin: mang tới bệ Pháo Ion', ready:true, hot:true });
   for (const o of game.orbs) if (o.kind === 'card') out.push({ x:o.x, y:o.y, icon:'💳', color:'#facc15', label:'Thẻ Truy Cập: nhặt để tiến hóa/nâng cấp', ready:true, hot:true });
   for (const m of monsterPool) {
-    if (!m.active || m.type < 10 || m.type === 15) continue;
-    out.push({ x:m.x, y:m.y, icon: m.type === 14 ? '💀' : (m.type === 13 ? '👹' : '⭐'), color: m.type >= 13 ? '#ef4444' : '#facc15', label: m.type === 14 ? `Đại trùm ${MAPS[mi].bossName}` : (m.type === 13 ? 'Trùm nhỏ (rơi Thẻ Truy Cập)' : `Tinh anh ${MONSTER_DEFS[m.type].name} (rơi Thẻ Truy Cập)`), ready:true, enemy:true });
+    if (!m.active || MOB_RANK[m.type] < 1 || MOB_RANK[m.type] === 4) continue;
+    out.push({ x:m.x, y:m.y, icon: MOB_RANK[m.type] === 3 ? '💀' : (MOB_RANK[m.type] === 2 ? '👹' : '⭐'), color: MOB_RANK[m.type] >= 2 ? '#ef4444' : '#facc15', label: MOB_RANK[m.type] === 3 ? `Đại trùm ${bossNameOf(m)}` : (MOB_RANK[m.type] === 2 ? 'Trùm nhỏ (rơi Thẻ Truy Cập)' : `Tinh anh ${MONSTER_DEFS[m.type].name} (rơi Thẻ Truy Cập)`), ready:true, enemy:true });
   }
   if (me) for (const o of out) o.dist = Math.hypot(o.x - me.x, o.y - me.y);
   return out;
@@ -6698,7 +6720,7 @@ function startMatchLocal() {
   // Boss Rush: sinh ngay Trùm lớn!
   if (game.diff === 'bossrush' && net.isHost && me) {
     game.bigBossSpawned = true;
-    const b = spawnMob(14, me.x, me.y);
+    const b = spawnBoss(mapBossKind(), me.x, me.y);
     if (b) { b.x = me.x + 320; b.y = me.y; }
     SFX.boss();
     showEvoBanner(`💀 THỬ THÁCH TRÙM: ${MAPS[game.mapIdx].bossName.toUpperCase()}!`);
@@ -7096,7 +7118,7 @@ function updateMatch(dt, now) {
           if (b.armed <= 0) {
             b.cd = BALANCE.objects.cryoCd;
             queryNear(b.x, b.y, BALANCE.objects.cryoR, _qBuf);
-            for (const m of _qBuf) m.freezeT = m.type >= 13 ? BALANCE.objects.cryoStun * 0.2 : (m.type >= 10 ? BALANCE.objects.cryoStun * 0.5 : BALANCE.objects.cryoStun);
+            for (const m of _qBuf) m.freezeT = MOB_RANK[m.type] >= 2 ? BALANCE.objects.cryoStun * 0.2 : (MOB_RANK[m.type] >= 1 ? BALANCE.objects.cryoStun * 0.5 : BALANCE.objects.cryoStun);
             game.zones.push({ kind:'player_aoe', x:b.x, y:b.y, r:BALANCE.objects.cryoR, life:0.6, maxLife:0.6, color:'#67e8f9' });
             completeQuest('q_cryo');
             SFX.explode(); showEvoBanner('❄️ BOM BĂNG KÍCH HOẠT!');
@@ -7143,7 +7165,7 @@ function updateMatch(dt, now) {
       }
       if (hasCurse('horde')) { rateNow *= CURSE_BY_ID.horde.mult; capNow = Math.round(capNow * CURSE_BY_ID.horde.mult); } // Lời nguyền Bầy Đàn
       let aliveCnt = 0, bossAlive = false;
-      for (const mm of monsterPool) { if (!mm.active) continue; if (mm.type < 10) aliveCnt++; else if (mm.type === 14) bossAlive = true; }
+      for (const mm of monsterPool) { if (!mm.active) continue; if (MOB_RANK[mm.type] < 1) aliveCnt++; else if (MOB_RANK[mm.type] === 3) bossAlive = true; }
       if (bossAlive) rateNow *= BALANCE.bossFight.spawnMult; // Đ6: trận Đại Trùm tập trung hơn
       game.spawnAcc += timeDt * rateNow;
       while (game.spawnAcc >= 1) {
@@ -7170,7 +7192,7 @@ function updateMatch(dt, now) {
       if (game.elapsed >= 600 && !game.mini10Done) { game.mini10Done = true; spawnMob(13, me.x, me.y); SFX.boss(); showEvoBanner('👹 TRÙM NHỎ PHÚT 10 XUẤT HIỆN!'); }
       if (game.elapsed >= MATCH_DURATION && !game.bigBossSpawned) {
         game.bigBossSpawned = true;
-        spawnMob(14, me.x, me.y);
+        spawnBoss(mapBossKind(), me.x, me.y);
         SFX.boss();
         showEvoBanner(`💀 ĐẠI TRÙM ${MAPS[game.mapIdx].bossName.toUpperCase()} XUẤT HIỆN!`);
       }
@@ -7337,9 +7359,9 @@ function updateMonstersInner(dt, pl, hellStack) {
       }
       if (kind === 'bigboss' && !m.phase2 && m.hp < m.maxHp * 0.5) {
         m.phase2 = true; m.r = 320; m.spd *= 1.18;
-        if (game.mapIdx === 3 && game.floodX === null) { game.floodX = WORLD_SIZE; showEvoBanner('🌊 NƯỚC BIỂN ĐANG TRÀN TỪ PHÍA ĐÔNG! CHẠY SANG PHÍA TÂY!'); }
-        if (game.mapIdx === 3) m.enrageT = 0; // Trùm 2 giai đoạn Bãi Đổ Bộ đếm lại đồng hồ nổi giận
-        showEvoBanner(`🔥 ${MAPS[game.mapIdx].bossName.toUpperCase()} BƯỚC VÀO GIAI ĐOẠN 2!`);
+        if (bossKindOf(m) === 3 && game.mapIdx === 3 && game.floodX === null) { game.floodX = WORLD_SIZE; showEvoBanner('🌊 NƯỚC BIỂN ĐANG TRÀN TỪ PHÍA ĐÔNG! CHẠY SANG PHÍA TÂY!'); }
+        if (bossKindOf(m) === 3) m.enrageT = 0; // Trùm 2 giai đoạn Bãi Đổ Bộ đếm lại đồng hồ nổi giận
+        showEvoBanner(`🔥 ${bossNameOf(m).toUpperCase()} BƯỚC VÀO GIAI ĐOẠN 2!`);
       }
       m.x += (dx / dist) * spd * dt; m.y += (dy / dist) * spd * dt;
       // Hàng đợi bước chiêu (chỉ chủ phòng/chơi đơn chạy; khách thấy qua vùng cảnh báo + đạn đã đồng bộ sẵn)
@@ -7378,15 +7400,15 @@ function updateMonstersInner(dt, pl, hellStack) {
       else if (!isSolid(m.x, _py)) m.y = _py;
       else { m.x = _px; m.y = _py; }
     }
-    if (game.bvWalls && game.bvWalls.length && m.type !== 14) bvWallBlock(m, _px, _py); // Đắp Đập (Đại Trùm đi xuyên)
+    if (game.bvWalls && game.bvWalls.length && MOB_RANK[m.type] !== 3) bvWallBlock(m, _px, _py); // Đắp Đập (Đại Trùm đi xuyên)
 
     if (dist < m.r + BALANCE.player.radius) {
-      const enrageM = (m.type === 14 && (m.enrageT || 0) >= BALANCE.enemies.bossEnrageSec) ? 1.2 : 1.0;
+      const enrageM = (MOB_RANK[m.type] === 3 && (m.enrageT || 0) >= BALANCE.enemies.bossEnrageSec) ? 1.2 : 1.0;
       if (hellStack) {
         const c = _hellTouch.get(tgt) || { k: 0, dmg: 0, bigHit: false };
         c.k++;
         const d = m.dmg * enrageM;
-        if (d >= c.dmg) { c.dmg = d; c.bigHit = m.type >= 10; } // đòn nặng nhất là của tinh anh/trùm thì không cộng dồn
+        if (d >= c.dmg) { c.dmg = d; c.bigHit = MOB_RANK[m.type] >= 1; } // đòn nặng nhất là của tinh anh/trùm thì không cộng dồn
         _hellTouch.set(tgt, c);
       } else damagePlayer(tgt, m.dmg * enrageM, false); // [TỰ ĐẶT] va chạm thân mọi quái/tinh anh/trùm đều dùng iFramesNormal 0.4s
     }
@@ -8007,13 +8029,13 @@ function renderMatch(now) {
       ctx.beginPath(); ctx.ellipse(m.x, m.y + m.r * 0.78, m.r * 0.88, m.r * 0.34, 0, 0, Math.PI * 2); ctx.fill();
 
       // Hào quang xoay dưới chân cho Tinh Anh & Trùm
-      if (m.type >= 10) {
-        ctx.save(); ctx.translate(m.x, m.y + m.r * 0.55); ctx.scale(1, 0.45); ctx.rotate(now * (m.type >= 13 ? 0.0022 : 0.0034));
+      if (MOB_RANK[m.type] >= 1) {
+        ctx.save(); ctx.translate(m.x, m.y + m.r * 0.55); ctx.scale(1, 0.45); ctx.rotate(now * (MOB_RANK[m.type] >= 2 ? 0.0022 : 0.0034));
         ctx.globalCompositeOperation = 'lighter';
-        ctx.strokeStyle = m.type >= 13 ? 'rgba(244,63,94,0.85)' : 'rgba(250,204,21,0.78)';
-        ctx.lineWidth = m.type >= 13 ? 20 : 14;
-        ctx.setLineDash(m.type >= 13 ? [42, 22] : [26, 16]);
-        ctx.beginPath(); ctx.arc(0, 0, m.r + (m.type >= 13 ? 34 : 20), 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = MOB_RANK[m.type] >= 2 ? 'rgba(244,63,94,0.85)' : 'rgba(250,204,21,0.78)';
+        ctx.lineWidth = MOB_RANK[m.type] >= 2 ? 20 : 14;
+        ctx.setLineDash(MOB_RANK[m.type] >= 2 ? [42, 22] : [26, 16]);
+        ctx.beginPath(); ctx.arc(0, 0, m.r + (MOB_RANK[m.type] >= 2 ? 34 : 20), 0, Math.PI * 2); ctx.stroke();
         ctx.setLineDash([]); ctx.restore();
       }
 
@@ -8043,8 +8065,8 @@ function renderMatch(now) {
         // Fallback hình khối cũ nếu thiếu ảnh
         const fillCol = m.hitFlash > 0 ? '#ffffff' : (m.freezeT > 0 ? '#67e8f9' : def.color);
         ctx.fillStyle = fillCol;
-        ctx.strokeStyle = m.type >= 13 ? '#fda4af' : (m.type >= 10 ? '#fde047' : '#070b14');
-        ctx.lineWidth = m.type >= 13 ? 12 : (m.type >= 10 ? 9 : 6);
+        ctx.strokeStyle = MOB_RANK[m.type] >= 2 ? '#fda4af' : (MOB_RANK[m.type] >= 1 ? '#fde047' : '#070b14');
+        ctx.lineWidth = MOB_RANK[m.type] >= 2 ? 12 : (MOB_RANK[m.type] >= 1 ? 9 : 6);
         if (m.type === 9) {
           ctx.beginPath();
           ctx.moveTo(m.x - m.r * 1.45, m.y - m.r * 0.3); ctx.lineTo(m.x, m.y + m.r * 0.6); ctx.lineTo(m.x + m.r * 1.45, m.y - m.r * 0.3);
@@ -8052,7 +8074,7 @@ function renderMatch(now) {
         } else {
           ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         }
-        ctx.fillStyle = m.type >= 10 ? '#fef08a' : '#070b14';
+        ctx.fillStyle = MOB_RANK[m.type] >= 1 ? '#fef08a' : '#070b14';
         ctx.beginPath(); ctx.arc(m.x - m.r * 0.3, m.y - m.r * 0.12, Math.max(7, m.r * 0.15), 0, Math.PI * 2); ctx.fill();
         ctx.beginPath(); ctx.arc(m.x + m.r * 0.3, m.y - m.r * 0.12, Math.max(7, m.r * 0.15), 0, Math.PI * 2); ctx.fill();
       }
@@ -8293,16 +8315,16 @@ function renderMatch(now) {
   // 8b. CHỮ, THANH MÁU, SỐ SÁT THƯƠNG KHÔNG CO THEO CAMERA (giữ cỡ cố định trên màn hình!)
   ctx.textAlign = 'center';
   for (const m of visibleMobs) {
-    if (m.type < 10 && m.hp >= m.maxHp) continue;
-    if (nightMe && m.type < 14 && (m.x - nightMe.x) ** 2 + (m.y - nightMe.y) ** 2 > nightR * nightR) continue;
+    if (MOB_RANK[m.type] < 1 && m.hp >= m.maxHp) continue;
+    if (nightMe && MOB_RANK[m.type] < 3 && (m.x - nightMe.x) ** 2 + (m.y - nightMe.y) ** 2 > nightR * nightR) continue;
     const [sxM, syM] = toScreen(m.x, m.y - m.r - 18);
-    const bw = m.type >= 14 ? 140 : (m.type === 13 ? 96 : (m.type >= 10 ? 64 : 36));
-    const bh = m.type >= 13 ? 8 : 5;
+    const bw = MOB_RANK[m.type] >= 3 ? 140 : (MOB_RANK[m.type] === 2 ? 96 : (MOB_RANK[m.type] >= 1 ? 64 : 36));
+    const bh = MOB_RANK[m.type] >= 2 ? 8 : 5;
     ctx.fillStyle = '#070b14'; ctx.fillRect(sxM - bw / 2 - 1, syM - 1, bw + 2, bh + 2);
-    ctx.fillStyle = m.type >= 13 ? '#ef4444' : '#facc15';
+    ctx.fillStyle = MOB_RANK[m.type] >= 2 ? '#ef4444' : '#facc15';
     ctx.fillRect(sxM - bw / 2, syM, bw * Math.max(0, m.hp / m.maxHp), bh);
     // Thanh máu trùm nhỏ chia vạch mỗi 1000 máu
-    if (m.type === 13 && m.maxHp > 1000) {
+    if (MOB_RANK[m.type] === 2 && m.maxHp > 1000) {
       ctx.fillStyle = '#070b14';
       const ticks = Math.floor(m.maxHp / 1000);
       for (let t = 1; t < ticks && t < 40; t++) {
@@ -8686,7 +8708,7 @@ function pickCard(c) {
   } else if (c.kind === 'tw_mag') {
     for (const o of game.orbs) if (o.kind === 'exp' || o.kind === 'gold') o.magnetized = true;
   } else if (c.kind === 'tw_bomb') {
-    for (const m of monsterPool) if (m.active && m.type < 10) damageMonster(m, 99999, me.id);
+    for (const m of monsterPool) if (m.active && MOB_RANK[m.type] < 1) damageMonster(m, 99999, me.id);
     SFX.explode();
   }
 
@@ -8738,7 +8760,7 @@ function grantMatchRewards(win) {
   save.gold += Math.round((game.goldRun + (win ? 200 : 40)) * curseGoldMult(game.curses)); // lời nguyền nhân toàn bộ vàng trận
 
   if (win) {
-    if (game.mapIdx + 1 >= save.unlockedMaps && save.unlockedMaps < 4) save.unlockedMaps = game.mapIdx + 2;
+    if (game.mapIdx + 1 >= save.unlockedMaps && save.unlockedMaps < MAPS.length) save.unlockedMaps = game.mapIdx + 2;
     if (game.diff === 'story') save.unlockedHard = true;
     if (game.diff === 'hard') save.unlockedExtreme = true;
     if (game.mapIdx === 0 && isHardPlus(game.diff)) completeQuest('q_bunny');
@@ -9206,7 +9228,7 @@ function handleDebugKey(fn) {
   else if (fn === 3) { game.orbs.push({ x: me.x + 80, y: me.y, val: 1, kind: 'card' }); showEvoBanner('🛠️ F3: Thả Thẻ Truy Cập'); }
   else if (fn === 4) { spawnMob(13, me.x, me.y); showEvoBanner('🛠️ F4: Gọi Trùm Nhỏ'); }
   else if (fn === 5) { game.godMode = !game.godMode; showEvoBanner(`🛠️ F5: Bất tử ${game.godMode ? 'BẬT' : 'TẮT'}`); }
-  else if (fn === 6) { spawnMob(14, me.x, me.y); showEvoBanner('🛠️ F6: Gọi Trùm Lớn'); }
+  else if (fn === 6) { spawnBoss(mapBossKind(), me.x, me.y); showEvoBanner('🛠️ F6: Gọi Trùm Lớn'); }
   else if (fn === 7) { openAugmentModal(); }
   else if (fn === 8) {
     const idx = (HEROES.findIndex(x => x.id === me.heroId) + 1) % HEROES.length;
