@@ -875,6 +875,8 @@ const MAP_MASKS = [["########################################", "###############
 MAP_MASKS.push(["########################################", "########################################", "##############################~~~~~#####", "############...#####.#.###...........###", "########.####.######....###....~~~...###", "########.......#####..........~~~~~..~##", "########........####.........~~~~~~~.~##", "#######......#.#.###.........~~~~~~~.~##", "########...#.#...............~~~~~~~.~##", "########...#.#....###.........~~~~~..~##", "#######....#......###..........~~~...###", "#######..###......###................###", "######...###...............***.......###", "########.###..............*****.#....###", "#######..................*******.###.###", "########.......#.........*******.#######", "########.................*******.#######", "#######...................*****...######", "#######....................***...#######", "#######............................#####", "########...........................#####", "#########..................*.......#####", "###########**.*...........***......#####", "###########*****.........*****.......###", "###.....*********....###..***........###", "###.....*******##....###...*.........###", "###.....*******##****#..#............###", "###.....*******##****.........#......###", "###.....*******.********.............###", "####.##.***##**.*#*#*****..#*........###", "######...**##*..*#*******..#*##......###", "#######...*##*##....*****.*#*##......###", "######.....#####.....*###..**##......###", "##########***###*...........*........###", "##########.#*##*...........#..##.#######", "##########.#####...........#.###########", "#########...###........#################", "########################################", "########################################", "########################################"]);
 // [TỰ ĐẶT] Map 6 Lò Đúc Dung Nham: ^ = dung nham (người đi qua được nhưng mất máu, quái đi bộ tránh)
 MAP_MASKS.push(["########################################", "########################################", "########################################", "###..........##..####.#...........#.####", "####..#......###..###....^^.......#.####", "####.##....#####...###...^........#..###", "###..##............####..^^..........###", "#######..............###.^...........###", "###..##.......###...####.^...........###", "###...........###...####.^.....##....###", "###...........###.###.#..^......###..###", "###.......#...........#..^..#######.####", "###...................#..^..####.#######", "###.....................###.##...#######", "###.....................###......##..###", "########................###.......#.####", "########.#...............^^..........###", "########.#...............^...........###", "###########.##...........^^..........###", "#####.#####.##...........^^..........###", "####......#.##...........^...........###", "####......#...............^..........###", "####......#...............^..........###", "###......##...............^^.....#..####", "###....^.###..............^..###....####", "###.^.^..###..............^^.###.#######", "#####.#.^^................^..###.#######", "#######....^...^.^^^^.....^....^^^^#####", "#######...^^^^.^....#^^^^.^^^^^^^.^^####", "#######......^..^^^.#..^....^......#####", "#######.##^^^^.###..#...###..........###", "####....##^^...###....^^###^.........###", "####...######..###.....####..........###", "####....####....######.##............###", "####...######...#########^...........###", "###...#######...########.^^......#######", "###...#######...########....#..#.#######", "########################################", "########################################", "########################################"]);
+// [TỰ ĐẶT] Map 7 Đường Hầm Tàu Điện: = là đường ray (đi được, tàu chạy qua)
+MAP_MASKS.push(["########################################", "########################################", "########################################", "########################################", "####........####....=...####........####", "####........####....=...####........####", "####................=...............####", "####================================####", "####................=...............####", "####........#######.=.######........####", "####........#######.=.######........####", "######...##########.=.#########...######", "######...##########.=.#########...######", "######...##########.=.#########...######", "######...##########.=.#########...######", "######...##########.=.#########...######", "####......######....=...######......####", "####......######....=...######......####", "####......######....=...######......####", "####................=...............####", "####................=...............####", "####................=...............####", "####......######....=...######......####", "####......######....=...######......####", "######...##########.=.#########...######", "######...##########.=.#########...######", "######...##########.=.#########...######", "######...##########.=.#########...######", "######...##########.=.#########...######", "####........#######.=.######........####", "####........#######.=.######........####", "####................=...............####", "####================================####", "####................=...............####", "####........####....=...####........####", "####........####....=...####........####", "########################################", "########################################", "########################################", "########################################"]);
 const GRID_N = 40, CELL = WORLD_SIZE / GRID_N;
 const SOLID = new Uint8Array(GRID_N * GRID_N); // 0 đi được, 1 tường, 2 nước
 const FLOW = new Int16Array(GRID_N * GRID_N);
@@ -886,7 +888,8 @@ const TERRAIN_THEME = [
   { floor:'#c4b5fd', wall:'#151827', wallTop:'#283046', edge:'rgba(103,232,249,0.55)', water:'#0e7490' },
   { floor:'#5eead4', wall:'#132a2a', wallTop:'#21403f', edge:'rgba(94,234,212,0.5)',  water:'#0369a1' },
   { floor:'#e0f2fe', wall:'#0f1e2e', wallTop:'#1e3a5f', edge:'rgba(186,230,253,0.6)', water:'#0c4a6e' }, // [TỰ ĐẶT] Trạm Băng Cực
-  { floor:'#57534e', wall:'#1c1210', wallTop:'#3f2a1e', edge:'rgba(249,115,22,0.55)', water:'#7c2d12' }  // [TỰ ĐẶT] Lò Đúc Dung Nham
+  { floor:'#57534e', wall:'#1c1210', wallTop:'#3f2a1e', edge:'rgba(249,115,22,0.55)', water:'#7c2d12' }, // [TỰ ĐẶT] Lò Đúc Dung Nham
+  { floor:'#94a3b8', wall:'#0b0f19', wallTop:'#1f2937', edge:'rgba(250,204,21,0.5)', water:'#1e3a5f' }  // [TỰ ĐẶT] Đường Hầm Tàu Điện
 ];
 let MAP_FX_ANY = false;
 function loadTerrain(mi) {
@@ -1422,7 +1425,8 @@ const MAPS = [
   { id:3, name:'Phòng Thí Nghiệm',   icon:'🧪', bg:'#102630', grid:'rgba(103,232,249,0.08)',feature:'cryo',     bossName:'Nữ Hoàng Hư Không',bossId:'void_queen', bossKind:2, desc:'2 Bom Băng đóng băng diện rộng. Trùm: Nữ Hoàng Hư Không 2 dạng.' },
   { id:4, name:'Bãi Đổ Bộ',          icon:'🛸', bg:'#241424', grid:'rgba(250,204,21,0.07)', feature:'captain',  bossName:'Chiến Thần Diệt Vong',bossId:'warlord', bossKind:3, desc:'NPC Nữ Thuyền Trưởng đánh cùng. Trùm: Chiến Thần 2 giai đoạn chém toàn màn.' },
   { id:5, name:'Trạm Băng Cực',      icon:'🧊', bg:'#0b1726', grid:'rgba(186,230,253,0.08)', feature:'heater',   bossName:'Voi Ma Mút Băng Thép', bossId:'mammoth', bossKind:4, desc:'[TỰ ĐẶT] Giá rét: ra khỏi vùng ấm của 4 Lò Sưởi là lạnh dần, lạnh đầy thì cóng. Sàn băng trơn, Bão Tuyết phút 4, 8, 12. Trùm: Voi Ma Mút Băng Thép.' },
-  { id:6, name:'Lò Đúc Dung Nham',   icon:'🌋', bg:'#1a0f0a', grid:'rgba(249,115,22,0.07)', feature:'foundry',  bossName:'Lò Luyện Sống', bossId:'furnace', bossKind:5, desc:'[TỰ ĐẶT] Dung nham chặn quái đi bộ, người đi qua được nhưng mất máu. 3 Gầu Xỉ Thép đổ thép lên bầy quái. Lò Quá Nhiệt phút 7:30, 12:30. Trùm: Lò Luyện Sống.' }
+  { id:6, name:'Lò Đúc Dung Nham',   icon:'🌋', bg:'#1a0f0a', grid:'rgba(249,115,22,0.07)', feature:'foundry',  bossName:'Lò Luyện Sống', bossId:'furnace', bossKind:5, desc:'[TỰ ĐẶT] Dung nham chặn quái đi bộ, người đi qua được nhưng mất máu. 3 Gầu Xỉ Thép đổ thép lên bầy quái. Lò Quá Nhiệt phút 7:30, 12:30. Trùm: Lò Luyện Sống.' },
+  { id:7, name:'Đường Hầm Tàu Điện', icon:'🚇', bg:'#0b0f19', grid:'rgba(250,204,21,0.06)', feature:'metro',    bossName:'Đầu Tàu Ma', bossId:'ghost_train', bossKind:6, desc:'[TỰ ĐẶT] Hành lang hẹp, 3 đường ray. 25 giây một đoàn tàu: cán chết quái thường, người trúng mất 40% máu. Cần gạt chọn ray. Mất Điện phút 10. Trùm: Đầu Tàu Ma.' }
 ];
 
 // Đại Trùm theo loại (không theo map đang chơi), để một map gọi được trùm của map khác (Vô Tận, Liên Hoàn Trùm).
@@ -5151,7 +5155,7 @@ function pickupOrb(me, o) {
 //    Firebase: đăng nhập Google, lưu tiến độ lên tài khoản, ghép phòng, đường dự phòng.
 //    WebRTC: trong trận các máy nối THẲNG tới máy chủ phòng (không qua máy chủ, không tốn hạn mức).
 // ============================================================================
-const GAME_VERSION = '2026-12-25e'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
+const GAME_VERSION = '2026-12-25f'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
 const MAX_ROOM = 5; // [TỰ ĐẶT] bản gốc tối đa 4 người
 const RTC_CFG = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 // TURN Cloudflare qua Worker riêng (thư mục worker-turn/). Để trống = chỉ dùng STUN như cũ, rồi rơi về Firebase.
@@ -6347,8 +6351,9 @@ const ASSETS = {"heroes/bat_feather": "assets/heroes/bat_feather.png","heroes/ba
 const VFX_META = {"bat_r":{"frames":10,"w":320,"h":320,"fps":30,"loop":false,"unitRadius":134.4},"bat_sig":{"frames":8,"w":208,"h":91,"fps":30,"loop":true,"unitRadius":79.64},"bat_sig_evo":{"frames":8,"w":208,"h":91,"fps":30,"loop":true,"unitRadius":79.64},"bear_e":{"frames":8,"w":208,"h":206,"fps":30,"loop":false,"unitRadius":107.52},"bear_r":{"frames":12,"w":320,"h":320,"fps":30,"loop":false,"unitRadius":144.76},"bear_sig_slam":{"frames":10,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":83.2},"bear_tentacle":{"frames":12,"w":208,"h":124,"fps":30,"loop":false,"unitRadius":87.29},"bolt_blade":{"frames":8,"w":208,"h":160,"fps":30,"loop":false,"unitRadius":102.59},"boss_warning":{"frames":12,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":92.24},"bounce_mine":{"frames":10,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":83.2},"bunny_e":{"frames":10,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":83.2},"bunny_r_aura":{"frames":12,"w":196,"h":196,"fps":30,"loop":true,"unitRadius":92.16},"bunny_r_wave":{"frames":8,"w":208,"h":206,"fps":30,"loop":false,"unitRadius":107.52},"bunny_sig":{"frames":8,"w":208,"h":204,"fps":30,"loop":false,"unitRadius":94.76},"bunny_sig_evo":{"frames":10,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":87.36},"bunny_xbow":{"frames":8,"w":208,"h":91,"fps":30,"loop":true,"unitRadius":79.64},"cat_drone_heal":{"frames":8,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":87.36},"cat_e_boom":{"frames":10,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":83.2},"cat_e_rocket":{"frames":8,"w":208,"h":91,"fps":30,"loop":true,"unitRadius":79.64},"cat_r_boom":{"frames":12,"w":320,"h":320,"fps":30,"loop":false,"unitRadius":128},"cat_r_rocket":{"frames":8,"w":208,"h":98,"fps":30,"loop":true,"unitRadius":72.8},"cat_sig":{"frames":8,"w":208,"h":52,"fps":30,"loop":true,"unitRadius":79.64},"cat_sig_evo":{"frames":8,"w":208,"h":54,"fps":30,"loop":true,"unitRadius":72.8},"crescent":{"frames":8,"w":208,"h":206,"fps":30,"loop":false,"unitRadius":107.52},"dove_e_shield":{"frames":12,"w":196,"h":196,"fps":30,"loop":true,"unitRadius":92.16},"dove_r":{"frames":12,"w":320,"h":320,"fps":30,"loop":false,"unitRadius":144.76},"dove_sig":{"frames":10,"w":168,"h":194,"fps":30,"loop":true,"unitRadius":102.4},"elite_death":{"frames":12,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":83.2},"enemy_bullet":{"frames":8,"w":208,"h":52,"fps":30,"loop":true,"unitRadius":79.64},"enemy_death":{"frames":8,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":87.36},"evolve":{"frames":12,"w":176,"h":208,"fps":30,"loop":false,"unitRadius":74.88},"exp_pickup":{"frames":6,"w":170,"h":176,"fps":30,"loop":false,"unitRadius":107.52},"fire_bow":{"frames":8,"w":208,"h":91,"fps":30,"loop":true,"unitRadius":79.64},"fire_ground":{"frames":12,"w":202,"h":202,"fps":30,"loop":true,"unitRadius":99.84},"fox_e":{"frames":8,"w":208,"h":86,"fps":30,"loop":false,"unitRadius":87.36},"fox_purge":{"frames":10,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":87.36},"fox_r":{"frames":12,"w":320,"h":317,"fps":30,"loop":true,"unitRadius":152.87},"fox_sig":{"frames":8,"w":208,"h":52,"fps":30,"loop":true,"unitRadius":79.64},"hit_spark":{"frames":6,"w":196,"h":202,"fps":30,"loop":false,"unitRadius":107.52},"ice_armor":{"frames":10,"w":206,"h":208,"fps":30,"loop":false,"unitRadius":92.24},"ice_aura":{"frames":12,"w":196,"h":196,"fps":30,"loop":true,"unitRadius":92.16},"level_up":{"frames":12,"w":176,"h":208,"fps":30,"loop":false,"unitRadius":74.88},"lion_e_aura":{"frames":12,"w":196,"h":196,"fps":30,"loop":true,"unitRadius":92.16},"lion_e_boom":{"frames":10,"w":206,"h":208,"fps":30,"loop":false,"unitRadius":92.24},"lion_r_strike":{"frames":12,"w":264,"h":320,"fps":30,"loop":false,"unitRadius":115.2},"lion_r_zone":{"frames":12,"w":202,"h":202,"fps":30,"loop":true,"unitRadius":99.84},"lion_sig":{"frames":8,"w":174,"h":142,"fps":30,"loop":false,"unitRadius":107.52},"mecha_bear_swipe":{"frames":8,"w":208,"h":206,"fps":30,"loop":false,"unitRadius":107.52},"metro_train_boom":{"frames":10,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":83.2},"mini_laser":{"frames":8,"w":208,"h":42,"fps":30,"loop":true,"unitRadius":93.6},"mirror_bat":{"frames":8,"w":208,"h":91,"fps":30,"loop":true,"unitRadius":79.64},"obliterate":{"frames":12,"w":264,"h":320,"fps":30,"loop":false,"unitRadius":115.2},"orbital":{"frames":12,"w":176,"h":208,"fps":30,"loop":false,"unitRadius":74.88},"radiant":{"frames":12,"w":208,"h":208,"fps":30,"loop":true,"unitRadius":99.84},"return_dart":{"frames":8,"w":208,"h":208,"fps":30,"loop":true,"unitRadius":100.47},"ring_mine":{"frames":10,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":83.2},"shark_bleed":{"frames":8,"w":196,"h":204,"fps":30,"loop":false,"unitRadius":107.52},"shark_e_aura":{"frames":12,"w":196,"h":196,"fps":30,"loop":true,"unitRadius":92.16},"shark_e_scream":{"frames":10,"w":206,"h":208,"fps":30,"loop":false,"unitRadius":92.24},"shark_r":{"frames":12,"w":320,"h":320,"fps":30,"loop":false,"unitRadius":128},"shark_sig":{"frames":8,"w":208,"h":206,"fps":30,"loop":false,"unitRadius":107.52},"storm_glove":{"frames":8,"w":208,"h":52,"fps":30,"loop":true,"unitRadius":79.64},"stun_stars":{"frames":12,"w":206,"h":138,"fps":30,"loop":true,"unitRadius":92.16},"toxic_trail":{"frames":12,"w":202,"h":202,"fps":30,"loop":true,"unitRadius":99.84},"twin_flame":{"frames":10,"w":154,"h":172,"fps":30,"loop":true,"unitRadius":107.52},"vortex_disc":{"frames":8,"w":208,"h":208,"fps":30,"loop":true,"unitRadius":100.47},"wolf_e_dash":{"frames":8,"w":208,"h":86,"fps":30,"loop":false,"unitRadius":87.36},"wolf_e_slice":{"frames":8,"w":208,"h":204,"fps":30,"loop":false,"unitRadius":94.76},"wolf_r":{"frames":10,"w":198,"h":118,"fps":30,"loop":true,"unitRadius":102.4},"wolf_sig":{"frames":10,"w":150,"h":204,"fps":30,"loop":true,"unitRadius":92.16},"wolf_sig_evo_ground":{"frames":12,"w":202,"h":202,"fps":30,"loop":true,"unitRadius":99.84},"owl_sig":{"frames":8,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":87.36},"owl_sig_evo":{"frames":10,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":87.36},"owl_orb":{"frames":10,"w":208,"h":208,"fps":30,"loop":true,"unitRadius":88.0},"owl_orb_boom":{"frames":12,"w":320,"h":320,"fps":30,"loop":false,"unitRadius":128.0},"owl_q_dash":{"frames":8,"w":256,"h":96,"fps":30,"loop":false,"unitRadius":108.0},"owl_f_aura":{"frames":12,"w":196,"h":196,"fps":30,"loop":true,"unitRadius":92.16},"owl_r_strike":{"frames":10,"w":240,"h":320,"fps":30,"loop":false,"unitRadius":105.0},"owl_r_strike_charged":{"frames":10,"w":240,"h":320,"fps":30,"loop":false,"unitRadius":105.0},"owl_r_cloud":{"frames":12,"w":320,"h":320,"fps":30,"loop":true,"unitRadius":148.0},"owl_r_cloud_charged":{"frames":12,"w":320,"h":320,"fps":30,"loop":true,"unitRadius":148.0},"ant_raise":{"frames":10,"w":192,"h":224,"fps":30,"loop":false,"unitRadius":88.0},"ant_e_mark":{"frames":12,"w":196,"h":196,"fps":30,"loop":true,"unitRadius":92.16},"ant_q_burst":{"frames":10,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":87.36},"ant_f_poison":{"frames":12,"w":202,"h":202,"fps":30,"loop":true,"unitRadius":99.84},"ant_r_banner":{"frames":12,"w":208,"h":208,"fps":30,"loop":true,"unitRadius":99.84},"beaver_sig":{"frames":8,"w":208,"h":64,"fps":30,"loop":true,"unitRadius":80.0},"beaver_sig_evo":{"frames":8,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":87.36},"beaver_build":{"frames":10,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":87.36},"beaver_wall_up":{"frames":10,"w":240,"h":160,"fps":30,"loop":false,"unitRadius":100.0},"beaver_repair":{"frames":10,"w":176,"h":176,"fps":30,"loop":true,"unitRadius":80.0},"beaver_laser_hit":{"frames":8,"w":196,"h":196,"fps":30,"loop":true,"unitRadius":88.0},"beaver_rail_shot":{"frames":8,"w":320,"h":64,"fps":30,"loop":false,"unitRadius":144.0},"raccoon_sig":{"frames":8,"w":176,"h":176,"fps":30,"loop":true,"unitRadius":80.0},"raccoon_e_dash":{"frames":8,"w":256,"h":96,"fps":30,"loop":false,"unitRadius":108.0},"raccoon_q_card":{"frames":10,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":87.36},"raccoon_hand_low":{"frames":10,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":87.36},"raccoon_hand_mid":{"frames":12,"w":256,"h":256,"fps":30,"loop":false,"unitRadius":110.0},"raccoon_hand_high":{"frames":12,"w":264,"h":320,"fps":30,"loop":false,"unitRadius":115.2},"raccoon_royal":{"frames":12,"w":320,"h":320,"fps":30,"loop":false,"unitRadius":140.0},"raccoon_f_aura":{"frames":12,"w":196,"h":196,"fps":30,"loop":true,"unitRadius":92.16},"cat9_claw":{"frames":8,"w":208,"h":206,"fps":30,"loop":false,"unitRadius":107.52},"cat9_claw_evo":{"frames":8,"w":208,"h":206,"fps":30,"loop":false,"unitRadius":107.52},"cat9_revive":{"frames":12,"w":320,"h":320,"fps":30,"loop":false,"unitRadius":134.4},"cat9_e_pounce":{"frames":8,"w":256,"h":96,"fps":30,"loop":false,"unitRadius":108.0},"cat9_q_summon":{"frames":10,"w":192,"h":224,"fps":30,"loop":false,"unitRadius":88.0},"cat9_f_sac":{"frames":10,"w":208,"h":208,"fps":30,"loop":false,"unitRadius":87.36},"cat9_r_aura":{"frames":12,"w":256,"h":256,"fps":30,"loop":true,"unitRadius":118.0},"cat9_r_claw":{"frames":10,"w":320,"h":320,"fps":30,"loop":false,"unitRadius":140.0},"rb_rifle_shot":{"frames":8,"w":256,"h":64,"fps":30,"loop":false,"unitRadius":112.0},"rb_mark":{"frames":12,"w":160,"h":160,"fps":30,"loop":true,"unitRadius":72.0},"rb_rifle_chain":{"frames":8,"w":256,"h":64,"fps":30,"loop":false,"unitRadius":112.0},"rb_scythe_shot":{"frames":8,"w":176,"h":176,"fps":30,"loop":true,"unitRadius":80.0},"rb_lifesteal":{"frames":8,"w":208,"h":64,"fps":30,"loop":false,"unitRadius":88.0},"rb_grav_shot":{"frames":10,"w":196,"h":196,"fps":30,"loop":true,"unitRadius":86.0},"rb_grav_bind":{"frames":12,"w":208,"h":208,"fps":30,"loop":true,"unitRadius":94.0},"rb_flame_cone":{"frames":8,"w":240,"h":176,"fps":30,"loop":false,"unitRadius":105.0},"rb_ring_shot":{"frames":8,"w":176,"h":176,"fps":30,"loop":true,"unitRadius":80.0},"rb_e_swap":{"frames":8,"w":196,"h":196,"fps":30,"loop":false,"unitRadius":88.0},"rb_f_aura":{"frames":12,"w":208,"h":208,"fps":30,"loop":true,"unitRadius":96.0},"rb_r_moon":{"frames":10,"w":224,"h":224,"fps":30,"loop":true,"unitRadius":98.0},"rb_r_burst":{"frames":12,"w":320,"h":320,"fps":30,"loop":false,"unitRadius":138.0},"rb_r_zone":{"frames":12,"w":320,"h":320,"fps":30,"loop":true,"unitRadius":148.0}};
 // __ASSETS_END__
 // [TỰ ĐẶT] Chỗ ảnh cho nội dung mới 25/12 (Antigravity vẽ; chưa có file thì game vẽ hình tạm)
-Object.assign(ASSETS, Object.fromEntries(['spore_healer', 'egg_spider', 'egg', 'thorn_ball', 'hooker', 'el_warden', 'el_mirror', 'boss_mammoth', 'boss_furnace'].map(k => ['mobs/' + k, 'assets/mobs/' + k + '.png'])));
+Object.assign(ASSETS, Object.fromEntries(['spore_healer', 'egg_spider', 'egg', 'thorn_ball', 'hooker', 'el_warden', 'el_mirror', 'boss_mammoth', 'boss_furnace', 'boss_train'].map(k => ['mobs/' + k, 'assets/mobs/' + k + '.png'])));
 Object.assign(ASSETS, { 'maps/floor_4': 'assets/maps/floor_4.png', 'props/4_1': 'assets/props/4_1.png', 'props/4_2': 'assets/props/4_2.png', 'props/4_3': 'assets/props/4_3.png' });
+Object.assign(ASSETS, { 'maps/floor_6': 'assets/maps/floor_6.png', 'props/6_1': 'assets/props/6_1.png', 'props/6_2': 'assets/props/6_2.png', 'props/6_3': 'assets/props/6_3.png' });
 Object.assign(ASSETS, { 'maps/floor_5': 'assets/maps/floor_5.png', 'props/5_1': 'assets/props/5_1.png', 'props/5_2': 'assets/props/5_2.png', 'props/5_3': 'assets/props/5_3.png' });
 
 const ASSET_RETRY_MS = 1000;     // [TỰ ĐẶT] ảnh tải lỗi -> thử lại 1 lần sau 1 giây
@@ -7558,6 +7563,7 @@ function spawnNear(type, x, y, dMin, dMax) {
 // Chọn loại quái thường để sinh. Phần cũ giữ nguyên cách bốc 0..maxT; loại mới (đợt sau) thêm vào qua NEW_NORMAL_POOL
 function pickNormalType(min) {
   const maxT = Math.min(9, 3 + Math.floor(Math.floor(min) / 1.5)); // giữ đúng cách tính cũ (phút làm tròn xuống)
+  if (metroDark() && Math.random() < METRO.blackFlyer) return 9; // Mất Điện: thêm Quái Bay
   if (typeof NEW_NORMAL_POOL !== 'undefined') {
     const extra = NEW_NORMAL_POOL.filter(e => min >= e.fromMin && (!e.maps || e.maps.includes(game.mapIdx)));
     if (extra.length && Math.random() < NEW_NORMAL_SHARE) return extra[Math.floor(Math.random() * extra.length)].type;
@@ -7828,6 +7834,7 @@ function mapMatchInit() {
   if (mapFeature() === 'heater') game.heaters = ICE.heaters.map(([cx, cy]) => ({ x: (cx + 0.5) * CELL, y: (cy + 0.5) * CELL, on: 0, cd: 0, prog: 0 }));
   for (const p of Object.values(game.players)) { p.cold = 0; p.frozenCold = false; p.iv = null; p.iceK = 1; }
   if (typeof mapMatchInitMore === 'function') mapMatchInitMore();
+  mapMatchInitMore2();
 }
 // Chủ phòng: trạng thái vật thể map
 function mapHostTick(dt) {
@@ -7841,6 +7848,7 @@ function mapHostTick(dt) {
     }
   }
   if (typeof mapHostTickMore === 'function') mapHostTickMore(dt);
+  mapHostTickMore2(dt);
 }
 // Mọi máy: tác động của map lên nhân vật của mình
 function mapLocalTick(me, dt) {
@@ -8053,6 +8061,131 @@ function bossAttackNewMore(m, tgt, mi, p2, D, aliveTgt) {
     return cd;
   }
   if (typeof bossAttackNewMore2 === 'function') return bossAttackNewMore2(m, tgt, mi, p2, D, aliveTgt);
+  return 3;
+}
+
+// ---- Đợt 6: Đường Hầm Tàu Điện [TỰ ĐẶT] ----
+const METRO = {
+  every: 25, warn: 1.5, pass: 1.0, firstAt: 25, w: 200,
+  playerPct: 0.40, elitePct: 0.10,
+  rails: [{ name: 'Ray Bắc', h: true, at: 7, from: 4, to: 35 }, { name: 'Ray Nam', h: true, at: 32, from: 4, to: 35 }, { name: 'Ray Giữa', h: false, at: 20, from: 4, to: 35 }],
+  levers: [[10, 5], [9, 34], [23, 20]], leverR: 160, leverNeed: 1.5,
+  blackout: [600, 60], blackVision: 700, blackFlyer: 0.3
+};
+let _trainImg = null;
+function trainImg() {
+  if (!_trainImg && typeof Image !== 'undefined') { _trainImg = new Image(); _trainImg.src = 'assets/props/train_car.png?v=' + GAME_VERSION; }
+  return _trainImg && _trainImg.complete && _trainImg.naturalWidth ? _trainImg : null;
+}
+function railSeg(i) {
+  const r = METRO.rails[i], a = (r.at + 0.5) * CELL, s = r.from * CELL, e = (r.to + 1) * CELL;
+  return r.h ? [s, a, e, a] : [a, s, a, e];
+}
+function metroOn() { return mapFeature() === 'metro'; }
+function metroDark() { return metroOn() && game.elapsed >= METRO.blackout[0] && game.elapsed < METRO.blackout[0] + METRO.blackout[1] ? METRO.blackVision : 0; }
+function mapMatchInitMore2() {
+  game.trains = []; game.nextRail = -1; game.nextTrainAt = METRO.firstAt; game.levers = [];
+  if (metroOn()) game.levers = METRO.levers.map(([cx, cy], i) => ({ x: (cx + 0.5) * CELL, y: (cy + 0.5) * CELL, rail: i, prog: 0 }));
+}
+function mapHostTickMore2(dt) {
+  if (!metroOn()) return;
+  for (const lv of game.levers) {
+    let n = 0; for (const p of Object.values(game.players)) if (!p.downed && (p.x - lv.x) ** 2 + (p.y - lv.y) ** 2 < METRO.leverR * METRO.leverR) n++;
+    if (game.nextRail === lv.rail) { lv.prog = 0; continue; }
+    lv.prog = n ? lv.prog + dt : Math.max(0, lv.prog - dt);
+    if (lv.prog >= METRO.leverNeed) { lv.prog = 0; game.nextRail = lv.rail; showEvoBanner(`🚦 ĐÃ GẠT: ĐOÀN TÀU KẾ CHẠY ${METRO.rails[lv.rail].name.toUpperCase()}`); }
+  }
+  if (game.elapsed >= game.nextTrainAt - METRO.warn && !game.trains.some(t => t.life > 0)) {
+    const rail = game.nextRail >= 0 ? game.nextRail : Math.floor(Math.random() * METRO.rails.length);
+    game.nextRail = -1; game.nextTrainAt = game.elapsed + METRO.warn + METRO.every;
+    game.trains.push({ rail, life: METRO.warn, max: METRO.warn, pass: 0, hit: false });
+  }
+  for (let i = game.trains.length - 1; i >= 0; i--) {
+    const t = game.trains[i];
+    if (t.life > 0) { t.life -= dt; continue; }
+    if (!t.hit) { t.hit = true; trainHit(t.rail); }
+    t.pass += dt;
+    if (t.pass >= METRO.pass) game.trains.splice(i, 1);
+  }
+}
+function trainHit(rail) {
+  const [x0, y0, x1, y1] = railSeg(rail), hw = METRO.w * 0.5;
+  for (const p of Object.values(game.players)) if (!p.downed && distSeg(p.x, p.y, x0, y0, x1, y1) <= hw + 30) damagePlayer(p, p.maxHp * METRO.playerPct, true);
+  for (const m of monsterPool) {
+    if (!m.active || distSeg(m.x, m.y, x0, y0, x1, y1) > hw + m.r * 0.5) continue;
+    const r = MOB_RANK[m.type];
+    if (r === 0 || r === 4) damageMonster(m, m.hp + 1, net.uid, false, 0, 0, 0, 'train');
+    else if (r === 1) damageMonster(m, m.maxHp * METRO.elitePct, net.uid, false, 0, 0, 0, 'train');
+  }
+  shake(10, 0.35); SFX.explode();
+}
+function mapObjectivesMore2(out) {
+  for (const lv of game.levers || []) out.push({ x: lv.x, y: lv.y, icon: '🚦', color: '#facc15', label: `Cần gạt ${METRO.rails[lv.rail].name}: đứng 1,5 giây để đoàn tàu kế chạy ray này`, ready: game.nextRail !== lv.rail, small: true });
+}
+function drawMapFxMore2(now) {
+  if (!metroOn()) return;
+  for (const lv of game.levers || []) {
+    const on = game.nextRail === lv.rail;
+    ctx.fillStyle = on ? '#facc15' : '#64748b'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 6;
+    ctx.fillRect(lv.x - 22, lv.y - 80, 44, 110); ctx.strokeRect(lv.x - 22, lv.y - 80, 44, 110);
+    if (lv.prog > 0) { ctx.strokeStyle = '#fde047'; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(lv.x, lv.y, METRO.leverR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * lv.prog / METRO.leverNeed); ctx.stroke(); }
+    ctx.fillStyle = '#fff'; ctx.font = '900 26px Segoe UI'; ctx.textAlign = 'center'; ctx.fillText(`🚦 ${METRO.rails[lv.rail].name}${on ? ' ✔' : ''}`, lv.x, lv.y + 70);
+  }
+  for (const t of game.trains || []) {
+    const [x0, y0, x1, y1] = railSeg(t.rail), h = x0 !== x1, w = METRO.w;
+    if (t.life > 0) {
+      ctx.fillStyle = `rgba(239,68,68,${0.15 + 0.2 * (Math.sin(now * 0.025) * 0.5 + 0.5)})`;
+      if (h) ctx.fillRect(x0, y0 - w / 2, x1 - x0, w); else ctx.fillRect(x0 - w / 2, y0, w, y1 - y0);
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 6; ctx.setLineDash([30, 20]);
+      if (h) ctx.strokeRect(x0, y0 - w / 2, x1 - x0, w); else ctx.strokeRect(x0 - w / 2, y0, w, y1 - y0);
+      ctx.setLineDash([]);
+    } else {
+      const k = Math.min(1, t.pass / METRO.pass), L = Math.hypot(x1 - x0, y1 - y0), carL = 520, cars = 5, img = trainImg();
+      for (let c = 0; c < cars; c++) {
+        const d = k * (L + cars * carL) - c * carL; if (d < 0 || d > L + carL) continue;
+        const cx = h ? x0 + d : x0, cy = h ? y0 : y0 + d;
+        ctx.save(); ctx.translate(cx, cy); if (!h) ctx.rotate(Math.PI / 2);
+        if (img) ctx.drawImage(img, -carL, -w * 0.6, carL - 20, w * 1.2);
+        else { ctx.fillStyle = c === 0 ? '#e11d48' : '#94a3b8'; ctx.fillRect(-carL, -w * 0.45, carL - 20, w * 0.9); ctx.fillStyle = '#fde047'; ctx.fillRect(-60, -w * 0.3, 40, w * 0.6); }
+        ctx.restore();
+      }
+    }
+  }
+}
+function drawMapHudMore(W, H) {
+  if (!metroOn()) return;
+  const left = Math.max(0, Math.ceil((game.nextTrainAt || 0) - game.elapsed));
+  ctx.fillStyle = 'rgba(2,6,23,0.7)'; ctx.fillRect(W / 2 - 170, H - 156, 340, 26);
+  ctx.fillStyle = '#fde047'; ctx.font = '800 13px Segoe UI'; ctx.textAlign = 'center';
+  ctx.fillText(`🚇 Đoàn tàu kế: ${game.nextRail >= 0 ? METRO.rails[game.nextRail].name : 'ray ngẫu nhiên'} sau ${left}s${metroDark() ? ' · MẤT ĐIỆN' : ''}`, W / 2, H - 138);
+}
+function mapSnapExtraMore2(out) {
+  if (!metroOn()) return;
+  out.mt = [game.nextRail, Math.round(game.nextTrainAt * 10) / 10, game.trains.map(t => [t.rail, Math.round(t.life * 100) / 100, Math.round(t.pass * 100) / 100]), game.levers.map(l => Math.round(l.prog * 10) / 10)];
+}
+function mapApplySnapMore2(v) {
+  if (!Array.isArray(v.mt)) return;
+  game.nextRail = v.mt[0]; game.nextTrainAt = +v.mt[1] || 0;
+  game.trains = (v.mt[2] || []).map(a => ({ rail: a[0], life: a[1], max: METRO.warn, pass: a[2], hit: true }));
+  (v.mt[3] || []).forEach((p, i) => { if (game.levers[i]) game.levers[i].prog = +p || 0; });
+}
+function bossAttackNewMore2(m, tgt, mi, p2, D, aliveTgt) {
+  if (mi === 6) { // Đầu Tàu Ma: lao dọc đường dài, thả toa nổ, còi hú
+    const k = m.bossAtk % 3;
+    if (k === 1) {
+      const n = p2 ? 2 : 1;
+      for (let j = 0; j < n; j++) bossLater(m, j * 1.4, () => { const t = aliveTgt(); bossLine(m.x, m.y, bossAim(m, t), 1400, 150, D * 1.7, 1.1, { mob: m }); });
+      return n * 1.4 + 1.2;
+    } else if (k === 2) {
+      const a = bossAim(m, tgt) + Math.PI, sx = m.x, sy = m.y;
+      for (let j = 0; j < 4; j++) bossCirc(sx + Math.cos(a) * (250 + j * 230), sy + Math.sin(a) * (250 + j * 230), 140, D * 1.4, 1.2 + j * 0.15, p2 ? { ringShots: true, shots: 6, shotSpd: 240 } : null);
+      return p2 ? 2.6 : 3.0;
+    } else {
+      bossShots(m.x, m.y, 20, 300, D * 0.6, 0, '#facc15');
+      if (p2) bossLater(m, 0.45, () => bossShots(m.x, m.y, 20, 300, D * 0.6, Math.PI / 20, '#facc15'));
+      return p2 ? 2.2 : 2.6;
+    }
+  }
   return 3;
 }
 
