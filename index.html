@@ -1434,19 +1434,19 @@ const MAPS = [
 const BOSS_KINDS = MAPS.map(mp => ({ id: mp.bossId, name: mp.bossName }));
 const DIFFS = BALANCE.difficulty;
 // ============ LỜI NGUYỀN TỰ CHỌN ([TỰ ĐẶT] toàn bộ: tên, luật, hệ số, phần thưởng) ============
-// gold: phần vàng cộng thêm (cộng dồn, nhân vào toàn bộ vàng cuối trận). noBR: không dùng ở Thử Thách Trùm (chế độ đó không sinh quái thường).
+// gold: phần vàng cộng thêm (cộng dồn, nhân vào toàn bộ vàng cuối trận). 26/12: chỉnh theo đo bot 1.184 trận (Doc cân bằng lời nguyền), vẫn là số tự đặt. noBR: không dùng ở Thử Thách Trùm (chế độ đó không sinh quái thường).
 // Online: chủ phòng chọn, danh sách đi kèm meta của phòng; luật về quái chạy trên máy chủ phòng, luật về người chơi chạy trên máy từng người.
 const CURSES = [
-  { id:'frenzy',   icon:'💨', name:'Cuồng Nộ',       desc:'Mọi quái chạy nhanh hơn 25%.', gold:0.20, spd:1.25 },
+  { id:'frenzy',   icon:'💨', name:'Cuồng Nộ',       desc:'Mọi quái chạy nhanh hơn 25%.', gold:0.15, spd:1.25 },
   { id:'ironhide', icon:'🛡️', name:'Da Thép',        desc:'Quái thường và tinh anh +50% máu.', gold:0.25, hp:1.5, noBR:true },
-  { id:'venom',    icon:'🐍', name:'Nanh Độc',       desc:'Bạn nhận thêm 40% sát thương từ mọi nguồn.', gold:0.25, dmg:1.4 },
-  { id:'wound',    icon:'🩸', name:'Vết Thương Hở',  desc:'Mọi nguồn hồi máu chỉ còn 25% (khiên không đổi).', gold:0.25, heal:0.25 },
-  { id:'horde',    icon:'🐜', name:'Bầy Đàn',        desc:'Quái sinh nhanh hơn 35%, số quái tối đa +35%.', gold:0.25, mult:1.35, noBR:true },
-  { id:'fragile',  icon:'🥀', name:'Thân Mong Manh', desc:'Máu tối đa -30%.', gold:0.20, hp:0.7 },
+  { id:'venom',    icon:'🐍', name:'Nanh Độc',       desc:'Bạn nhận thêm 40% sát thương từ mọi nguồn.', gold:0.30, dmg:1.4 },
+  { id:'wound',    icon:'🩸', name:'Vết Thương Hở',  desc:'Mọi nguồn hồi máu chỉ còn 25% (khiên không đổi).', gold:0.35, heal:0.25 },
+  { id:'horde',    icon:'🐜', name:'Bầy Đàn',        desc:'Quái sinh nhanh hơn 35%, số quái tối đa +35%.', gold:0.10, mult:1.35, noBR:true },
+  { id:'fragile',  icon:'🥀', name:'Thân Mong Manh', desc:'Máu tối đa -30%.', gold:0.30, hp:0.7 },
   { id:'tyrant',   icon:'👑', name:'Bạo Chúa',       desc:'Trùm nhỏ và Đại Trùm +60% máu.', gold:0.20, hp:1.6 },
-  { id:'hunted',   icon:'🎯', name:'Bị Săn Đuổi',    desc:'Quái tinh anh xuất hiện dày gấp đôi.', gold:0.20, every:0.5, noBR:true },
+  { id:'hunted',   icon:'🎯', name:'Bị Săn Đuổi',    desc:'Quái tinh anh xuất hiện dày gấp đôi, mỗi con chỉ rơi vàng 50% số lần.', gold:0.10, every:0.5, eliteGold:0.5, noBR:true },
   { id:'night',    icon:'🌑', name:'Màn Đêm',        desc:'Chỉ nhìn rõ trong vòng khoảng 900 quanh mình.', gold:0.15, r:900 },
-  { id:'bare',     icon:'🚫', name:'Tay Trắng',      desc:'Tắt mọi chỉ số Cửa Hàng (kể cả Sức Mạnh Đặc Nhiệm). Quái bớt phần mạnh thêm theo cửa hàng.', gold:0.60 }
+  { id:'bare',     icon:'🚫', name:'Tay Trắng',      desc:'Mọi chỉ số Cửa Hàng và Sức Mạnh Đặc Nhiệm chỉ còn một nửa. Quái bớt một nửa phần mạnh thêm theo cửa hàng.', gold:0.60, shop:0.5 }
 ];
 const CURSE_BY_ID = Object.fromEntries(CURSES.map(c => [c.id, c]));
 const CURSE_STORE_KEY = 'neon_fang_curses';
@@ -1493,15 +1493,15 @@ function roomProgS(noShop) {
   return ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : 0;
 }
 // Điểm tiến độ s của một người chơi: 0 (chưa mua gì) .. 1 (cửa hàng + Bậc Cực Hạn + Sức Mạnh Đặc Nhiệm + thông thạo đầy)
-// noShop (Lời nguyền Tay Trắng): chỉ tính phần thông thạo
+// noShop (Lời nguyền Tay Trắng): phần cửa hàng tính một nửa, phần thông thạo giữ nguyên
 function playerProgS(heroId, noShop) {
   const P = BALANCE.progress, item = id => SHOP_ITEMS.find(x => x.id === id);
-  if (noShop) return Math.max(0, Math.min(1, P.w.mastery * (getMastery(heroId).lv - 1) / 39));
+  const hk = noShop ? CURSE_BY_ID.bare.shop : 1; // Tay Trắng: phần cửa hàng của điểm tiến độ còn một nửa, phần thông thạo giữ nguyên
   let basic = 0, extra = 0;
   for (const id of P.basicIds) { const it = item(id), bm = it.baseMax || it.max; basic += Math.min(bm, save.shop[id] || 0) / bm; }
   for (const id of P.extraIds) { const it = item(id), bm = it.baseMax || it.max; extra += Math.max(0, Math.min(it.max, save.shop[id] || 0) - bm) / Math.max(1, it.max - bm); }
-  const s = P.w.basic * basic / P.basicIds.length + P.w.extra * extra / P.extraIds.length
-          + P.w.anima * Math.min(100, save.shop.anima || 0) / 100 + P.w.mastery * (getMastery(heroId).lv - 1) / 39;
+  const s = hk * (P.w.basic * basic / P.basicIds.length + P.w.extra * extra / P.extraIds.length
+          + P.w.anima * Math.min(100, save.shop.anima || 0) / 100) + P.w.mastery * (getMastery(heroId).lv - 1) / 39;
   return Math.max(0, Math.min(1, s));
 }
 function isHardPlus(diff) { return diff === 'hard' || diff === 'extreme' || diff === 'hell' || diff === 'abyss'; } // Thường trở lên
@@ -1680,10 +1680,9 @@ function completeQuest(qid) {
 }
 
 function shopVal(id) {
-  if (hasCurse('bare')) return 0; // Lời nguyền Tay Trắng
   const item = SHOP_ITEMS.find(x => x.id === id);
   if (!item) return 0;
-  return Math.min(item.max, save.shop[id] || 0) * item.per;
+  return Math.min(item.max, save.shop[id] || 0) * item.per * (hasCurse('bare') ? CURSE_BY_ID.bare.shop : 1); // Lời nguyền Tay Trắng: còn một nửa
 }
 
 // ============================================================================
@@ -2011,7 +2010,7 @@ function computeStats(p) {
   const h = HEROES.find(x => x.id === p.heroId) || HEROES[0];
   const mLv = getMastery(h.id).lv;
   const pas = p.passives;
-  const anima = hasCurse('bare') ? 0 : (save.shop.anima || 0);
+  const anima = (save.shop.anima || 0) * (hasCurse('bare') ? CURSE_BY_ID.bare.shop : 1);
 
   let maxHp = (h.hp + (pas.maxhp || 0) * 150 + (mLv - 1) * 6) * (1 + shopVal('maxhp')) * (1 + BALANCE.refine.hp * (p.refine || 0)); // Đ7 Tinh Luyện
   if (hasAug(p, 'regen_tissue')) maxHp *= 1 + 0.005 * (p.tissueStacks || 0); // [GỐC] +0.5% Máu tối đa mỗi gói hồi máu đã nhặt
@@ -4955,7 +4954,8 @@ function applyKillLoot(x, y, type, expVal, attId, wid, onHost) {
   // Tinh Anh / Trùm nhỏ -> Thẻ Truy Cập + Vàng
   if (MOB_RANK[type] >= 1 && MOB_RANK[type] <= 2) {
     game.orbs.push({ x, y, val: 1, kind: 'card' });
-    game.orbs.push({ x: x + 18, y, val: MOB_RANK[type] === 2 ? 80 : 30, kind: 'gold' });
+    if (!(MOB_RANK[type] === 1 && hasCurse('hunted') && Math.random() >= CURSE_BY_ID.hunted.eliteGold)) // Bị Săn Đuổi: tinh anh rơi vàng 50% số lần
+      game.orbs.push({ x: x + 18, y, val: MOB_RANK[type] === 2 ? 80 : 30, kind: 'gold' });
     if (MOB_RANK[type] < 2) {
       save.stats.elites++;
       if (save.stats.elites >= 15) completeQuest('q_area');
@@ -5156,7 +5156,7 @@ function pickupOrb(me, o) {
 //    Firebase: đăng nhập Google, lưu tiến độ lên tài khoản, ghép phòng, đường dự phòng.
 //    WebRTC: trong trận các máy nối THẲNG tới máy chủ phòng (không qua máy chủ, không tốn hạn mức).
 // ============================================================================
-const GAME_VERSION = '2026-12-25h'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
+const GAME_VERSION = '2026-12-26a'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
 const MAX_ROOM = 5; // [TỰ ĐẶT] bản gốc tối đa 4 người
 const RTC_CFG = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 // TURN Cloudflare qua Worker riêng (thư mục worker-turn/). Để trống = chỉ dùng STUN như cũ, rồi rơi về Firebase.
@@ -8573,7 +8573,8 @@ function updateProjectilesAndZones(dt) {
 
     if (pr.hitIds && game.crates.length) {
       for (let ci = game.crates.length - 1; ci >= 0; ci--) {
-        const c = game.crates[ci], ck = 'c' + c.id;
+        const c = game.crates[ci]; if (!c) continue; // đạn nổ có thể vừa phá nhiều thùng cùng lúc làm danh sách ngắn lại
+        const ck = 'c' + c.id;
         if (pr.hitIds.has(ck)) continue;
         const dx = c.x - pr.x, dy = c.y - pr.y, rr = pr.r + 6 + CRATE_R;
         if (dx * dx + dy * dy > rr * rr) continue;
