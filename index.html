@@ -668,6 +668,9 @@ const BALANCE = {
     w: { basic: 0.40, extra: 0.20, anima: 0.25, mastery: 0.15 },
     basicIds: ['dmg', 'armor', 'maxhp', 'regen', 'crit', 'haste', 'area', 'dur', 'spd', 'proj'],
     extraIds: ['dmg', 'armor', 'maxhp', 'regen', 'crit', 'haste'],
+    // [TỰ ĐẶT] 26/12 Đề xuất 5: Cực Hạn/Địa Ngục, phần s vượt mức cửa hàng cơ bản (from) làm quái mạnh thêm: máu và sát thương x e^(k(s-from)), tốc x(1+spd(s-from)/(1-from)).
+    // hp 1.04, dmg 0.30 tính để tài khoản đầy chỉ giữ căn bậc hai lợi thế so với cửa hàng cơ bản (Doc cân bằng lời nguyền). s = 1: máu x1.77, sát thương x1.18, tốc x1.25
+    top: { from: 0.45, hp: 1.04, dmg: 0.30, spd: 0.25 },
     scale: { hard: { hp: 0.6, dmg: 0.3 }, extreme: { hp: 0.6, dmg: 0.3 }, hell: { hp: 0.6, dmg: 0.3 }, abyss: { hp: 0.6, dmg: 0.3 } }
   },
   // [TỰ ĐẶT] Đ6: khi Đại Trùm còn sống, quái thường sinh x0.5; máu Đại Trùm x1.25 để thời gian hạ trùm gần như cũ
@@ -1466,7 +1469,13 @@ if (PARAM_CURSES !== null) selCurses = cleanCurses(PARAM_CURSES.split(','));
 // Đ2: quái mạnh thêm theo điểm tiến độ s của phòng (game.progS, chủ phòng tính lúc vào trận)
 // Bộ số tăng theo thời gian của Cực Hạn (mã hell) và Địa Ngục (mã abyss); null với độ khó khác
 function hellCfg(diff) { return diff === 'hell' ? BALANCE.hell : (diff === 'abyss' ? BALANCE.abyss : null); }
-function progScale(diff, key) { const sc = BALANCE.progress.scale[diff]; return sc ? 1 + sc[key] * (game.progS || 0) : 1; }
+function progScale(diff, key) { const sc = BALANCE.progress.scale[diff]; return sc ? (1 + sc[key] * (game.progS || 0)) * topScale(diff, key) : 1; }
+// Cực Hạn/Địa Ngục: phần tài khoản vượt mức cửa hàng cơ bản (s > from) làm quái mạnh thêm theo hàm mũ
+function topScale(diff, key) {
+  const T = BALANCE.progress.top; if (!hellCfg(diff) || !T) return 1;
+  const x = Math.max(0, (game.progS || 0) - T.from);
+  return key === 'spd' ? 1 + T.spd * x / (1 - T.from) : Math.exp((T[key] || 0) * x);
+}
 function diffHpBase(diff, min) {
   const HC = hellCfg(diff); if (HC) return HC.hpAt(min);
   const c = BALANCE.curve[diff];
@@ -1480,7 +1489,7 @@ function diffSkillMult(diff, min) { return (hellCfg(diff) ? hellCfg(diff).skillA
 function bossHpMult(diff) {
   if (diff === 'bossrush') return (DIFFS.bossrush).hpMult;
   const base = hellCfg(diff) ? hellCfg(diff).bossHpMult : (BALANCE.curve[diff] ? BALANCE.curve[diff].bossHp : (DIFFS[diff] || DIFFS.story).hpMult);
-  return base * (hellCfg(diff) ? 1 : progScale(diff, 'hp')) * BALANCE.bossFight.hpMult;
+  return base * (hellCfg(diff) ? topScale(diff, 'hp') : progScale(diff, 'hp')) * BALANCE.bossFight.hpMult;
 }
 // Áp lực (Đ3 sóng quái, Đ4 bị vây): Địa Ngục dùng BALANCE.hell, Khó/Cực Hạn dùng BALANCE.pressure
 function pressureCfg(diff) {
@@ -5156,7 +5165,7 @@ function pickupOrb(me, o) {
 //    Firebase: đăng nhập Google, lưu tiến độ lên tài khoản, ghép phòng, đường dự phòng.
 //    WebRTC: trong trận các máy nối THẲNG tới máy chủ phòng (không qua máy chủ, không tốn hạn mức).
 // ============================================================================
-const GAME_VERSION = '2026-12-26a'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
+const GAME_VERSION = '2026-12-26b'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
 const MAX_ROOM = 5; // [TỰ ĐẶT] bản gốc tối đa 4 người
 const RTC_CFG = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 // TURN Cloudflare qua Worker riêng (thư mục worker-turn/). Để trống = chỉ dùng STUN như cũ, rồi rơi về Firebase.
@@ -6334,7 +6343,7 @@ function spawnMob(type, nearX, nearY) {
 
   Object.assign(m, {
     active: true, id: game.nextId++, type, x, y, tx: x, ty: y, vx: 0, vy: 0, angle: 0,
-    hp, maxHp: hp, r: def.r, spd: def.spd * (hasCurse('frenzy') ? CURSE_BY_ID.frenzy.spd : 1), dmg,
+    hp, maxHp: hp, r: def.r, spd: def.spd * (hasCurse('frenzy') ? CURSE_BY_ID.frenzy.spd : 1) * topScale(game.diff, 'spd'), dmg,
     exp: BALANCE.exp.orbBase(min, def.expM),
     timer: 1.5, dashT: 0, dashA: 0, stunT: 0, slowT: 0, freezeT: 0,
     bleedT: 0, bleedDps: 0, bleedStacks: 0, sunMarkT: 0, charmed: false, charmT: 0,
