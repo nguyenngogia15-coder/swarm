@@ -437,6 +437,9 @@
       <input id="vol-slider" type="range" min="0" max="1" step="0.05" value="0.4" />
       <span style="margin-left:6px;color:#94a3b8;">👁️</span>
       <input id="zoom-slider" type="range" min="1800" max="3600" step="100" value="2400" title="Tầm nhìn (lăn chuột để phóng to/thu nhỏ)" />
+      <span style="margin-left:6px;color:#94a3b8;" title="Độ đậm hiệu ứng chiêu">✨</span>
+      <input class="fx-vfx" type="range" min="0" max="1" step="0.1" value="1" title="Độ đậm hiệu ứng chiêu (đạn quái, cảnh báo đỏ và chấm laser luôn hiện rõ)" />
+      <button class="fx-shake btn-dark" style="padding:2px 6px;font-size:11px;margin-left:4px;" title="Rung màn hình: Bật / Giảm / Tắt">📳</button>
     </div>
     <div id="net-ping" style="display:none;font-size:12px;font-weight:700;background:rgba(11,18,36,0.88);padding:4px 10px;border-radius:10px;border:1.5px solid #334155;width:max-content;margin-bottom:6px;"></div>
     <div id="hud-obj" style="font-size:11px;background:rgba(11,18,36,0.88);padding:7px 10px;border-radius:10px;border:1.5px solid #c084fc;max-width:290px;line-height:1.45;"></div>
@@ -529,6 +532,12 @@
   <div class="panel panel-sm" style="text-align:center;">
     <h1>⏸ TẠM DỪNG</h1>
     <p class="sub">Nhấn Esc để tiếp tục</p>
+    <div style="text-align:left;margin:14px auto 0;max-width:340px;font-size:13px;line-height:1.9;">
+      <div style="font-weight:900;color:#22d3ee;">⚙️ HIỆU ỨNG (lưu trên máy này)</div>
+      <div>✨ Độ đậm hiệu ứng chiêu: <b class="fx-vfx-lbl">100%</b><br><input class="fx-vfx" type="range" min="0" max="1" step="0.1" value="1" style="width:100%;" /></div>
+      <div>📳 Rung màn hình: <button class="fx-shake btn-dark" style="padding:2px 10px;font-size:12px;">Bật</button></div>
+      <div style="color:#94a3b8;font-size:11px;line-height:1.4;">Đạn quái, vùng cảnh báo đỏ, cảnh báo trùm và chấm laser luôn hiện rõ.</div>
+    </div>
     <div class="row" style="justify-content:center;margin-top:16px;">
       <button id="btn-resume" class="btn-green">Tiếp tục</button>
       <button id="btn-quit-match" class="btn-red">Thoát về Menu</button>
@@ -5165,7 +5174,7 @@ function pickupOrb(me, o) {
 //    Firebase: đăng nhập Google, lưu tiến độ lên tài khoản, ghép phòng, đường dự phòng.
 //    WebRTC: trong trận các máy nối THẲNG tới máy chủ phòng (không qua máy chủ, không tốn hạn mức).
 // ============================================================================
-const GAME_VERSION = '2026-12-27a'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
+const GAME_VERSION = '2026-12-27b'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
 const MAX_ROOM = 5; // [TỰ ĐẶT] bản gốc tối đa 4 người
 const RTC_CFG = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 // TURN Cloudflare qua Worker riêng (thư mục worker-turn/). Để trống = chỉ dùng STUN như cũ, rồi rơi về Firebase.
@@ -6284,7 +6293,9 @@ function drawLoopVfx(name, x, y, angle, worldRadius, nowMs) {
   ctx.save();
   // Dùng source-over (không dùng lighter cộng dồn) để nhiều chiêu chồng lên KHÔNG BAO GIỜ bị lóa trắng xóa!
   ctx.globalCompositeOperation = 'source-over';
-  ctx.globalAlpha = isGround ? (worldRadius > 280 ? 0.30 : 0.38) : 0.88;
+  const fk = fxK(name, game._fxFloor || 0);
+  if (fk <= 0.01) { ctx.restore(); return true; }
+  ctx.globalAlpha = (isGround ? (worldRadius > 280 ? 0.30 : 0.38) : 0.88) * fk;
   ctx.translate(x, y);
   if (angle) ctx.rotate(angle);
   ctx.drawImage(entry.img, fi * m.w, 0, m.w, m.h, -dw * 0.5, -dh * 0.5, dw, dh);
@@ -6297,7 +6308,15 @@ function spawnFloat(x, y, txt, color = '#fff', big = false) {
   game.floats.push({ x, y, txt, color, big, vy: -46, life: 0.78, maxLife: 0.78 });
 }
 
-function shake(mag, t = 0.16) { game.shakeMag = Math.max(game.shakeMag, mag); game.shakeT = Math.max(game.shakeT, t); }
+// Tùy chọn hiệu ứng trên máy này (không đồng bộ online): vfx 0..1 làm mờ hiệu ứng chiêu của người chơi, shake 0 / 0.4 / 1
+const FX_STORE_KEY = 'neon_fang_fx';
+const FX = { vfx: 1, shake: 1 };
+try { const fo = JSON.parse(localStorage.getItem(FX_STORE_KEY) || 'null'); if (fo) { FX.vfx = Math.max(0, Math.min(1, +fo.vfx)); if (!(FX.vfx >= 0)) FX.vfx = 1; FX.shake = [0, 0.4, 1].includes(+fo.shake) ? +fo.shake : 1; } } catch (_) {}
+function saveFx() { try { localStorage.setItem(FX_STORE_KEY, JSON.stringify(FX)); } catch (_) {} }
+// Luôn hiện rõ dù giảm hiệu ứng: đạn quái, cảnh báo trùm (vùng cảnh báo đỏ và chấm laser không đi qua đây)
+const VFX_KEEP = new Set(['enemy_bullet', 'boss_warning']);
+function fxK(name, floor = 0) { return VFX_KEEP.has(name) ? 1 : floor + (1 - floor) * FX.vfx; }
+function shake(mag, t = 0.16) { if (FX.shake <= 0) return; game.shakeMag = Math.max(game.shakeMag, mag * FX.shake); game.shakeT = Math.max(game.shakeT, t); }
 
 let evoBannerT = null;
 function showEvoBanner(txt) {
@@ -8750,7 +8769,7 @@ function renderMatch(now) {
   const toScreen = (wx, wy) => [W / 2 + (wx - game.camX) * camScale, H / 2 + (wy - game.camY) * camScale];
 
   ctx.save();
-  if (game.shakeT > 0) ctx.translate((Math.random() - 0.5) * game.shakeMag * 2, (Math.random() - 0.5) * game.shakeMag * 2);
+  if (game.shakeT > 0 && FX.shake > 0) ctx.translate((Math.random() - 0.5) * game.shakeMag * 2, (Math.random() - 0.5) * game.shakeMag * 2);
   ctx.translate(W / 2, H / 2);
   ctx.scale(camScale, camScale);
   ctx.translate(-game.camX, -game.camY);
@@ -8872,6 +8891,7 @@ function renderMatch(now) {
   drawSpire(now);
 
   // 3. Zones (vẽ vùng kỹ năng người chơi trước, vẽ vùng cảnh báo đỏ của trùm đè lên trên để luôn né được)
+  ctx.save(); ctx.globalAlpha = 0.25 + 0.75 * FX.vfx; // vùng chiêu người chơi mờ theo tùy chọn (vùng cảnh báo đỏ thì không)
   for (const z of game.zones) {
     if (z.kind === 'warn_circle' || z.kind === 'warn_line') continue;
     const a = Math.max(0, z.life / z.maxLife);
@@ -8898,6 +8918,7 @@ function renderMatch(now) {
       ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
   }
+  ctx.restore(); ctx.globalAlpha = 1;
   for (const z of game.zones) {
     if (z.kind !== 'warn_circle' && z.kind !== 'warn_line') continue;
     const a = Math.max(0, z.life / z.maxLife);
@@ -9239,6 +9260,7 @@ function renderMatch(now) {
     if (spd > 60) {
       const tLen = Math.min(72, spd * 0.055);
       const nx = pr.vx / spd, ny = pr.vy / spd;
+      ctx.globalAlpha = pr.isEnemy ? 1 : 0.4 + 0.6 * FX.vfx;
       ctx.strokeStyle = pr.isEnemy ? 'rgba(192,132,252,0.55)' : (pr.color || '#38bdf8') + 'aa';
       ctx.lineWidth = Math.max(4, pr.r * 0.9);
       ctx.lineCap = 'round';
@@ -9247,6 +9269,7 @@ function renderMatch(now) {
   }
   ctx.restore();
 
+  ctx.globalAlpha = 1; game._fxFloor = 0.4; // đạn người chơi mờ tối đa còn 40%, đạn quái giữ nguyên
   for (const pr of projPool) {
     if (!pr.active) continue;
     const a = Math.atan2(pr.vy, pr.vx);
@@ -9308,12 +9331,13 @@ function renderMatch(now) {
     }
     ctx.restore();
   }
+  game._fxFloor = 0;
 
   // 7b. Vòng sóng nổ, cột sáng lên cấp / tiến hóa & tia năng lượng (lighter)
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (const b of game.beams) {
-    ctx.globalAlpha = Math.max(0, b.life / b.maxLife); ctx.lineCap = 'round';
+    ctx.globalAlpha = Math.max(0, b.life / b.maxLife) * (0.25 + 0.75 * FX.vfx); ctx.lineCap = 'round';
     if (b.pts) { // tia sét gấp khúc (Cú Lôi Thần)
       ctx.lineJoin = 'round';
       for (let pass = 0; pass < 2; pass++) {
@@ -9332,7 +9356,7 @@ function renderMatch(now) {
   if (game.shockwaves) {
     for (const sw of game.shockwaves) {
       const t = 1 - Math.max(0, sw.life / sw.maxLife);
-      ctx.globalAlpha = (1 - t) * 0.85;
+      ctx.globalAlpha = (1 - t) * 0.85 * FX.vfx;
       ctx.strokeStyle = sw.color; ctx.lineWidth = Math.max(3, (1 - t) * 18);
       ctx.beginPath(); ctx.arc(sw.x, sw.y, Math.max(8, sw.maxR * (0.2 + 0.8 * t)), 0, Math.PI * 2); ctx.stroke();
     }
@@ -9340,7 +9364,7 @@ function renderMatch(now) {
   if (game.pillars) {
     for (const pl of game.pillars) {
       const a = Math.max(0, pl.life / pl.maxLife);
-      ctx.globalAlpha = a * 0.85;
+      ctx.globalAlpha = a * 0.85 * (0.3 + 0.7 * FX.vfx);
       const w = 110 * (0.6 + 0.5 * a);
       const pg = ctx.createLinearGradient(pl.x, pl.y - 780, pl.x, pl.y + 40);
       pg.addColorStop(0, 'rgba(255,255,255,0)');
@@ -9365,7 +9389,8 @@ function renderMatch(now) {
       ctx.globalCompositeOperation = 'source-over';
       const vDur = m.frames / Math.max(1, m.fps || 30);
       const fade = Math.max(0, Math.min(1, (vDur - v.t) / (vDur * 0.35)));
-      ctx.globalAlpha = fade * (VFX_ALPHA[v.name] ?? (v.worldRadius > 260 ? 0.48 : 0.78));
+      ctx.globalAlpha = fade * (VFX_ALPHA[v.name] ?? (v.worldRadius > 260 ? 0.48 : 0.78)) * fxK(v.name);
+      if (ctx.globalAlpha <= 0.01) { ctx.restore(); continue; }
       ctx.translate(v.x, v.y);
       if (v.angle) ctx.rotate(v.angle);
       ctx.drawImage(v.img, fi * m.w, 0, m.w, m.h, -dw * 0.5, -dh * 0.5, dw, dh);
@@ -9375,7 +9400,8 @@ function renderMatch(now) {
 
   // 8. Particles (trong không gian thế giới, lighter glow)
   for (const pt of game.particles) {
-    ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+    if (FX.vfx <= 0.01) break;
+    ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife) * FX.vfx;
     ctx.fillStyle = pt.color; ctx.fillRect(pt.x - pt.sz * 1.5, pt.y - pt.sz * 1.5, pt.sz * 3, pt.sz * 3);
   }
   ctx.restore();
@@ -10308,6 +10334,20 @@ document.getElementById('zoom-slider').addEventListener('input', (e) => {
   game.viewW = parseInt(e.target.value, 10) || 2400;
   localStorage.setItem('neon_fang_viewW2', String(game.viewW));
 });
+// Tùy chọn hiệu ứng: các ô ở góc màn hình và trong bảng Tạm Dừng dùng chung một giá trị
+const FX_SHAKE_STEPS = [1, 0.4, 0], FX_SHAKE_TXT = { 1: 'Bật', 0.4: 'Giảm', 0: 'Tắt' };
+function renderFxUi() {
+  for (const el of document.querySelectorAll('.fx-vfx')) el.value = String(FX.vfx);
+  for (const el of document.querySelectorAll('.fx-vfx-lbl')) el.textContent = Math.round(FX.vfx * 100) + '%';
+  for (const el of document.querySelectorAll('.fx-shake')) { el.textContent = el.closest('.vol-box') ? (FX.shake ? (FX.shake < 1 ? '📳½' : '📳') : '📴') : FX_SHAKE_TXT[FX.shake]; el.title = 'Rung màn hình: ' + FX_SHAKE_TXT[FX.shake]; }
+}
+for (const el of document.querySelectorAll('.fx-vfx')) el.addEventListener('input', (e) => { FX.vfx = Math.max(0, Math.min(1, parseFloat(e.target.value) || 0)); saveFx(); renderFxUi(); });
+for (const el of document.querySelectorAll('.fx-shake')) el.addEventListener('click', () => {
+  FX.shake = FX_SHAKE_STEPS[(FX_SHAKE_STEPS.indexOf(FX.shake) + 1) % FX_SHAKE_STEPS.length];
+  if (!FX.shake) { game.shakeT = 0; game.shakeMag = 0; }
+  saveFx(); renderFxUi();
+});
+renderFxUi();
 document.getElementById('btn-mute').addEventListener('click', () => {
   SFX.muted = !SFX.muted;
   document.getElementById('btn-mute').textContent = SFX.muted ? '🔇' : '🔊';
