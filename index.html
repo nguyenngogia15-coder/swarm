@@ -5165,7 +5165,7 @@ function pickupOrb(me, o) {
 //    Firebase: đăng nhập Google, lưu tiến độ lên tài khoản, ghép phòng, đường dự phòng.
 //    WebRTC: trong trận các máy nối THẲNG tới máy chủ phòng (không qua máy chủ, không tốn hạn mức).
 // ============================================================================
-const GAME_VERSION = '2026-12-26b'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
+const GAME_VERSION = '2026-12-27a'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
 const MAX_ROOM = 5; // [TỰ ĐẶT] bản gốc tối đa 4 người
 const RTC_CFG = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 // TURN Cloudflare qua Worker riêng (thư mục worker-turn/). Để trống = chỉ dùng STUN như cũ, rồi rơi về Firebase.
@@ -6807,7 +6807,46 @@ function drawSpire(now) {
   if (q.boxes) for (const b of q.boxes) { ctx.fillStyle = b.got >= 1 ? 'rgba(74,222,128,0.5)' : 'rgba(180,83,9,0.6)'; ctx.fillRect(b.x - 90, b.y - 90, 180, 180); ring(b.x, b.y, 100, b.got >= 1 ? '#4ade80' : '#fbbf24', 4); label(b.x, b.y + 10, b.got >= 1 ? '✔' : '📦', '#fff'); }
   if (q.final) { ring(q.final.x, q.final.y, q.final.r, '#4ade80', 8); label(q.final.x, q.final.y + 10, '🏁', '#4ade80'); }
   if (q.mark) { const k = q.mark.t / 2.5; ctx.fillStyle = 'rgba(250,204,21,0.2)'; ctx.beginPath(); ctx.arc(q.mark.x, q.mark.y, q.mark.r, 0, Math.PI * 2); ctx.fill(); ring(q.mark.x, q.mark.y, q.mark.r, '#fde047', 6); ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(q.mark.x, q.mark.y - 400 * k, 40, 0, Math.PI * 2); ctx.fill(); }
-  if (q.dot) { ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(q.dot.x, q.dot.y, 30, 0, Math.PI * 2); ctx.fill(); ring(q.dot.x, q.dot.y, 140, 'rgba(239,68,68,0.6)', 4); }
+  // Chấm laser vẽ ở lớp trên cùng (drawLaserTop), sau quái, đạn, VFX và lớp tối Màn Đêm
+}
+// Trò Đuổi Tia Laser: vẽ đè lên mọi hiệu ứng để không bị chìm (chỉ là hình vẽ, không đổi cách tính)
+const LASER_R = 140; // bằng bán kính boxTouch trong tickQuest
+function laserDotAt(q, a) { return { x: q.x + Math.cos(a) * 420 + Math.cos(a * 2.3) * 160, y: q.y + Math.sin(a) * 420 }; }
+function drawLaserTop(now, me) {
+  const q = game.tower && game.tower.quest;
+  if (!q || !q.dot) return;
+  const d = q.dot, inR = me && Math.hypot(me.x - d.x, me.y - d.y) < LASER_R;
+  const pulse = 0.5 + 0.5 * Math.sin(now * 0.012);
+  const col = inR ? '#4ade80' : '#ff2bd6';
+  ctx.save();
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.setLineDash([]);
+  // 1. Làm tối nhẹ vùng quanh chấm để các hiệu ứng khác lùi xuống
+  const g = ctx.createRadialGradient(d.x, d.y, LASER_R * 0.2, d.x, d.y, LASER_R + 90);
+  g.addColorStop(0, 'rgba(2,4,12,0.45)'); g.addColorStop(0.75, 'rgba(2,4,12,0.32)'); g.addColorStop(1, 'rgba(2,4,12,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(d.x, d.y, LASER_R + 90, 0, 7); ctx.fill();
+  // 2. Tia từ tháp mèo tới chấm (viền tối + lõi sáng) để dễ dò theo
+  const beam = (w1, c1, w2, c2) => { ctx.lineCap = 'round'; ctx.strokeStyle = c1; ctx.lineWidth = w1; ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(d.x, d.y); ctx.stroke(); ctx.strokeStyle = c2; ctx.lineWidth = w2; ctx.stroke(); };
+  beam(16, 'rgba(0,0,0,0.7)', 7, '#ff2bd6'); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke();
+  // 3. Đường chấm sẽ chạy trong ~1.2 giây tới (báo trước hướng di chuyển)
+  ctx.lineWidth = 12; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.setLineDash([18, 16]); ctx.lineDashOffset = -now * 0.05;
+  ctx.beginPath(); for (let i = 0; i <= 12; i++) { const p = laserDotAt(q, d.a + i * 0.09); if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); } ctx.stroke();
+  ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.stroke(); ctx.setLineDash([]);
+  // 4. Vòng bám: viền đen dày + vòng màu xoay + cung tiến độ
+  ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.lineWidth = 16; ctx.beginPath(); ctx.arc(d.x, d.y, LASER_R, 0, 7); ctx.stroke();
+  ctx.strokeStyle = col; ctx.lineWidth = 7; ctx.setLineDash([26, 14]); ctx.lineDashOffset = now * 0.06; ctx.stroke(); ctx.setLineDash([]);
+  const k = Math.min(1, q.held / q.need);
+  if (k > 0) { ctx.strokeStyle = '#fde047'; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(d.x, d.y, LASER_R + 16, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke(); }
+  // 5. Chấm laser: quầng nhấp nháy, viền đen, thân đỏ hồng, lõi trắng
+  ctx.fillStyle = `rgba(255,43,214,${0.25 + 0.25 * pulse})`; ctx.beginPath(); ctx.arc(d.x, d.y, 48 + 14 * pulse, 0, 7); ctx.fill();
+  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(d.x, d.y, 38, 0, 7); ctx.fill();
+  ctx.fillStyle = '#ff1f4b'; ctx.beginPath(); ctx.arc(d.x, d.y, 31, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(d.x, d.y, 13 + 3 * pulse, 0, 7); ctx.fill();
+  // 6. Nhãn tiến độ có viền đen
+  ctx.font = '900 34px Segoe UI'; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+  const txt = `🔴 ${q.held.toFixed(1)}/${q.need}s`;
+  ctx.strokeStyle = '#000'; ctx.lineWidth = 8; ctx.strokeText(txt, d.x, d.y - LASER_R - 30);
+  ctx.fillStyle = inR ? '#4ade80' : '#fff'; ctx.fillText(txt, d.x, d.y - LASER_R - 30);
+  ctx.restore();
 }
 
 // Danh sách mục tiêu đang có trên bản đồ (dùng cho mũi tên, mini-map, bảng nhiệm vụ)
@@ -9352,6 +9391,11 @@ function renderMatch(now) {
     const g = ctx.createRadialGradient(nx, ny, nr * 0.55, nx, ny, nr);
     g.addColorStop(0, 'rgba(2,4,10,0)'); g.addColorStop(1, 'rgba(2,4,10,0.94)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+  // Chấm laser (trò Đuổi Tia Laser) luôn nằm trên cùng, kể cả trên lớp tối
+  if (game.tower && game.tower.quest && game.tower.quest.dot) {
+    ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(camScale, camScale); ctx.translate(-game.camX, -game.camY);
+    drawLaserTop(now, game.players[net.uid]); ctx.restore();
   }
 
   drawMapHud(W, H);
