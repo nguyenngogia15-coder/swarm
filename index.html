@@ -1869,7 +1869,11 @@ if (PARAM_CURSES !== null) selCurses = cleanCurses(PARAM_CURSES.split(','));
 function hellCfg(diff) { return diff === 'hell' ? BALANCE.hell : (diff === 'abyss' ? BALANCE.abyss : null); }
 function progScale(diff, key) { const sc = BALANCE.progress.scale[diff]; return sc ? (1 + sc[key] * (game.progS || 0)) * topScale(diff, key) : 1; }
 // Cực Hạn/Địa Ngục: phần tài khoản vượt mức cửa hàng cơ bản (s > from) làm quái mạnh thêm theo hàm mũ
-function topScale(diff, key) {
+const HERO_TOP = {"wave": {"cat_gunner": 1.5, "bat_feather": 1.5, "rabbit_moon": 0.85, "raccoon_gambler": 0.75, "beaver_engineer": 0.75}, "boss": {"dove_singer": 5.7, "bear_tentacle": 3.0, "bunny_blade": 4.2, "lion_shield": 2.5, "shark_blood": 2.0, "bat_feather": 1.7, "cat_gunner": 1.3, "ant_brood": 0.35, "beaver_engineer": 0.3, "raccoon_gambler": 0.6}}; // [TỰ ĐẶT] Đ2-Đ4 cân bằng tướng (27/12), chỉ Cực Hạn/Địa Ngục: wave = hệ số sát thương mọi đòn (tính trên máy người chơi), boss = hệ số sát thương lên Đại Trùm (chủ phòng tính)
+function heroTop(id, k) { return hellCfg(game.diff) ? ((HERO_TOP[k] || {})[id] || 1) : 1; }
+const TOP_EXTRA = {"hell": {"hp": 1.5, "dmg": 1.25}, "abyss": {"hp": 1.45, "dmg": 1.25}}; // [TỰ ĐẶT] Đ5 cân bằng tướng (27/12): Cực Hạn/Địa Ngục chế độ thường, nhân thêm máu quái (gồm trùm) và sát thương sau Nhánh Tiến Hóa, Chiêu Kết Hợp, nội tại cấp 35
+function topScale(diff, key) { return topScale0(diff, key) * ((hellCfg(diff) && (game.mode || 'normal') === 'normal') ? ((TOP_EXTRA[diff] || {})[key] || 1) : 1); }
+function topScale0(diff, key) {
   const T = BALANCE.progress.top; if (!hellCfg(diff) || !T) return 1;
   const x = Math.max(0, (game.progS || 0) - T.from);
   return key === 'spd' ? 1 + T.spd * x / (1 - T.from) : Math.exp((T[key] || 0) * x);
@@ -2278,7 +2282,7 @@ for (let i = 0; i < MAX_PROJS; i++) {
   });
 }
 
-function allocMonster() { for (let i = 0; i < MAX_MONSTERS; i++) if (!monsterPool[i].active) { const m = monsterPool[i]; m.rbMarkT = 0; m.rbGravT = 0; m.aff = 0; m.shieldT = 0; return m; } return null; }
+function allocMonster() { for (let i = 0; i < MAX_MONSTERS; i++) if (!monsterPool[i].active) { const m = monsterPool[i]; m.rbMarkT = 0; m.rbGravT = 0; m.aff = 0; m.shieldT = 0; m.pctPool = undefined; return m; } return null; }
 function allocProj() { for (let i = 0; i < MAX_PROJS; i++) if (!projPool[i].active) { projPool[i].ghost = false; projPool[i].isBossShot = false; projPool[i].ringHit = null; return projPool[i]; } return null; }
 
 // Spatial Grid
@@ -2538,7 +2542,7 @@ function computeStats(p) {
   const cdMult = 100 / (100 + Math.max(-60, haste));
   return {
     maxHp: Math.max(80, Math.round(maxHp)),
-    dmgMult: Math.max(0.25, dmgMult) * (BALANCE.heroTune[h.id] || 1),
+    dmgMult: Math.max(0.25, dmgMult) * (BALANCE.heroTune[h.id] || 1) * heroTop(h.id, 'wave'),
     armor: Math.max(0, armor),
     crit: Math.max(0, Math.min(100, crit)),
     critDmg, haste, cdMult,
@@ -3031,11 +3035,20 @@ function m35On(p, hid) {
 function foxAmpOn() { for (const q of Object.values(game.players)) if (q && q.heroId === 'fox_portal' && !q.downed && m35On(q, 'fox_portal')) return true; return false; }
 function m35Of(p, hid) { return m35On(p, hid) ? M35[hid] : null; }
 const PCT_CAP = { rc_f: 0.1, rc_hi: 0.03, rc_q: 0.03, rc_quad: 0.11, rc_sf: 0.28, rc_exec: 99, bv_rail: 0.02, bv_las: 0.003, ant_bite: 0.006, cat_claw: 0.006, cat_shadow: 0.004, cat_ghost: 0.004, cat_boom: 0.05, cat_pounce: 0.03, rb_shot: 0.016, rb_q: 0.03, rb_r: 0.06, rb_rz: 0.006 };
+// [TỰ ĐẶT] Đ1 cân bằng tướng (27/12): ở Cực Hạn/Địa Ngục, Đại Trùm chỉ nhận tối đa BOSS_PCT.rate x máu tối đa mỗi giây từ mọi đòn theo % máu (cộng cả đội), dồn được tối đa BOSS_PCT.burst giây. Chủ phòng tính.
+const BOSS_PCT = {"rate": 0.008, "burst": 2};
+function bossPctGate(m, v) {
+  if (!BOSS_PCT.rate || MOB_RANK[m.type] !== 3 || !hellCfg(game.diff)) return v;
+  const now = game.elapsed, mx = m.maxHp || 0, cap = mx * BOSS_PCT.rate * BOSS_PCT.burst;
+  if (m.pctPool === undefined) { m.pctPoolT = now; m.pctPool = cap; }
+  m.pctPool = Math.min(cap, m.pctPool + Math.max(0, now - m.pctPoolT) * mx * BOSS_PCT.rate); m.pctPoolT = now;
+  const g = Math.max(0, Math.min(v, m.pctPool)); m.pctPool -= g; return g;
+}
 function pctTrueDmg(m, wid, pct) {
   if (!(pct > 0)) return 0;
   const cap = (wid === 'rc_f' && pct > PCT_CAP.rc_f) ? M35.raccoon_gambler.pctCap : (PCT_CAP[wid] ?? OWL.pctCap), p = Math.min(cap, pct); // [TỰ ĐẶT] Tay Bịp Lv35 nâng trần Lật Bài
-  if (p >= 1) return Math.max(0, m.hp || 0) + (m.maxHp || 0); // kết liễu
-  return (m.maxHp || m.hp || 0) * p;
+  if (p >= 1) return bossPctGate(m, Math.max(0, m.hp || 0) + (m.maxHp || 0)); // kết liễu
+  return bossPctGate(m, (m.maxHp || m.hp || 0) * p);
 }
 
 function heroAimPoint(me, maxR = 900) {
@@ -5609,7 +5622,7 @@ function pickupOrb(me, o) {
 //    Firebase: đăng nhập Google, lưu tiến độ lên tài khoản, ghép phòng, đường dự phòng.
 //    WebRTC: trong trận các máy nối THẲNG tới máy chủ phòng (không qua máy chủ, không tốn hạn mức).
 // ============================================================================
-const GAME_VERSION = '2026-12-27g'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
+const GAME_VERSION = '2026-12-27h'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
 const MAX_ROOM = 5; // [TỰ ĐẶT] bản gốc tối đa 4 người
 const RTC_CFG = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 // TURN Cloudflare qua Worker riêng (thư mục worker-turn/). Để trống = chỉ dùng STUN như cũ, rồi rơi về Firebase.
@@ -8719,6 +8732,7 @@ function mobOnSpawn(m) {
 // Gọi đầu damageMonster: trả về sát thương sau giảm
 function mobDmgTaken(m, dmg, fromId) {
   if (!net.isHost) return dmg;
+  if (MOB_RANK[m.type] === 3) { const ap = game.players[fromId]; if (ap) dmg *= heroTop(ap.heroId, 'boss'); }
   m.lastHitT = game.elapsed;
   if (m.aff) {
     if (hasAff(m, 'shield')) {
