@@ -147,6 +147,97 @@
     }
     .m-node.unlocked { border-color: #22d3ee; background: #0f2940; }
 
+    /* ==================== THÔNG THẠO DẠNG SƠ ĐỒ ==================== */
+    .mt-picker { display: flex; flex-wrap: wrap; gap: 6px; }
+    .mt-pick { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border-radius: 999px; background: #0b1326; border: 2px solid #1e293b; color: #cbd5e1; font: 800 12px/1.2 inherit; cursor: pointer; }
+    .mt-pick:hover { border-color: var(--hc); }
+    .mt-pick.on { border-color: var(--hc); background: #10203a; color: #fff; box-shadow: 0 0 12px color-mix(in srgb, var(--hc) 45%, transparent); }
+    .mt-pick-lv { min-width: 22px; padding: 1px 5px; border-radius: 8px; background: #1e293b; color: #94a3b8; font-size: 11px; text-align: center; }
+    .mt-pick-lv.cap { background: #facc15; color: #1a1400; }
+    .mt-av { display: inline-grid; place-items: center; object-fit: contain; border-radius: 50%; background: #131c33; border: 2px solid #334155; flex: none; }
+    .mt-wrap { display: flex; flex-direction: column; gap: 10px; }
+    .mt-head { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: linear-gradient(90deg, color-mix(in srgb, var(--hc) 22%, #0b1224), #0b1224 70%); border: 1px solid #334155; }
+    .mt-head .mt-av { border-radius: 14px; }
+    .mt-head-t { flex: 1; min-width: 0; }
+    .mt-name { font-size: 18px; font-weight: 900; color: #fff; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .mt-chip { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--ec, #475569); color: var(--ec, #cbd5e1); background: #0b1326; }
+    .mt-chip.dim { --ec: #64748b; }
+    .mt-lv { font-size: 13px; color: #cbd5e1; margin-top: 3px; } .mt-lv b { color: #fde047; font-size: 16px; } .mt-lv small { color: #64748b; margin-left: 6px; }
+    .mt-xp { height: 6px; max-width: 320px; border-radius: 4px; background: #1e293b; margin-top: 5px; overflow: hidden; } .mt-xp i { display: block; height: 100%; background: linear-gradient(90deg, #22d3ee, #fde047); }
+    .mt-card { padding: 10px 12px 12px; border-radius: 14px; background: #0b1224; border: 1px solid #334155; }
+    .mt-card h4 { margin: 0 0 8px; font-size: 14px; color: #e2e8f0; font-weight: 900; } .mt-card h4 small { font-weight: 600; color: #64748b; font-size: 11px; margin-left: 6px; }
+    .mt-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 10px; }
+    @media (max-width: 980px) { .mt-two { grid-template-columns: minmax(0, 1fr); } }
+    /* Đường thông thạo */
+    .mt-track-wrap { position: relative; padding: 140px 62px 4px; }
+    .mt-track { position: relative; height: 12px; border-radius: 8px; background: #1e293b; }
+    .mt-fill { height: 100%; border-radius: 8px; background: linear-gradient(90deg, #22d3ee, #a78bfa, #fde047); box-shadow: 0 0 10px #22d3ee66; }
+    .mt-me { position: absolute; top: 50%; transform: translate(-50%, -50%); }
+    .mt-me .mt-av { box-shadow: 0 0 10px var(--hc); background: #0b1224; }
+    .mt-ticks { position: relative; height: 18px; margin-top: 8px; }
+    .mt-tick { position: absolute; transform: translateX(-50%); font-size: 11px; font-weight: 800; color: #475569; }
+    .mt-tick.on { color: #22d3ee; }
+    .mt-pins { position: absolute; left: 62px; right: 62px; top: 0; height: 140px; }
+    .mt-pin { position: absolute; bottom: 8px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; width: 132px; text-align: center; }
+    .mt-pin::after { content: ''; width: 2px; height: calc(8px + var(--row) * 46px); background: #334155; }
+    .mt-pin.on::after { background: #22d3ee; }
+    @media (max-width: 640px) { .mt-track-wrap { padding: 150px 40px 4px; } .mt-pins { left: 40px; right: 40px; height: 150px; } .mt-pin { width: 92px; } .mt-pin-t { font-size: 10px; } }
+    .mt-pin-ic { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: #131c33; border: 2px solid #334155; font-size: 18px; filter: grayscale(.85); opacity: .7; }
+    .mt-pin.on .mt-pin-ic { filter: none; opacity: 1; border-color: #22d3ee; }
+    .mt-pin.cap .mt-pin-ic { width: 42px; height: 42px; border-radius: 50%; border-color: #a16207; font-size: 22px; }
+    .mt-pin.cap.on .mt-pin-ic { border-color: #facc15; box-shadow: 0 0 14px #facc15aa; }
+    .mt-pin-t { font-size: 11px; color: #94a3b8; line-height: 1.25; margin-top: 3px; } .mt-pin-t b { color: #e2e8f0; } .mt-pin-t small { display: block; color: #64748b; }
+    .mt-pin.cap .mt-pin-t b { color: #fde047; }
+    .mt-trunk-foot { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr); gap: 10px; margin-top: 8px; align-items: stretch; }
+    @media (max-width: 760px) { .mt-trunk-foot { grid-template-columns: minmax(0, 1fr); } }
+    .mt-perlv { font-size: 12px; color: #94a3b8; padding: 8px 10px; border-radius: 10px; background: #0f172a; border: 1px dashed #334155; } .mt-perlv b { color: #e2e8f0; } .mt-perlv .gold { color: #fde047; }
+    .mt-cap { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 12px; background: #131c33; border: 2px solid #574410; }
+    .mt-cap.on { border-color: #facc15; background: linear-gradient(90deg, #2a2208, #131c33); box-shadow: 0 0 16px #facc1533; }
+    .mt-cap-ic { font-size: 28px; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: #0b1224; border: 2px solid #facc15; flex: none; }
+    .mt-cap:not(.on) .mt-cap-ic { filter: grayscale(.7); border-color: #574410; }
+    .mt-cap-h { font-size: 14px; font-weight: 900; color: #fde047; } .mt-cap-d { font-size: 12px; color: #e2e8f0; margin-top: 2px; }
+    .mt-badge { font-size: 10px; font-weight: 800; padding: 1px 7px; border-radius: 8px; background: #1e293b; color: #94a3b8; margin-left: 4px; vertical-align: 2px; }
+    .mt-cap.on .mt-badge { background: #facc15; color: #1a1400; }
+    /* Nhánh tiến hóa */
+    .mt-tree-grid { position: relative; display: grid; grid-template-columns: 17% 52% 17%; justify-content: space-between; align-items: center; min-height: 250px; }
+    .mt-tree-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .mt-tree-lines path { fill: none; stroke-width: 3; vector-effect: non-scaling-stroke; }
+    .mt-tree-lines .l-atk { stroke: #f43f5e; } .mt-tree-lines .l-sup { stroke: #22d3ee; }
+    .mt-node { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 4px; border-radius: 14px; background: #131c33; border: 2px solid var(--hc); text-align: center; font-size: 12px; color: #fff; z-index: 1; }
+    .mt-node small { color: #94a3b8; font-size: 10px; }
+    .mt-evo { border-style: dashed; } .mt-evo-ic { font-size: 28px; }
+    .mt-brs { position: relative; display: flex; flex-direction: column; gap: 26px; z-index: 1; }
+    .mt-fork { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 10px; font-weight: 900; color: #fde047; background: #0b1224; padding: 1px 8px; border-radius: 8px; border: 1px solid #574410; white-space: nowrap; }
+    .mt-br { padding: 7px 9px; border-radius: 12px; background: #131c33; border: 2px solid; }
+    .mt-br.atk { border-color: #f43f5e; } .mt-br.sup { border-color: #22d3ee; }
+    .mt-br-h { display: flex; align-items: center; gap: 7px; } .mt-br-h b { color: #fff; font-size: 13px; display: block; } .mt-br-h small { font-size: 10px; font-weight: 800; }
+    .mt-br.atk small { color: #fb7185; } .mt-br.sup small { color: #67e8f9; }
+    .mt-br-ic { font-size: 22px; }
+    .mt-br p { margin: 4px 0 0; font-size: 11px; color: #cbd5e1; line-height: 1.35; }
+    .mt-note { font-size: 11px; color: #64748b; margin-top: 8px; }
+    /* Chiêu kết hợp */
+    .mt-combo-grid { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 10px; align-items: center; }
+    @media (max-width: 620px) { .mt-combo-grid { grid-template-columns: minmax(0, 1fr); } }
+    .mt-penta { position: relative; aspect-ratio: 1; max-width: 300px; width: 100%; margin: 0 auto; }
+    .mt-penta svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .mt-penta line { vector-effect: non-scaling-stroke; }
+    .mt-penta .faint line { stroke: #1e293b; stroke-width: 1.5; stroke-dasharray: 3 4; }
+    .mt-penta .mine line { stroke-width: 3; opacity: .85; }
+    .mt-el { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; font-size: 11px; color: var(--ec); z-index: 1; }
+    .mt-el-c { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; background: #0b1224; border: 2px solid var(--ec); }
+    .mt-el.me .mt-el-c { width: 50px; height: 50px; font-size: 26px; box-shadow: 0 0 16px var(--ec); }
+    .mt-el-hs { display: flex; gap: 1px; margin-top: 1px; }
+    .mt-cbm { position: absolute; transform: translate(-50%, -50%); width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; background: #0b1224; border: 1px solid #475569; font-size: 16px; cursor: pointer; z-index: 2; }
+    .mt-cbm:hover { border-color: #fde047; transform: translate(-50%, -50%) scale(1.15); }
+    .mt-cbm.self { border-color: #fde047; }
+    .mt-cb-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+    .mt-cb-list li { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: 10px; background: #131c33; border-left: 4px solid var(--ec); transition: background .15s; }
+    .mt-cb-list li.hl { background: #2a2208; outline: 1px solid #facc15; }
+    .mt-cb-ic { font-size: 20px; line-height: 1; }
+    .mt-cb-h b { color: #fff; font-size: 12px; } .mt-with { font-size: 10px; color: var(--ec); font-weight: 800; }
+    .mt-cb-d { font-size: 11px; color: #94a3b8; line-height: 1.3; }
+    .mt-modes { margin-top: 8px; font-size: 11px; color: #64748b; display: flex; flex-wrap: wrap; gap: 4px 10px; } .mt-mode b { color: #cbd5e1; }
+
     /* ==================== HUD ==================== */
     #hud { position: fixed; inset: 0; pointer-events: none; display: none; z-index: 10; }
     #hud.active { display: block; }
@@ -1627,7 +1718,7 @@ const HEROES = [
     q: { name:'Dịch Chuyển Sấm', icon:'🌩️', cd:7, lv:4 },
     f: { name:'Nạp Lôi', icon:'🔋', cd:18, lv:5 },
     r: { name:'Bão Sấm', icon:'⛈️', cd:75 },
-    masteryReward:'Cấp 35: mỗi đòn trúng có 8% cơ hội gây thêm sát thương chuẩn bằng 1% máu tối đa mục tiêu', unlockedDefault:false, unlockDesc:'Thắng độ khó Cực Hạn khi bật ít nhất 3 lời nguyền'
+    unlockedDefault:false, unlockDesc:'Thắng độ khó Cực Hạn khi bật ít nhất 3 lời nguyền'
   },
   {
     // [TỰ ĐẶT] Tướng ẩn mới: Chủ Bầy (số liệu trong ANT)
@@ -1639,7 +1730,7 @@ const HEROES = [
     q: { name:'Hiến Tế', icon:'💥', cd:8, lv:4 },
     f: { name:'Dịch Hạch', icon:'☣️', cd:16, lv:5 },
     r: { name:'Tiến Quân', icon:'⚔️', cd:60 },
-    masteryReward:'Cấp 35: +10% sát thương', unlockedDefault:false, unlockDesc:'Thắng độ khó Cực Hạn khi bật ít nhất 5 lời nguyền'
+    unlockedDefault:false, unlockDesc:'Thắng độ khó Cực Hạn khi bật ít nhất 5 lời nguyền'
   },
   {
     // [TỰ ĐẶT] Tướng ẩn mới: Kỹ Sư Pháo Đài (số liệu trong BEAVER)
@@ -1651,7 +1742,7 @@ const HEROES = [
     q: { name:'Đắp Đập', icon:'🪵', cd:10, lv:4 },
     f: { name:'Súng Laser', icon:'🔦', cd:10, lv:5 },
     r: { name:'Pháo Ray', icon:'☄️', cd:45 },
-    masteryReward:'Cấp 35: +10% sát thương', unlockedDefault:false, unlockDesc:'Thắng độ khó Cực Hạn khi bật ít nhất 7 lời nguyền'
+    unlockedDefault:false, unlockDesc:'Thắng độ khó Cực Hạn khi bật ít nhất 7 lời nguyền'
   },
   {
     // [TỰ ĐẶT] Tướng ẩn mới: Kẻ Đánh Cược (số liệu trong RACCOON; xác suất tay bài là bộ 52 lá thật)
@@ -1663,7 +1754,7 @@ const HEROES = [
     q: { name:'Chia Bài', icon:'🎴', cd:7, lv:4 },
     f: { name:'Lật Bài', icon:'🂠', cd:5, lv:5 },
     r: { name:'Tất Tay', icon:'🎰', cd:60 },
-    masteryReward:'Cấp 35: +10% sát thương', unlockedDefault:false, unlockDesc:'Thắng độ khó Địa Ngục khi bật ít nhất 3 lời nguyền'
+    unlockedDefault:false, unlockDesc:'Thắng độ khó Địa Ngục khi bật ít nhất 3 lời nguyền'
   },
   {
     // [TỰ ĐẶT] Tướng ẩn mới: Mèo Chín Mạng (bộ chiêu theo thiết kế của bạn; mọi con số tự đặt, nằm trong CAT9)
@@ -1675,7 +1766,7 @@ const HEROES = [
     q: { name:'Hồn Mèo', icon:'👻', cd:14, lv:4 },
     f: { name:'Hiến Mạng', icon:'🔥', cd:30, lv:5 },
     r: { name:'Cửu Vĩ', icon:'🌌', cd:70 },
-    masteryReward:'Cấp 35: +10% sát thương', unlockedDefault:false, unlockDesc:'Thắng độ khó Địa Ngục khi bật ít nhất 5 lời nguyền'
+    unlockedDefault:false, unlockDesc:'Thắng độ khó Địa Ngục khi bật ít nhất 5 lời nguyền'
   },
   {
     // [TỰ ĐẶT] Tướng ẩn mới: Thỏ Ngọc (bộ chiêu theo thiết kế của bạn; mọi con số tự đặt, nằm trong RABBIT)
@@ -1687,7 +1778,7 @@ const HEROES = [
     q: { name:'Kỹ Năng Vũ Khí', icon:'🎯', cd:9, lv:4 },
     f: { name:'Song Nguyệt', icon:'🌗', cd:24, lv:5 },
     r: { name:'Canh Trăng', icon:'🌕', cd:60 },
-    masteryReward:'Cấp 35: +10% sát thương', unlockedDefault:false, unlockDesc:'Thắng độ khó Địa Ngục khi bật ít nhất 7 lời nguyền'
+    unlockedDefault:false, unlockDesc:'Thắng độ khó Địa Ngục khi bật ít nhất 7 lời nguyền'
   }
 ];
 
@@ -2347,9 +2438,11 @@ function computeStats(p) {
 
   // Hero Passives (thông số chuẩn Hiểm Họa Đổ Bộ)
   let flatSpdBonus = 0;
+  const m35 = m35Of(p, h.id); // [TỰ ĐẶT] Thông Thạo cấp 35
   if (h.id === 'cat_gunner' && p.frenzyT > 0) {
     haste += 150;
-    spdMult += (0.025 * (p.frenzyProcs || 1)) * (p.frenzyT / 8.0);
+    spdMult += (0.025 * (p.frenzyProcs || 1)) * Math.min(1, p.frenzyT / 8.0);
+    if (m35) dmgMult += m35.dmg;
   }
   if (h.id === 'dove_singer' && p.shield > 0 && p.doveShieldT > 0) { spdMult += 1.0; }
   if (h.id === 'lion_shield') {
@@ -2360,10 +2453,11 @@ function computeStats(p) {
     let nearTent = 0;
     for (const t of game.tentacles) if (Math.hypot(t.x - p.x, t.y - p.y) <= 1600) nearTent++;
     regen += nearTent * 10;
+    if (m35) dmgMult += Math.min(m35.cap, nearTent * m35.perTent);
     if (p.rActiveT > 0) haste += 150;
   }
   if (h.id === 'shark_blood') {
-    const miss = 1 - Math.max(0, p.hp / Math.max(1, p.maxHp));
+    const miss = Math.min(1, (1 - Math.max(0, p.hp / Math.max(1, p.maxHp))) / (m35 ? m35.full : 1));
     dmgMult += miss * 0.60;
     spdMult += miss * 1.00;
   }
@@ -2432,13 +2526,15 @@ function computeStats(p) {
   if (hasCurse('fragile')) maxHp *= CURSE_BY_ID.fragile.hp; // Lời nguyền Thân Mong Manh
   if (p.cardBuff && p.cardBuff.s === 0) dmgMult += RACCOON.buff.dmg; // [TỰ ĐẶT] Chia Bài ♠
   if (p.cardBuff && p.cardBuff.s === 2) spdMult += RACCOON.buff.spd; // [TỰ ĐẶT] Chia Bài ♦
-  if (mLv >= 35 && (h.id === 'ant_brood' || h.id === 'beaver_engineer' || h.id === 'raccoon_gambler' || h.id === 'cat_ninelives' || h.id === 'rabbit_moon')) dmgMult += 0.10; // [TỰ ĐẶT] Thông Thạo Cấp 35
   if (h.id === 'rabbit_moon' && p.rbRushT > 0) spdMult += RABBIT.q.scythe.spd; // [TỰ ĐẶT] Lưỡi Hái Q: chạy nhanh
-  if (h.id === 'cat_ninelives') { dmgMult += CAT9.dmgPerLife * (p.c9Lost || 0); if (p.c9R > 0) sizeMult *= CAT9.r.size; } // [TỰ ĐẶT] Chín Mạng / Cửu Vĩ
+  if (h.id === 'lion_shield' && m35) dmgMult += Math.min(m35.cap, armor / m35.armorPer * 0.01);
+  if (h.id === 'cat_ninelives') { dmgMult += c9PerLife(p) * (p.c9Lost || 0); if (p.c9R > 0) sizeMult *= CAT9.r.size; } // [TỰ ĐẶT] Chín Mạng / Cửu Vĩ
   if (h.noRegen) regen = 0; // [TỰ ĐẶT] Cú Lôi Thần: không hồi máu theo giây (vẫn ăn gói hồi máu)
 
   if (p.frozenCold) { spdMult -= ICE.frozenSpd; haste -= ICE.frozenHaste; } // [TỰ ĐẶT] Trạm Băng Cực: cóng
   if (p.cbBuffT > 0 || p.brHasteT > 0) { const cbm = cbStatMods(p); dmgMult += cbm.dmg; spdMult += cbm.spd; haste += cbm.haste; armor += cbm.armor; crit += cbm.crit; } // [TỰ ĐẶT] bùa Chiêu Kết Hợp / nhánh
+  if (h.id === 'wolf_wind' && m35) critDmg += m35.critDmg + Math.max(0, crit - 100) / 100;
+  if (h.id === 'bunny_blade' && m35) dmgMult += Math.min(m35.cap, Math.max(0, BALANCE.player.baseSpeed * Math.max(0.4, spdMult) + flatSpdBonus - BALANCE.player.baseSpeed) / m35.step * m35.per);
   const cdMult = 100 / (100 + Math.max(-60, haste));
   return {
     maxHp: Math.max(80, Math.round(maxHp)),
@@ -2908,10 +3004,36 @@ const RC_HANDS = ['Mậu Thầu', 'Đôi', 'Hai Đôi', 'Thú', 'Sảnh', 'Thùn
 const RC_SUITS = ['♠', '♥', '♦', '♣'];
 const RC_RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
 // Trần % máu tối đa mỗi đòn theo loại đòn (chủ phòng kẹp lại cả đòn của khách). >=1 nghĩa là kết liễu.
+// [TỰ ĐẶT] Thông Thạo cấp 35: nội tại riêng từng tướng (mọi số tự đặt). Cú Lôi Thần giữ nội tại cũ (OWL.m35Chance).
+const M35 = {
+  cat_gunner:      { name:'Phấn Khích Bất Tận', icon:'🔥', frenzyT: 12, dmg: 0.25, desc:'Phấn Khích kéo dài 12 giây (thay 8) và trong lúc Phấn Khích +25% sát thương.' },
+  dove_singer:     { name:'Đại Nhạc Hội', icon:'🎤', echo: 0.5, desc:'Sân Khấu lặp lại đạn 50% (thay 33%).' },
+  lion_shield:     { name:'Thép Mặt Trời', icon:'☀️', armorPer: 5, cap: 0.40, desc:'Mỗi 5 Giáp +1% sát thương (tối đa +40%).' },
+  bear_tentacle:   { name:'Rừng Cổ Đại', icon:'🌳', perTent: 0.06, cap: 0.36, desc:'Mỗi xúc tu trong tầm 1600 +6% sát thương (tối đa +36%).' },
+  shark_blood:     { name:'Mùi Máu', icon:'🩸', full: 0.70, desc:'Bản Năng Sinh Tồn đạt tối đa khi mất 70% máu (thay 100%).' },
+  wolf_wind:       { name:'Kiếm Thánh', icon:'⚔️', critDmg: 0.20, desc:'+20% sát thương chí mạng; chí mạng vượt 100% đổi sang sát thương chí mạng (1% đổi 1%).' },
+  bunny_blade:     { name:'Gió Đuổi', icon:'💨', step: 10, per: 0.01, cap: 0.40, desc:'Mỗi 10 tốc chạy trên 350 +1% sát thương (tối đa +40%).' },
+  fox_portal:      { name:'Cửu Hồn', icon:'👻', spirits: 2, charmAmp: 0.25, desc:'+2 linh hồn ngay từ đầu trận; quái đang bị yểm bùa nhận thêm 25% sát thương từ cả đội.' },
+  bat_feather:     { name:'Dơi Bão', icon:'🦇', items: 120, dur: 20, desc:'Dơi Xung Kích kích hoạt sau 120 vật phẩm (thay 200) và kéo dài 20 giây (thay 15).' },
+  owl_thunder:     { name:'Sấm Phán Xét', icon:'⚡', desc:'Mỗi đòn trúng có 8% cơ hội gây thêm sát thương chuẩn bằng 1% máu tối đa mục tiêu (giữ như cũ).' },
+  ant_brood:       { name:'Bầy Bất Tận', icon:'🐜', cap: 50, life: 30, desc:'Bầy tối đa 50 suất (thay 35), kiến lính sống 30 giây (thay 20).' },
+  beaver_engineer: { name:'Đại Xưởng', icon:'🏭', max: 5, nearFire: 1.5, desc:'Tối đa 5 súng thường (thay 4); súng gần Kỹ Sư bắn nhanh hơn 50% (thay 25%).' },
+  raccoon_gambler: { name:'Tay Bịp', icon:'🎩', fMult: 1.5, pctCap: 0.15, desc:'Lật Bài mạnh hơn 50% (cả sát thương và % máu tối đa, trần 15% thay 10%).' },
+  cat_ninelives:   { name:'Mạng Thứ Mười', icon:'🐾', lives: 10, dmgPerLife: 0.20, desc:'Có 10 mạng (thay 9); mỗi mạng đã mất +20% sát thương (thay 15%).' },
+  rabbit_moon:     { name:'Băng Đạn Trăng', icon:'🌕', ammo: 75, qCost: 5, desc:'Mỗi vũ khí 75 đạn (thay 50); Kỹ Năng Vũ Khí tốn 5 đạn (thay 10).' }
+};
+// Người chơi máy này: đọc thông thạo đã lưu; đồng đội: cờ m35 gửi qua mạng
+function m35On(p, hid) {
+  if (!p || (hid && p.heroId !== hid)) return false;
+  if (p.id === net.uid) return getMastery(p.heroId).lv >= 35;
+  return Boolean(p.m35);
+}
+function foxAmpOn() { for (const q of Object.values(game.players)) if (q && q.heroId === 'fox_portal' && !q.downed && m35On(q, 'fox_portal')) return true; return false; }
+function m35Of(p, hid) { return m35On(p, hid) ? M35[hid] : null; }
 const PCT_CAP = { rc_f: 0.1, rc_hi: 0.03, rc_q: 0.03, rc_quad: 0.11, rc_sf: 0.28, rc_exec: 99, bv_rail: 0.02, bv_las: 0.003, ant_bite: 0.006, cat_claw: 0.006, cat_shadow: 0.004, cat_ghost: 0.004, cat_boom: 0.05, cat_pounce: 0.03, rb_shot: 0.016, rb_q: 0.03, rb_r: 0.06, rb_rz: 0.006 };
 function pctTrueDmg(m, wid, pct) {
   if (!(pct > 0)) return 0;
-  const cap = PCT_CAP[wid] ?? OWL.pctCap, p = Math.min(cap, pct);
+  const cap = (wid === 'rc_f' && pct > PCT_CAP.rc_f) ? M35.raccoon_gambler.pctCap : (PCT_CAP[wid] ?? OWL.pctCap), p = Math.min(cap, pct); // [TỰ ĐẶT] Tay Bịp Lv35 nâng trần Lật Bài
   if (p >= 1) return Math.max(0, m.hp || 0) + (m.maxHp || 0); // kết liễu
   return (m.maxHp || m.hp || 0) * p;
 }
@@ -2972,7 +3094,7 @@ function antSpawn(me, x, y, warrior) {
   if (game.summons.length >= 120) return null;
   const st = computeStats(me), ws = wStats('sig_ant', st);
   const hp = st.maxHp * (warrior ? ANT.warHpPct : ANT.hpPct);
-  const s = { k: warrior ? 1 : 0, x, y, a: Math.random() * Math.PI * 2, born: game.elapsed, life: warrior ? Infinity : ANT.life * ws.dur,
+  const s = { k: warrior ? 1 : 0, x, y, a: Math.random() * Math.PI * 2, born: game.elapsed, life: warrior ? Infinity : (m35On(me, 'ant_brood') ? M35.ant_brood.life : ANT.life) * ws.dur,
     hp, maxHp: hp, tgt: null, retT: Math.random() * ANT.retarget, atkT: Math.random() * 0.4, hurtT: Math.random() * 0.5,
     ox: (Math.random() - 0.5) * 50, oy: (Math.random() - 0.5) * 50 };
   game.summons.push(s);
@@ -2980,6 +3102,7 @@ function antSpawn(me, x, y, warrior) {
   else SPRITES.ensureVfx && !game.simMode && SPRITES.ensureVfx('ant_raise');
   return s;
 }
+function antCap(me) { return m35On(me, 'ant_brood') ? M35.ant_brood.cap : ANT.cap; }
 function antPromote(me, s) {
   const st = computeStats(me);
   s.k = 1; s.life = Infinity; s.maxHp = st.maxHp * ANT.warHpPct; s.hp = s.maxHp;
@@ -2994,14 +3117,14 @@ function antOnKill(me, x, y, type) {
   for (const z of zones) if ((x - z.x) ** 2 + (y - z.y) ** 2 <= z.r * z.r) { inZone = true; break; }
   if (!inZone && (x - me.x) ** 2 + (y - me.y) ** 2 > ANT.convertR * ANT.convertR) return;
   if (!inZone && MOB_RANK[type] < 1 && Math.random() >= ANT.chance) return;
-  if (antSlots() + 1 <= ANT.cap) { antSpawn(me, x, y, false); return; }
+  if (antSlots() + 1 <= antCap(me)) { antSpawn(me, x, y, false); return; }
   if (inZone) { const s = game.summons.find(q => q.k === 0); if (s) antPromote(me, s); }
 }
 function antCallSwarm(me, ws) {
   const evo = Boolean(me.evolved.sig_ant);
   const n = ANT.sig.n + ws.proj;
   for (let i = 0; i < n; i++) {
-    if (antSlots() + (evo ? 2 : 1) > ANT.cap) break;
+    if (antSlots() + (evo ? 2 : 1) > antCap(me)) break;
     const a = Math.random() * Math.PI * 2;
     antSpawn(me, me.x + Math.cos(a) * 50, me.y + Math.sin(a) * 50, evo);
   }
@@ -3147,7 +3270,7 @@ function bvPlace(me, k, st, x, y) {
   const B = BEAVER;
   if (k !== 4) { // súng thường: tối đa 4, đặt thêm thì súng cũ nhất biến mất (Pháo Ray không tính)
     const normal = game.summons.filter(s => s.k === 2 || s.k === 3).sort((a, b) => a.born - b.born);
-    while (normal.length >= B.max) { const o = normal.shift(); o.dead = true; }
+    while (normal.length >= (m35On(me, 'beaver_engineer') ? M35.beaver_engineer.max : B.max)) { const o = normal.shift(); o.dead = true; }
     game.summons = game.summons.filter(s => !s.dead);
   }
   const hp = st.maxHp * (k === 4 ? B.railHpPct : B.hpPct);
@@ -3238,7 +3361,7 @@ function bvTick(me, dt, st) {
     const near = (s.x - me.x) ** 2 + (s.y - me.y) ** 2 < B.nearR * B.nearR && !me.downed;
     if (near) s.hp = Math.min(s.maxHp, s.hp + s.maxHp * B.repairPct * dt);
     s.repairing = near && s.hp < s.maxHp;
-    const fm = near ? B.nearFire : 1;
+    const fm = near ? (m35On(me, 'beaver_engineer') ? M35.beaver_engineer.nearFire : B.nearFire) : 1;
     if (me.downed) { s.on = false; continue; }
     if (evo) { // tiến hóa: mọi súng bắn kèm đinh nổ
       s.rv -= dt * fm;
@@ -3413,9 +3536,10 @@ function rcFlip(me, fromR = false) {
     game.orbs.push({ x: me.x + 30, y: me.y, val: S.gold * k2, kind: 'gold' });
     game.orbs.push({ x: me.x - 30, y: me.y, val: me.expNext * S.expPct * k2, kind: 'exp' });
   }
-  const D = perLv(me, RACCOON.f.dmg, RACCOON.f.per) * st.dmgMult;
+  const k35 = m35On(me, 'raccoon_gambler') ? M35.raccoon_gambler.fMult : 1; // [TỰ ĐẶT] Tay Bịp Lv35
+  const D = perLv(me, RACCOON.f.dmg, RACCOON.f.per) * st.dmgMult * k35;
   const M = RACCOON.mult;
-  const basePct = RACCOON.f.pct0 + RACCOON.f.pct * M[cat];
+  const basePct = (RACCOON.f.pct0 + RACCOON.f.pct * M[cat]) * k35;
   const hit = (m, mult, wid = 'rc_f', extraPct = 0) => { if (m.active) applyHitToMonster(me, m, D * mult, wid, slow, stun, 0, false, pct + basePct + extraPct); };
   const aoe = (x, y, r, mult, wid = 'rc_f', extraPct = 0, vfx = 'raccoon_hand_low', col = '#fde047') => {
     hitCrates(x, y, r, D * mult);
@@ -3574,6 +3698,7 @@ function rcTick(me, dt, st) {
 
 // ---------------------------------------------------------------- THỎ NGỌC
 // [TỰ ĐẶT] Bộ chiêu theo thiết kế của bạn; mọi con số dưới đây tự đặt.
+function rbAmmoMax(me) { return m35On(me, 'rabbit_moon') ? M35.rabbit_moon.ammo : RABBIT.ammo; }
 const RABBIT = {
   ammo: 50, qCost: 10,
   w: [ // thứ tự hàng vũ khí lúc vào trận
@@ -3596,7 +3721,7 @@ const RABBIT = {
 };
 function rbInit(me) {
   if (me.rbHands) return;
-  me.rbHands = [0, 1]; me.rbQueue = [2, 3, 4]; me.rbAmmo = [RABBIT.ammo, RABBIT.ammo, RABBIT.ammo, RABBIT.ammo, RABBIT.ammo];
+  me.rbHands = [0, 1]; me.rbQueue = [2, 3, 4]; me.rbAmmo = Array(5).fill(rbAmmoMax(me));
   me.rbF = 0; me.rbRushT = 0; me.rbRushTick = 0; me.rbZone = null; me.rbSteal = 0;
 }
 function rbVfx(name, x, y, a, r, fb) { // hình VFX của Antigravity; chưa tải xong thì vẽ hình tạm
@@ -3614,7 +3739,7 @@ function rbUse(me, hand, n) {
   const w = me.rbHands[hand];
   me.rbAmmo[w] -= n;
   if (me.rbAmmo[w] > 0) return;
-  me.rbAmmo[w] = RABBIT.ammo;
+  me.rbAmmo[w] = rbAmmoMax(me);
   me.rbQueue.push(w);
   me.rbHands[hand] = me.rbQueue.shift();
   if (!game.simMode) spawnFloat(me.x, me.y - 80, `${hand ? 'Tay phụ' : 'Tay chính'}: ${RABBIT.w[me.rbHands[hand]].name}`, RABBIT.w[me.rbHands[hand]].col, false);
@@ -3717,7 +3842,7 @@ function rbCastQ(me, st) {
   const lv = me.weapons.sig_rabbit || 1, evo = Boolean(me.evolved.sig_rabbit);
   const ws = wStats('sig_rabbit', st);
   const base = (evo ? RABBIT.sig.evoDmg : RABBIT.sig.dmg[lv - 1]) * ws.dmgMult;
-  const cost = Math.min(RABBIT.qCost, me.rbAmmo[w]);
+  const cost = Math.min(m35On(me, 'rabbit_moon') ? M35.rabbit_moon.qCost : RABBIT.qCost, me.rbAmmo[w]);
   if (W.id === 'rifle') {
     if (!findNearestMonster(me.x, me.y, W.range, true)) return false;
     rbShoot(me, w, base * Q.mult, me.x, me.y, st, Q.pct, { mark: true, wid: 'rb_q' });
@@ -3848,7 +3973,7 @@ function updateRabbitHud(me, box) {
   _rbHudKey = key; _rcHudKey = 'rabbit';
   box.style.display = 'flex';
   const ic = (w, sz) => ASSETS['icons/rb_w_' + W[w].id] ? `<img src="${ASSETS['icons/rb_w_' + W[w].id]}" style="width:${sz}px;height:${sz}px;vertical-align:middle;">` : W[w].icon;
-  const slot = (w, lbl) => `<div class="pc red" style="width:auto;min-width:70px;height:42px;padding:0 6px;border-color:${W[w].col};"><span>${ic(w, 22)} ${lbl}<br><b>${me.rbAmmo[w]}</b>/${RABBIT.ammo}</span></div>`;
+  const slot = (w, lbl) => `<div class="pc red" style="width:auto;min-width:70px;height:42px;padding:0 6px;border-color:${W[w].col};"><span>${ic(w, 22)} ${lbl}<br><b>${me.rbAmmo[w]}</b>/${rbAmmoMax(me)}</span></div>`;
   let html = slot(h[0], 'Chính') + slot(h[1], 'Phụ') + me.rbQueue.map(w => `<div class="pc empty" style="width:26px;height:30px;"><span>${ic(w, 20)}</span></div>`).join('');
   let sub = `<span class="hn">${W[h[0]].name} · ${W[h[1]].name}</span>`;
   if (me.rbF > 0) sub += `<span class="tag god">🌗 Song Nguyệt ${Math.ceil(me.rbF)}s</span>`;
@@ -3868,8 +3993,10 @@ const CAT9 = {
   r: { dur: 12, size: 1.8, range: 1.7, base: 1.5, perLost: 0.12 }
 };
 function c9Init(me) {
-  if (me.c9Lives === undefined) Object.assign(me, { c9Lives: CAT9.lives, c9Lost: 0, c9R: 0 });
+  if (me.c9Lives === undefined) Object.assign(me, { c9Lives: c9Max(me), c9Lost: 0, c9R: 0 });
 }
+function c9Max(me) { return m35On(me, 'cat_ninelives') ? M35.cat_ninelives.lives : CAT9.lives; }
+function c9PerLife(me) { return m35On(me, 'cat_ninelives') ? M35.cat_ninelives.dmgPerLife : CAT9.dmgPerLife; }
 function c9RMult(me) { return CAT9.r.base + CAT9.r.perLost * (me.c9Lost || 0); }
 function c9Swipes(me) { return CAT9.sig.base + Math.floor((me.c9Lost || 0) / CAT9.sig.perLost); }
 function c9Fx(x, y, a, r, col, big = false) {
@@ -3930,7 +4057,7 @@ function c9LoseLife(me, voluntary) {
   c9Aoe(me, me.x, me.y, r, perLv(me, R.dmg, R.per) * st.dmgMult, 'cat_boom', R.pct);
   vfxOr(voluntary ? 'cat9_f_sac' : 'cat9_revive', me.x, me.y, r, '#a855f7');
   if (!game.simMode) {
-    spawnFloat(me.x, me.y - 90, `🐾 Còn ${me.c9Lives}/${CAT9.lives} mạng · +${Math.round(CAT9.dmgPerLife * me.c9Lost * 100)}% ST`, '#e9d5ff', true);
+    spawnFloat(me.x, me.y - 90, `🐾 Còn ${me.c9Lives}/${c9Max(me)} mạng · +${Math.round(c9PerLife(me) * me.c9Lost * 100)}% ST`, '#e9d5ff', true);
     shake(10, 0.25);
   }
   SFX.explode();
@@ -3952,7 +4079,7 @@ function c9CastE(me) { // Vồ: lao tới mục tiêu, bất tử trong lúc v�
 }
 function c9CastQ(me, st) { // Hồn Mèo: số mèo ma = số mạng đã mất
   c9Init(me);
-  const n = Math.min(CAT9.lives, me.c9Lost);
+  const n = Math.min(c9Max(me), me.c9Lost);
   if (n <= 0) { if (!game.simMode) spawnFloat(me.x, me.y - 80, 'Chưa mất mạng nào', '#94a3b8', false); return false; }
   game.summons = game.summons.filter(s => s.k !== 5);
   for (let i = 0; i < n; i++) {
@@ -4056,8 +4183,8 @@ function updateCatHud(me, box) {
   _c9HudKey = key; _rcHudKey = 'cat';
   box.style.display = 'flex';
   let html = '';
-  for (let i = 0; i < CAT9.lives; i++) html += `<div class="pc${i < (me.c9Lives ?? CAT9.lives) ? ' red' : ' empty'}" style="width:22px;height:30px;"><span>${i < (me.c9Lives ?? CAT9.lives) ? '🐾' : ''}</span></div>`;
-  let sub = `<span class="hn">Còn ${me.c9Lives ?? CAT9.lives}/${CAT9.lives} mạng · +${Math.round(CAT9.dmgPerLife * (me.c9Lost || 0) * 100)}% ST</span>`;
+  for (let i = 0; i < c9Max(me); i++) html += `<div class="pc${i < (me.c9Lives ?? c9Max(me)) ? ' red' : ' empty'}" style="width:22px;height:30px;"><span>${i < (me.c9Lives ?? c9Max(me)) ? '🐾' : ''}</span></div>`;
+  let sub = `<span class="hn">Còn ${me.c9Lives ?? c9Max(me)}/${c9Max(me)} mạng · +${Math.round(c9PerLife(me) * (me.c9Lost || 0) * 100)}% ST</span>`;
   if (me.c9R > 0) sub += `<span class="tag god">🌌 Cửu Vĩ ${Math.ceil(me.c9R)}s</span>`;
   box.innerHTML = `<div class="pcs">${html}</div><div class="pcl">${sub}</div>`;
 }
@@ -4620,7 +4747,7 @@ function updateWeapons(me, dt) {
 
   // Hồ Ly Passive "Giải Phóng Linh Hồn": cứ 7 cấp +1 linh hồn gây 18 (+2/cấp) r=200, làm chậm 4s & yểm bùa 4s (Lõi Thú Cưng +50%)
   if (h.id === 'fox_portal') {
-    const spirits = 1 + Math.floor(me.level / 7);
+    const spirits = 1 + Math.floor(me.level / 7) + (m35On(me, 'fox_portal') ? M35.fox_portal.spirits : 0);
     me.spiritOrbT = (me.spiritOrbT || 0) - dt;
     if (me.spiritOrbT <= 0) {
       me.spiritOrbT = 0.85 * st.cdMult;
@@ -4823,7 +4950,7 @@ function updateWeapons(me, dt) {
       }
 
       // Ca Sĩ Bồ Câu Passive "Sân Khấu" [GỐC LoL Swarm]: 33% lặp lại đạn của MỌI vũ khí sau 0.25s từ vị trí mới!
-      if (!isRepeat && h.id === 'dove_singer' && Math.random() < 0.33) {
+      if (!isRepeat && h.id === 'dove_singer' && Math.random() < (m35On(me, 'dove_singer') ? M35.dove_singer.echo : 0.33)) {
         scheduleAction(0.25, () => { if (!me.downed) fireOnce(true); });
       }
     };
@@ -5178,6 +5305,7 @@ function applyHitToMonster(attacker, m, baseDmg, wid, slow = 0, stun = 0, bleed 
   }
   if (applySunMark) m.sunMarkT = 7.0;
 
+  if (m.charmT > 0 && foxAmpOn()) dmg *= 1 + M35.fox_portal.charmAmp; // [TỰ ĐẶT] Cửu Hồn Lv35: quái bị yểm bùa nhận thêm sát thương
   // CHỈ vũ khí có 'crit' trong BALANCE.weaponScales mới chí mạng được (kèm thưởng chí mạng riêng của Nỏ Thỏ / Pháo Quỹ Đạo)
   const canCrit = weaponHasScale(wid, 'crit');
   const bw = BALANCE.weapons[wid];
@@ -5259,10 +5387,10 @@ function applyKillLoot(x, y, type, expVal, attId, wid, onHost) {
   if (me && attId === me.id) {
     if (me.heroId === 'cat_gunner') {
       if (MOB_RANK[type] === 4) { /* bình cổ không tính */ }
-      else if (MOB_RANK[type] >= 1) { me.frenzyProcs = (me.frenzyProcs || 0) + 1; me.frenzyT = 8.0; }
+      else if (MOB_RANK[type] >= 1) { me.frenzyProcs = (me.frenzyProcs || 0) + 1; me.frenzyT = m35On(me, 'cat_gunner') ? M35.cat_gunner.frenzyT : 8.0; }
       else {
         me.frenzyKills++;
-        if (me.frenzyKills >= 70) { me.frenzyKills = 0; me.frenzyProcs = (me.frenzyProcs || 0) + 1; me.frenzyT = 8.0; }
+        if (me.frenzyKills >= 70) { me.frenzyKills = 0; me.frenzyProcs = (me.frenzyProcs || 0) + 1; me.frenzyT = m35On(me, 'cat_gunner') ? M35.cat_gunner.frenzyT : 8.0; }
       }
     }
     if (me.heroId === 'fox_portal' && Math.random() < 0.25) game.orbs.push({ x: x + 12, y, val: expVal, kind: 'exp' });
@@ -5481,7 +5609,7 @@ function pickupOrb(me, o) {
 //    Firebase: đăng nhập Google, lưu tiến độ lên tài khoản, ghép phòng, đường dự phòng.
 //    WebRTC: trong trận các máy nối THẲNG tới máy chủ phòng (không qua máy chủ, không tốn hạn mức).
 // ============================================================================
-const GAME_VERSION = '2026-12-27f'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
+const GAME_VERSION = '2026-12-27g'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
 const MAX_ROOM = 5; // [TỰ ĐẶT] bản gốc tối đa 4 người
 const RTC_CFG = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 // TURN Cloudflare qua Worker riêng (thư mục worker-turn/). Để trống = chỉ dùng STUN như cũ, rồi rơi về Firebase.
@@ -6107,6 +6235,7 @@ function applyRemoteState(s, now) {
   if (s.pa) t.passives = s.pa;
   if (s.au) t.augments = s.au;
   if (typeof s.br === 'string') t.sigBr = brParse(s.br) ? s.br : null; // [TỰ ĐẶT] nhánh tiến hóa của đồng đội
+  if (s.m35 !== undefined) t.m35 = s.m35 ? 1 : 0; // [TỰ ĐẶT] Thông Thạo cấp 35 của đồng đội
   if (s.mhp) t.maxHp = s.mhp;
   if ((s.ts || 0) < (t.lastTs || 0)) return; // gói cũ (đến trễ) -> bỏ
   t.lastTs = s.ts || 0;
@@ -6114,7 +6243,7 @@ function applyRemoteState(s, now) {
   if (s.dn && !t.downed) t.stDn = (t.stDn || 0) + 1; // đếm số lần gục của đồng đội (bảng sau trận)
   t.shield = s.sh || 0; t.level = s.lv || t.level || 1; t.downed = Boolean(s.dn);
   if (Array.isArray(s.sm)) { t.sm = s.sm.length > 200 ? s.sm.slice(0, 200) : s.sm; t.smAt = performance.now(); }
-  if (Array.isArray(s.ct)) { t.c9Lost = Math.max(0, Math.min(CAT9.lives, s.ct[0] | 0)); t.c9R = s.ct[1] ? 1 : 0; if (s.ct[2]) t.atkPoseT = 0.15; }
+  if (Array.isArray(s.ct)) { t.c9Lost = Math.max(0, Math.min(M35.cat_ninelives.lives, s.ct[0] | 0)); t.c9R = s.ct[1] ? 1 : 0; if (s.ct[2]) t.atkPoseT = 0.15; }
   if (typeof s.x === 'number') {
     t.snapshots.push({ t: now, x: s.x, y: s.y });
     if (t.snapshots.length > 20) t.snapshots.shift();
@@ -6317,7 +6446,7 @@ function syncNet(now) {
     if (me.heroId === 'cat_ninelives') s.ct = [me.c9Lost || 0, me.c9R > 0 ? 1 : 0, me.atkPoseT > 0 ? 1 : 0]; // [TỰ ĐẶT] Mèo Chín Mạng: bậc ngoại hình / Cửu Vĩ
     const heavy = JSON.stringify([Math.round(me.maxHp), me.weapons, me.passives, me.augments, me.sigBr || '']);
     const sendHeavy = heavy !== net.lastHeavy || now - net.lastHeavySend > 3000;
-    if (sendHeavy) { net.lastHeavy = heavy; net.lastHeavySend = now; s.mhp = Math.round(me.maxHp); s.w = me.weapons; s.pa = me.passives; s.au = me.augments; s.br = me.sigBr || ''; }
+    if (sendHeavy) { net.lastHeavy = heavy; net.lastHeavySend = now; s.mhp = Math.round(me.maxHp); s.w = me.weapons; s.pa = me.passives; s.au = me.augments; s.br = me.sigBr || ''; s.m35 = getMastery(me.heroId).lv >= 35 ? 1 : 0; }
     if ((game.summons && game.summons.length) || net.smWas) {
       if (now - (net.lastSm || 0) >= 100) { net.lastSm = now; s.sm = summonPack(); net.smWas = s.sm.length > 0; }
     }
@@ -7606,7 +7735,7 @@ function updateMatch(dt, now) {
           if (d < 26) {
             if (me.heroId === 'bat_feather' && (o.kind === 'exp' || o.kind === 'gold')) {
               me.batItems = (me.batItems || 0) + 1;
-              if (me.batItems >= 200) { me.batItems = 0; me.batSurgeT = 15.0; showEvoBanner('🦇 DƠI XUNG KÍCH: +80 HỒI CHIÊU & +30% CM 15S!'); }
+              if (me.batItems >= (m35On(me, 'bat_feather') ? M35.bat_feather.items : 200)) { me.batItems = 0; me.batSurgeT = m35On(me, 'bat_feather') ? M35.bat_feather.dur : 15.0; showEvoBanner('🦇 DƠI XUNG KÍCH: +80 HỒI CHIÊU & +30% CM 15S!'); }
             }
             pickupOrb(me, o); game.orbs.splice(i, 1);
           }
@@ -11526,43 +11655,161 @@ function uiNeonBadge(kind, size = 20) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" style="vertical-align:-4px;margin-right:4px;"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="rgba(34,211,238,0.18)" stroke="#22d3ee" stroke-width="2"/><circle cx="12" cy="12" r="3.5" fill="#fde047"/></svg>`;
 }
 
+// ============================================================================
+// [TỰ ĐẶT] Màn Thông Thạo dạng sơ đồ: Đường Thông Thạo (cấp 1-40, mốc mở khóa, nội tại cấp 35),
+// Nhánh Tiến Hóa vũ khí đặc trưng (chọn trong trận khi vũ khí lên cấp 3) và bản đồ Chiêu Kết Hợp (phím G).
+// Chỉ đọc dữ liệu có sẵn: HEROES, M35, BRANCH, COMBOS, COMBO_MODE, ELEMS, ELEM_ORDER, HERO_ELEM, SUB_WEAPONS.
+// ============================================================================
+const MT_PER_LV = { dmg: 0.8, hp: 6 }; // đúng như computeStats: mỗi cấp thông thạo +0.8% sát thương, +6 máu
+function mtEsc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function mtHeroImg(h, size, extra = '') {
+  const uri = ASSETS['heroes/' + h.id];
+  return uri ? `<img class="mt-av" src="${uri}" alt="" style="width:${size}px;height:${size}px;border-color:${h.color};${extra}">`
+    : `<span class="mt-av" style="width:${size}px;height:${size}px;border-color:${h.color};font-size:${Math.round(size * 0.6)}px;${extra}">${h.icon}</span>`;
+}
+function mtIcon(key, emoji, size) {
+  const uri = ASSETS['icons/' + key];
+  return uri ? `<img src="${uri}" alt="" style="width:${size}px;height:${size}px;object-fit:contain;">` : `<span style="font-size:${Math.round(size * 0.8)}px;line-height:1;">${emoji}</span>`;
+}
+// Mốc mở khóa sẵn có của tướng (chuỗi masteryReward 'Cấp N: ...')
+function mtMilestones(h) {
+  const out = [];
+  const mm = /Cấp\s*(\d+)\s*:\s*(.+)/.exec(h.masteryReward || '');
+  if (mm) {
+    const lv = +mm[1], txt = mm[2];
+    const w = Object.values(SUB_WEAPONS).find(x => txt.includes(x.name));
+    out.push({ lv, kind: 'unlock', icon: w ? mtIcon(w.id, w.icon, 22) : '🔓', title: txt.charAt(0).toUpperCase() + txt.slice(1), sub: 'mở cho mọi tướng' });
+  }
+  return out;
+}
+
+function mtTrunk(h, m) {
+  const M = M35[h.id];
+  const ms = mtMilestones(h);
+  ms.push({ lv: 35, kind: 'cap', icon: M.icon, title: M.name, sub: 'nội tại riêng' });
+  ms.push({ lv: 40, kind: 'max', icon: '👑', title: 'Tối đa', sub: `+${(39 * MT_PER_LV.dmg).toFixed(1)}% ST, +${39 * MT_PER_LV.hp} máu` });
+  ms.sort((a, b) => a.lv - b.lv);
+  const pos = lv => ((lv - 1) / 39 * 100).toFixed(2);
+  const fill = pos(m.lv);
+  const ticks = [1, 5, 10, 15, 20, 25, 30, 35, 40].map(lv => `<span class="mt-tick${m.lv >= lv ? ' on' : ''}" style="left:${pos(lv)}%">${lv}</span>`).join('');
+  const pins = ms.map((p, i) => `<div class="mt-pin ${p.kind}${m.lv >= p.lv ? ' on' : ''}" style="left:${pos(p.lv)}%;--row:${i % 2}">
+      <div class="mt-pin-ic">${p.icon}</div><div class="mt-pin-t"><b>Lv.${p.lv}</b> ${mtEsc(p.title)}<small>${mtEsc(p.sub)}</small></div></div>`).join('');
+  const got = m.lv >= 35;
+  return `<section class="mt-card mt-trunk">
+    <h4>⭐ Đường Thông Thạo <small>chơi tướng này để lên cấp (tối đa 40)</small></h4>
+    <div class="mt-track-wrap">
+      <div class="mt-pins">${pins}</div>
+      <div class="mt-track"><div class="mt-fill" style="width:${fill}%"></div><div class="mt-me" style="left:${fill}%">${mtHeroImg(h, 30)}</div></div>
+      <div class="mt-ticks">${ticks}</div>
+    </div>
+    <div class="mt-trunk-foot">
+      <div class="mt-perlv">Mỗi cấp: <b>+${MT_PER_LV.dmg}% sát thương</b>, <b>+${MT_PER_LV.hp} máu tối đa</b><br>Đang có: <b class="gold">+${((m.lv - 1) * MT_PER_LV.dmg).toFixed(1)}% ST</b> · <b class="gold">+${(m.lv - 1) * MT_PER_LV.hp} máu</b></div>
+      <div class="mt-cap${got ? ' on' : ''}" style="--hc:${h.color}">
+        <div class="mt-cap-ic">${M.icon}</div>
+        <div><div class="mt-cap-h">Lv.35 · ${mtEsc(M.name)} <span class="mt-badge">${got ? 'Đã mở' : `Còn ${35 - m.lv} cấp`}</span></div><div class="mt-cap-d">${mtEsc(M.desc)}</div></div>
+      </div>
+    </div>
+  </section>`;
+}
+
+function mtBranch(h) {
+  const B = BRANCH[h.sig.id];
+  const sigIc = mtIcon(h.sig.id, h.sig.icon, 40);
+  const card = (ab) => {
+    const d = B[ab], atk = d.arche === 'atk';
+    return `<div class="mt-br ${atk ? 'atk' : 'sup'}"><div class="mt-br-h"><span class="mt-br-ic">${typeof cbIconHtml === 'function' ? cbIconHtml('br_' + h.sig.id + '_' + ab, d.icon, 26) : d.icon}</span><div><b>${mtEsc(d.name)}</b><small>${atk ? '⚔ Nhánh Công' : '🛡 Nhánh Trợ'}</small></div></div><p>${mtEsc(d.desc)}</p></div>`;
+  };
+  const evoP = PASSIVES[h.sig.evoPas];
+  return `<section class="mt-card mt-tree">
+    <h4>🌿 Nhánh Tiến Hóa <small>trong trận, chọn 1 khi ${mtEsc(h.sig.name)} lên cấp 3</small></h4>
+    <div class="mt-tree-grid">
+      <svg class="mt-tree-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M17 50 C 24 50, 24 24, 31 24" class="l-atk"/><path d="M17 50 C 24 50, 24 76, 31 76" class="l-sup"/>
+        <path d="M69 24 C 76 24, 76 50, 83 50" class="l-atk"/><path d="M69 76 C 76 76, 76 50, 83 50" class="l-sup"/>
+      </svg>
+      <div class="mt-node mt-sig" style="--hc:${h.color}">${sigIc}<b>${mtEsc(h.sig.name)}</b><small>Cấp 1 → 2</small></div>
+      <div class="mt-brs"><div class="mt-fork">Cấp 3: chọn 1</div>${card('a')}${card('b')}</div>
+      <div class="mt-node mt-evo" style="--hc:${h.color}"><span class="mt-evo-ic">${h.sig.icon}✨</span><b>${mtEsc(h.sig.evoName)}</b><small>Cấp 5 + ${evoP ? mtEsc(evoP.name) : 'nội tại'}</small></div>
+    </div>
+    <div class="mt-note">Nhánh Công hay Trợ còn đổi kiểu Chiêu Kết Hợp ở khung bên cạnh.</div>
+  </section>`;
+}
+
+function mtCombo(h) {
+  const me = HERO_ELEM[h.id] || 'volt';
+  const n = ELEM_ORDER.length, R = 37;
+  const at = i => { const k = ELEM_ORDER.indexOf(me); const a = -Math.PI / 2 + (i - k) * 2 * Math.PI / n; return [50 + R * Math.cos(a), 50 + R * Math.sin(a)]; };
+  const [mx, my] = at(ELEM_ORDER.indexOf(me));
+  let lines = '', marks = '';
+  ELEM_ORDER.forEach((e, i) => {
+    const key = elemPair(me, e), c = COMBOS[key];
+    if (e === me) { marks += `<div class="mt-cbm self" style="left:${mx}%;top:${my - 17}%" data-k="${key}" title="${mtEsc(c.name)}">${c.icon}</div>`; return; }
+    const [x, y] = at(i);
+    lines += `<line x1="${mx}" y1="${my}" x2="${x}" y2="${y}" stroke="${ELEMS[e].color}" />`;
+    marks += `<div class="mt-cbm" style="left:${(mx + x) / 2}%;top:${(my + y) / 2}%" data-k="${key}" title="${mtEsc(c.name)}">${c.icon}</div>`;
+  });
+  // các cạnh không đi qua hệ của tướng: mờ, để thấy cả 15 cặp
+  let faint = '';
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    if (ELEM_ORDER[i] === me || ELEM_ORDER[j] === me) continue;
+    const [x1, y1] = at(i), [x2, y2] = at(j);
+    faint += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" />`;
+  }
+  const nodes = ELEM_ORDER.map((e, i) => {
+    const [x, y] = at(i), E = ELEMS[e];
+    const hs = HEROES.filter(q => HERO_ELEM[q.id] === e);
+    return `<div class="mt-el${e === me ? ' me' : ''}" style="left:${x}%;top:${y}%;--ec:${E.color}">
+      <div class="mt-el-c">${E.icon}</div><b>${E.name}</b><div class="mt-el-hs">${hs.map(q => mtHeroImg(q, 18, q.id === h.id ? 'outline:2px solid #fff;' : '')).join('')}</div></div>`;
+  }).join('');
+  const list = ELEM_ORDER.map(e => {
+    const key = elemPair(me, e), c = COMBOS[key], E = ELEMS[e];
+    const mates = HEROES.filter(q => HERO_ELEM[q.id] === e && q.id !== h.id).map(q => q.name).join(', ');
+    return `<li data-k="${key}" style="--ec:${E.color}"><span class="mt-cb-ic">${typeof cbIconHtml === 'function' ? cbIconHtml(cbAssetKey(key), c.icon, 24) : c.icon}</span>
+      <div><div class="mt-cb-h"><b>${mtEsc(c.name)}</b> <span class="mt-with">${E.icon} cùng ${mtEsc(mates)}</span></div><div class="mt-cb-d">${mtEsc(c.desc)}</div></div></li>`;
+  }).join('');
+  const modes = ['atk', 'mix', 'sup'].map(k => { const md = COMBO_MODE[k]; return `<span class="mt-mode"><b>${md.icon} ${mtEsc(md.name)}</b> ${mtEsc(md.desc)}</span>`; }).join('');
+  return `<section class="mt-card mt-combo">
+    <h4>🤝 Chiêu Kết Hợp <small>phím G, đứng gần đồng đội cho đầy thanh. Hệ của ${mtEsc(h.name)}: ${ELEMS[me].icon} ${ELEMS[me].name}</small></h4>
+    <div class="mt-combo-grid">
+      <div class="mt-penta"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><g class="faint">${faint}</g><g class="mine">${lines}</g></svg>${nodes}${marks}</div>
+      <ul class="mt-cb-list">${list}</ul>
+    </div>
+    <div class="mt-modes">Kiểu chiêu theo nhánh của hai người: ${modes}</div>
+  </section>`;
+}
+
 function renderMastery() {
   const pk = document.getElementById('mastery-hero-picker'); pk.innerHTML = '';
+  pk.classList.add('mt-picker');
   for (const h of HEROES) {
     const b = document.createElement('button');
-    b.className = selMasteryHero === h.id ? 'btn-cyan' : 'btn-dark';
-    b.style.cssText = 'display:inline-flex;align-items:center;gap:6px;padding:6px 10px;';
-    const uri = ASSETS['heroes/' + h.id];
-    b.innerHTML = `${uri ? `<img src="${uri}" alt="" style="width:22px;height:22px;object-fit:contain;border-radius:50%;background:#0b1326;border:1px solid ${h.color};" />` : uiNeonBadge('mastery', 18)}<span>${h.name}</span>`;
+    const lv = getMastery(h.id).lv;
+    b.className = 'mt-pick' + (selMasteryHero === h.id ? ' on' : '');
+    b.style.setProperty('--hc', h.color);
+    b.title = h.name;
+    b.innerHTML = `${mtHeroImg(h, 36)}<span class="mt-pick-n">${mtEsc(h.name)}</span><span class="mt-pick-lv${lv >= 35 ? ' cap' : ''}">${lv}</span>`;
     b.addEventListener('click', () => { selMasteryHero = h.id; renderMastery(); });
     pk.appendChild(b);
   }
   const h = HEROES.find(x => x.id === selMasteryHero) || HEROES[0];
   const m = getMastery(h.id);
-  const heroUri = ASSETS['heroes/' + h.id];
-  const nodes = [
-    { lv:2,  ic:'dmg',   t:'Nút 1: +3% Sát thương gốc' },
-    { lv:5,  ic:'maxhp', t:'Nút 2: +40 Máu tối đa' },
-    { lv:10, ic:'area',  t:'Nhánh Lv10: Kỹ năng E +20% vùng / -15% hồi chiêu' },
-    { lv:15, ic:'crit',  t:'Nút 4: +5% Chí mạng' },
-    { lv:20, ic:'spd',   t:'Nhánh Lv20: Chiêu R +25% ST / +15% Tốc chạy' },
-    { lv:25, ic:'haste', t:'Nút 6: Nội tại kích hoạt nhanh hơn' },
-    { lv:30, ic:'proj',  t:'Nhánh Lv30: Vũ khí đặc trưng +15% ST / +1 Đạn' },
-    { lv:35, ic:'boon',  t:`Phần thưởng: ${h.masteryReward || 'Mở vũ khí đặc biệt'}` }
-  ];
   const pct = Math.min(100, Math.round((m.xp / Math.max(1, m.lv * 180)) * 100));
-  document.getElementById('mastery-content').innerHTML = `
-    <div style="background:#0b1224;padding:12px;border-radius:12px;border:1px solid #334155;">
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
-        ${heroUri ? `<img src="${heroUri}" alt="" style="width:42px;height:42px;object-fit:contain;border-radius:10px;background:#131c33;border:2px solid ${h.color};padding:2px;" />` : uiNeonBadge('mastery', 36)}
-        <div style="flex:1;">
-          <div style="font-size:14px;"><b>${h.name}</b> — Thông thạo cấp <b style="color:#fde047;">${m.lv}/40</b> <span style="font-size:11px;color:#94a3b8;">(EXP: ${Math.floor(m.xp)}/${m.lv * 180})</span></div>
-          <div class="anima-bar" style="margin-top:4px;max-width:280px;"><div class="anima-bar-fill" style="width:${pct}%;"></div></div>
-        </div>
-      </div>
-      <div class="mastery-nodes">${nodes.map(n => `<div class="m-node ${m.lv >= n.lv ? 'unlocked' : ''}">${shopIconSvg(n.ic, 28)}<div style="margin-top:4px;"><b>Lv.${n.lv}</b><br/>${n.t}</div></div>`).join('')}</div>
-    </div>
-  `;
+  const E = ELEMS[HERO_ELEM[h.id] || 'volt'];
+  const box = document.getElementById('mastery-content');
+  box.innerHTML = `<div class="mt-wrap" style="--hc:${h.color}">
+    <div class="mt-head">${mtHeroImg(h, 64)}
+      <div class="mt-head-t"><div class="mt-name">${mtEsc(h.name)} <span class="mt-chip" style="--ec:${E.color}">${E.icon} Hệ ${E.name}</span> <span class="mt-chip dim">${mtEsc(h.role)}</span></div>
+        <div class="mt-lv">Thông thạo <b>${m.lv}</b>/40 <small>${m.lv >= 40 ? 'đã tối đa' : `EXP ${Math.floor(m.xp)}/${m.lv * 180}`}</small></div>
+        <div class="mt-xp"><i style="width:${m.lv >= 40 ? 100 : pct}%"></i></div></div></div>
+    ${mtTrunk(h, m)}
+    <div class="mt-two">${mtBranch(h)}${mtCombo(h)}</div>
+  </div>`;
+  // rê chuột lên biểu tượng trên sơ đồ hệ -> sáng dòng chiêu tương ứng
+  box.querySelectorAll('.mt-cbm').forEach(el => {
+    const on = v => box.querySelectorAll(`.mt-cb-list li[data-k="${el.dataset.k}"]`).forEach(li => li.classList.toggle('hl', v));
+    el.addEventListener('mouseenter', () => on(true)); el.addEventListener('mouseleave', () => on(false));
+    el.addEventListener('click', () => { const li = box.querySelector(`.mt-cb-list li[data-k="${el.dataset.k}"]`); if (li) { li.classList.add('hl'); setTimeout(() => li.classList.remove('hl'), 1200); } });
+  });
 }
 
 // Nhiệm vụ mở tướng ẩn (thắng độ khó cao với nhiều lời nguyền): hiện riêng một nhóm
