@@ -5481,7 +5481,7 @@ function pickupOrb(me, o) {
 //    Firebase: đăng nhập Google, lưu tiến độ lên tài khoản, ghép phòng, đường dự phòng.
 //    WebRTC: trong trận các máy nối THẲNG tới máy chủ phòng (không qua máy chủ, không tốn hạn mức).
 // ============================================================================
-const GAME_VERSION = '2026-12-27e'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
+const GAME_VERSION = '2026-12-27f'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
 const MAX_ROOM = 5; // [TỰ ĐẶT] bản gốc tối đa 4 người
 const RTC_CFG = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 // TURN Cloudflare qua Worker riêng (thư mục worker-turn/). Để trống = chỉ dùng STUN như cũ, rồi rơi về Firebase.
@@ -7754,6 +7754,7 @@ function updateMatch(dt, now) {
         if (game.reliefT > 0) { game.reliefT -= timeDt; rateNow = 0; }
       }
       if (hasCurse('horde')) { rateNow *= CURSE_BY_ID.horde.mult; capNow = Math.round(capNow * CURSE_BY_ID.horde.mult); } // Lời nguyền Bầy Đàn
+      if (game.mode === 'endless') { rateNow *= endlessRateMult(); capNow = Math.min(MAX_MONSTERS - 40, Math.round(capNow * endlessCapMult())); } // Vô Tận: quái dày dần theo phút
       let aliveCnt = 0, bossAlive = false;
       for (const mm of monsterPool) { if (!mm.active) continue; if (MOB_RANK[mm.type] < 1) aliveCnt++; else if (MOB_RANK[mm.type] === 3) bossAlive = true; }
       if (bossAlive) rateNow *= BALANCE.bossFight.spawnMult; // Đ6: trận Đại Trùm tập trung hơn
@@ -8576,7 +8577,7 @@ function mobOnSpawn(m) {
     const hk = 1 + ASCEND.hpPer * game.ascend, dk = 1 + ASCEND.dmgPer * game.ascend;
     m.hp *= hk; m.maxHp *= hk; m.dmg *= dk;
   }
-  const ek = endlessHpMult(); if (ek !== 1) { m.hp *= ek; m.maxHp *= ek; }
+  const ek = endlessHpMult(); if (ek !== 1) { m.hp *= ek; m.maxHp *= ek; m.dmg *= endlessDmgMult(); } // Vô Tận: theo phút và số người
   const n = affixCount(m);
   if (n > 0) {
     m.aff = rollAffixes(n);
@@ -8673,7 +8674,7 @@ const ASCEND = { // [TỰ ĐẶT]
   rules: [[5, 'affix'], [10, 'noBunny'], [15, 'mini3'], [20, 'cards2'], [25, 'noHeal'], [30, 'twinBoss']]
 };
 const ASCEND_RULE_TEXT = { affix:'Tinh anh thêm 1 biến dị', noBunny:'Không có Tháp Thỏ Chiến', mini3:'Trùm Nhỏ mỗi 3 phút', cards2:'Lên cấp chỉ còn 2 thẻ', noHeal:'Thùng không rơi gói hồi máu', twinBoss:'2 Đại Trùm cùng lúc' };
-function ascendRule(id) { const N = game.mode === 'ascend' ? (game.ascend || 0) : 0; return N > 0 && ASCEND.rules.some(([lv, r]) => r === id && N >= lv); }
+function ascendRule(id) { if (game.mode === 'endless') { const M = endlessMin(); return ENDLESS.rules.some(([lv, r]) => r === id && M >= lv); } const N = game.mode === 'ascend' ? (game.ascend || 0) : 0; return N > 0 && ASCEND.rules.some(([lv, r]) => r === id && N >= lv); }
 function ascendRulesAt(N) { return ASCEND.rules.filter(([lv]) => N >= lv).map(([, r]) => ASCEND_RULE_TEXT[r]); }
 function endgameUnlocked() { return PARAM_UNLOCK_ALL || !!(save.quests && save.quests.q_rabbit); }
 function modeAvail(id) { const md = MODES.find(x => x.id === id); return !!md && (!md.endgame || endgameUnlocked()); }
@@ -8685,7 +8686,7 @@ if (URLP.get('bac')) selAscend = parseInt(URLP.get('bac'), 10) || 1;
 // Độ khó thật của trận theo chế độ (Leo Tháp luôn chơi trên Địa Ngục)
 function modeDiff(mode, diff) {
   if (mode === 'ascend') return 'abyss';
-  if (mode === 'endless') return (diff === 'hell' || diff === 'abyss') ? diff : 'hell';
+  if (mode === 'endless') return 'abyss'; // 27/12: Vô Tận không chọn độ khó, luôn trên nền Địa Ngục
   if (mode === 'gauntlet' || mode === 'core') return diff === 'bossrush' ? 'hard' : diff;
   return diff;
 }
@@ -8749,23 +8750,45 @@ function renderModeUi() {
     asc.disabled = guest;
   }
   const dsel = document.getElementById('sel-diff');
-  if (dsel) dsel.disabled = curMode === 'ascend';
+  if (dsel) dsel.disabled = curMode === 'ascend' || curMode === 'endless';
   const md = MODES.find(m => m.id === curMode);
   let t = md && md.desc ? md.desc : '';
   if (curMode === 'ascend') { const N = guest ? (game.meta?.ascend | 0) : selAscend, rs = ascendRulesAt(N); t += ` Bậc ${N}: máu quái +${Math.round(ASCEND.hpPer * N * 100)}%, sát thương +${Math.round(ASCEND.dmgPer * N * 100)}%${rs.length ? '. Luật: ' + rs.join(', ') : ''}. Bậc cao nhất đã vượt: ${save.ascendBest || 0}.`; }
-  if (!endgameUnlocked()) t = '';
+  if (!endgameUnlocked() && curMode !== 'endless') t = '';
   note.textContent = t; note.style.display = t ? '' : 'none';
   m2AfterModeUi();
 }
 // ---- Đợt 3: Vô Tận và Liên Hoàn Trùm. Số liệu [TỰ ĐẶT] ----
-const ENDLESS = { hpStep: 1.35, stepSec: 180, bossEvery: 180, bossAfterKill: 20, goldPerMin: 40 };
+// 27/12 [TỰ ĐẶT toàn bộ số]: Vô Tận mở cho mọi người, không chọn độ khó, nền Địa Ngục. Ở phút M (tính từ 0), phòng n người:
+// máu quái x (hpGrow + coopGrow(n-1))^M x (1 + coopHp(n-1)), sát thương x (dmgGrow + coopGrowD(n-1))^M x (1 + coopDmg(n-1)),
+// nhịp sinh x min(rateMax, 1 + rateGrow M), trần quái x min(capMax, 1 + capGrow M). Luật thêm ở phút 5, 10, 20, 25, 30.
+const ENDLESS = { bossEvery: 180, bossAfterKill: 20, goldPerMin: 40,
+  hpGrow: 1.085, dmgGrow: 1.04, rateGrow: 0.035, rateMax: 2.2, capGrow: 0.012, capMax: 1.2,
+  coopHp: 0.30, coopDmg: 0.12, coopGrow: 0.01, coopGrowD: 0.005,
+  rules: [[5, 'affix'], [10, 'noBunny'], [20, 'cards2'], [25, 'noHeal'], [30, 'twinBoss']] };
+const ENDLESS_RULE_AT = Object.fromEntries(ENDLESS.rules.map(([lv, r]) => [lv, r]));
+function endlessN() { return Math.max(1, Object.keys(game.players || {}).length); }
+function endlessMin() { return Math.floor(Math.max(0, game.elapsed || 0) / 60); }
+function endlessHpCurve(M, n) { return Math.pow(ENDLESS.hpGrow + ENDLESS.coopGrow * (n - 1), M) * (1 + ENDLESS.coopHp * (n - 1)); }
+function endlessDmgMult() { if (game.mode !== 'endless') return 1; const M = endlessMin(), n = endlessN(); return Math.pow(ENDLESS.dmgGrow + ENDLESS.coopGrowD * (n - 1), M) * (1 + ENDLESS.coopDmg * (n - 1)); }
+function endlessRateMult() { return Math.min(ENDLESS.rateMax, 1 + ENDLESS.rateGrow * endlessMin()); }
+function endlessCapMult() { return Math.min(ENDLESS.capMax, 1 + ENDLESS.capGrow * endlessMin()); }
+// Mỗi khung hình trên mọi máy: báo mỗi 5 phút và khi có luật mới
+function endlessLocalTick() {
+  const M = endlessMin();
+  if (game.endlessSeen === M) return;
+  const first = game.endlessSeen < 0; game.endlessSeen = M;
+  const r = ENDLESS_RULE_AT[M];
+  if (first || !(r || M % 5 === 0)) return;
+  showEvoBanner(`♾️ PHÚT ${M}: QUÁI MÁU x${endlessHpCurve(M, endlessN()).toFixed(1)}${r ? ' · LUẬT MỚI: ' + ASCEND_RULE_TEXT[r].toUpperCase() : ''}`);
+}
 const GAUNTLET = { startLv: 30, subWeapons: 3, subLv: 3, breakSec: 15, picks: 3, firstAt: 3, goldPerBoss: 300, stageHp: 0.15, refMin: 15 };
 MODES.push(
-  { id:'endless',  name:'Vô Tận', endgame:true, tag:'♾️', desc:'Chơi trên Cực Hạn hoặc Địa Ngục (độ khó thấp hơn sẽ thành Cực Hạn). Hạ Đại Trùm phút 15 xong trận chạy tiếp: cứ 3 phút có một Đại Trùm của map khác, máu quái x1,35 mỗi 3 phút. Hết khi cả đội gục; đã hạ ít nhất 1 Đại Trùm thì tính là thắng, +40 vàng mỗi phút sau phút 15.' },
+  { id:'endless',  name:'Vô Tận', tag:'♾️', desc:'Mở cho mọi người, không chọn độ khó: nền Địa Ngục, mỗi phút quái +8,5% máu và +4% sát thương (nhân dồn), quái dày dần. Chơi nhóm: mỗi người thêm quái +30% máu, +12% sát thương và mạnh lên nhanh hơn. Luật thêm ở phút 5, 10, 20, 25, 30. Hạ Đại Trùm phút 15 xong trận chạy tiếp, cứ 3 phút có một Đại Trùm của map khác. Hết khi cả đội gục; đã hạ ít nhất 1 Đại Trùm thì tính là thắng, +40 vàng mỗi phút sau phút 15.' },
   { id:'gauntlet', name:'Liên Hoàn Trùm', endgame:true, tag:'⚔️', desc:'Đánh lần lượt mọi Đại Trùm trên một sân, không có quái thường. Bắt đầu cấp 30 với 3 vũ khí phụ cấp 3. Giữa hai trùm nghỉ 15 giây: hồi đầy máu và chọn thẻ 3 lần. +300 vàng mỗi trùm hạ được.' }
 );
 function modeMatchInitMore() {
-  game.endlessKills = 0; game.endlessNextBoss = 0; game.endlessStage = 0; game.endlessLastSpawn = 0; game.modeGold = 0;
+  game.endlessSeen = -1; game.endlessKills = 0; game.endlessNextBoss = 0; game.endlessStage = 0; game.endlessLastSpawn = 0; game.modeGold = 0;
   game.gStage = 0; game.gBreakUntil = 0; game.gNextAt = GAUNTLET.firstAt; game.gOrder = []; game.gSeenBreak = 0; game.extraPicks = 0;
   if (game.mode === 'gauntlet') {
     const k0 = mapBossKind();
@@ -8782,8 +8805,8 @@ function modeMatchInitMore() {
 }
 // Hệ số máu quái thêm của Vô Tận (sau phút 15)
 function endlessHpMult() {
-  if (game.mode !== 'endless' || game.elapsed <= MATCH_DURATION) return 1;
-  return Math.pow(ENDLESS.hpStep, Math.floor((game.elapsed - MATCH_DURATION) / ENDLESS.stepSec));
+  if (game.mode !== 'endless') return 1;
+  return endlessHpCurve(endlessMin(), endlessN());
 }
 function nextBossKind(stage) { return (mapBossKind() + stage) % BOSS_KINDS.length; }
 function modeSpawnTickMore(me) {
@@ -8791,6 +8814,7 @@ function modeSpawnTickMore(me) {
     game.endlessStage++;
     const k = nextBossKind(game.endlessStage);
     spawnBoss(k, me.x, me.y); SFX.boss();
+    if (ascendRule('twinBoss')) spawnBoss(nextBossKind(game.endlessStage + 1), me.x, me.y); // Vô Tận phút 30+: 2 Đại Trùm
     game.endlessLastSpawn = game.elapsed; game.endlessNextBoss = game.elapsed + ENDLESS.bossEvery;
     showEvoBanner(`♾️ ĐẠI TRÙM THỨ ${game.endlessStage + 1}: ${BOSS_KINDS[k].name.toUpperCase()}!`);
   }
@@ -8820,6 +8844,7 @@ function gauntletTick(me) {
 function modeOnBossDeadMore(m) {
   if (game.mode === 'endless') {
     game.endlessKills++;
+    for (const o of monsterPool) if (o.active && o !== m && MOB_RANK[o.type] === 3) return true; // còn trùm khác thì chưa hẹn trùm mới
     const due = Math.max((game.endlessLastSpawn || MATCH_DURATION) + ENDLESS.bossEvery, game.elapsed + ENDLESS.bossAfterKill);
     if (!game.endlessNextBoss || game.endlessNextBoss < game.elapsed) game.endlessNextBoss = due;
     showEvoBanner(`♾️ ĐÃ HẠ ${bossNameOf(m).toUpperCase()}! VÔ TẬN TIẾP TỤC`);
@@ -8837,6 +8862,7 @@ function modeOnBossDeadMore(m) {
 }
 // Mỗi khung hình trên mọi máy: vào giờ nghỉ Liên Hoàn Trùm thì tự hồi máu và chọn thẻ
 function modeLocalTick(me) {
+  if (game.mode === 'endless') { endlessLocalTick(); return; }
   if (game.mode !== 'gauntlet' || !me) return;
   if (game.gBreakUntil > 0 && game.gSeenBreak !== game.gStage) {
     game.gSeenBreak = game.gStage;
@@ -11265,7 +11291,7 @@ var M2_DIFF_COLOR = { story: '#4ade80', hard: '#38bdf8', extreme: '#facc15', hel
 function m2Esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function m2IsGuest() { return !!net.roomCode && !net.isHost; }
 function m2ModeShort(m) { return m.id === 'normal' ? 'Thường' : m.name; }
-var M2_MODE_SUB = { normal: 'Chơi theo độ khó bên dưới', ascend: '30 bậc trên nền Địa Ngục', endless: 'Sau phút 15 chạy tiếp tới khi gục', gauntlet: 'Đánh lần lượt mọi Đại Trùm', core: 'Giữ Lõi Năng Lượng 12 phút' };
+var M2_MODE_SUB = { normal: 'Chơi theo độ khó bên dưới', ascend: '30 bậc trên nền Địa Ngục', endless: 'Không chọn độ khó, mạnh dần tới khi gục', gauntlet: 'Đánh lần lượt mọi Đại Trùm', core: 'Giữ Lõi Năng Lượng 12 phút' };
 function m2UnlockText() { const q = QUESTS.find(x => x.id === 'q_rabbit'); return q ? q.desc : 'Mở tướng Thỏ Ngọc'; }
 function m2RenderModes() {
   const box = document.getElementById('mode-cards'); if (!box) return;
@@ -11293,7 +11319,7 @@ function m2RenderDiffs() {
     const lbl = o.textContent.replace(/^Độ khó:\s*/, '');
     return `<button class="m2-diff ${o.value === cur ? 'on' : ''} ${o.value === 'bossrush' ? 'sep' : ''}" data-diff="${o.value}" style="--c:${M2_DIFF_COLOR[o.value] || '#94a3b8'}" ${dsel.disabled || guest ? 'disabled' : ''}><span class="dd"></span>${m2Esc(lbl)}</button>`;
   }).join('');
-  box.title = dsel.disabled ? 'Leo Tháp dùng nền Địa Ngục, độ khó do bậc tháp quyết định' : '';
+  box.title = dsel.disabled ? ((m2IsGuest() ? game.meta?.mode : selMode) === 'endless' ? 'Vô Tận không chọn độ khó: tự tăng theo phút và số người' : 'Leo Tháp dùng nền Địa Ngục, độ khó do bậc tháp quyết định') : '';
   box.querySelectorAll('.m2-diff').forEach(b => b.addEventListener('click', () => {
     if (b.disabled || dsel.value === b.dataset.diff) return;
     dsel.value = b.dataset.diff; dsel.dispatchEvent(new Event('change'));
@@ -11306,7 +11332,7 @@ function m2RenderSummary() {
   const guest = m2IsGuest();
   const mode = MODES.find(m => m.id === (guest ? (game.meta?.mode || 'normal') : selMode)) || MODES[0];
   const dOpt = dsel && [...dsel.options].find(o => o.value === (guest ? (game.meta?.diff || dsel.value) : dsel.value));
-  const dTxt = mode.id === 'ascend' ? `Bậc ${guest ? (game.meta?.ascend | 0) : selAscend}` : (dOpt ? dOpt.textContent.replace(/^Độ khó:\s*/, '') : '');
+  const dTxt = mode.id === 'ascend' ? `Bậc ${guest ? (game.meta?.ascend | 0) : selAscend}` : mode.id === 'endless' ? 'Tự tăng theo phút' : (dOpt ? dOpt.textContent.replace(/^Độ khó:\s*/, '') : '');
   const uri = ASSETS['heroes/' + h.id];
   el.innerHTML = `<div class="s-hero">${uri ? `<img src="${uri}" alt="" />` : ''}<div><b>${m2Esc(h.name)}</b> · ${m2Esc(mp.name)}<br>${m2Esc(m2ModeShort(mode))} · <span style="color:${M2_DIFF_COLOR[dsel && dsel.value] || '#94a3b8'}">${m2Esc(dTxt)}</span></div></div>`;
 }
@@ -11344,7 +11370,7 @@ function m2RenderHome() {
   const dsel = document.getElementById('sel-diff');
   const mode = MODES.find(m => m.id === selMode) || MODES[0];
   const dOpt = dsel && [...dsel.options].find(o => o.value === dsel.value);
-  const dTxt = mode.id === 'ascend' ? `Bậc ${selAscend}` : (dOpt ? dOpt.textContent.replace(/^Độ khó:\s*/, '') : '');
+  const dTxt = mode.id === 'ascend' ? `Bậc ${selAscend}` : mode.id === 'endless' ? 'Tự tăng theo phút' : (dOpt ? dOpt.textContent.replace(/^Độ khó:\s*/, '') : '');
   document.getElementById('mh-last').innerHTML = `Lần trước: <b>${m2Esc(mp ? mp.name : '')}</b> · ${m2Esc(m2ModeShort(mode))} · <span style="color:${M2_DIFF_COLOR[dsel && dsel.value] || '#94a3b8'}">${m2Esc(dTxt)}</span>${selCurses && selCurses.length ? ` · ☠️${selCurses.length}` : ''}`;
   const qd = QUESTS.filter(q => save.quests && save.quests[q.id]).length;
   const ad = ACHIEVEMENTS.filter(a => save.ach && save.ach[a.id]).length;
