@@ -322,6 +322,196 @@
     .w-icon-img { width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none; }
     .card-icon-img { width: 52px; height: 52px; object-fit: contain; display: block; margin: 0 auto; filter: drop-shadow(0 0 8px rgba(34,211,238,0.45)); }
     .hero-ava { width: 38px; height: 38px; object-fit: contain; border-radius: 8px; background: rgba(7,11,20,0.65); border: 1px solid #334155; flex-shrink: 0; }
+
+    /* ==================== MENU V2: giao diện sảnh mới (chỉ CSS/HTML, không đổi luật chơi) ==================== */
+    .panel.m2 { width: min(1220px, 96vw); max-height: 95vh; padding: 0 22px 0; position: relative;
+      background: radial-gradient(1200px 500px at 15% -10%, rgba(34,211,238,0.10), transparent 60%), radial-gradient(900px 500px at 110% 10%, rgba(168,85,247,0.10), transparent 60%), linear-gradient(165deg, #0f1730 0%, #080d1b 100%);
+      border: 1.5px solid rgba(34,211,238,0.55); }
+    .m2-top { display: flex; align-items: center; gap: 14px; padding: 16px 0 10px; flex-wrap: wrap; }
+    .m2-brand h1 { font-size: 26px; text-align: left; margin: 0; line-height: 1.05; letter-spacing: 2px; filter: drop-shadow(0 0 10px rgba(34,211,238,0.35)); }
+    .m2-tag { font-size: 11px; color: #7dd3fc; font-weight: 700; letter-spacing: .3px; opacity: .85; }
+    .m2-gold { margin-left: auto; display: flex; align-items: center; gap: 7px; padding: 6px 14px 6px 8px; border-radius: 99px; background: linear-gradient(180deg, #2a2208, #120f05); border: 1.5px solid #a16207; box-shadow: inset 0 0 10px rgba(250,204,21,0.15); }
+    .m2-gold b { color: #fde047; font-size: 16px; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .m2-coin { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fef9c3, #facc15 45%, #a16207); box-shadow: 0 0 8px rgba(250,204,21,0.6); }
+    .m2-acc { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; }
+    .m2-acc #acc-name { color: #cbd5e1; font-weight: 700; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .m2-sm { padding: 5px 10px !important; font-size: 12px !important; }
+
+    .m2 .tabs { justify-content: flex-start; gap: 4px; margin: 0 0 14px; border-bottom: 1px solid #1e2b47; }
+    .m2 .tab-btn { background: transparent; border: none; border-bottom: 3px solid transparent; border-radius: 0; padding: 10px 14px 9px; color: #8ba0bf; font-size: 13.5px; }
+    .m2 .tab-btn:hover { color: #e2e8f0; filter: none; background: rgba(34,211,238,0.06); }
+    .m2 .tab-btn.active { background: linear-gradient(180deg, transparent, rgba(34,211,238,0.12)); color: #fff; border-bottom-color: #22d3ee; box-shadow: none; }
+
+    .m2-play { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); gap: 12px; align-items: start; }
+    .m2-card { background: rgba(10,16,32,0.72); border: 1px solid #1e2b47; border-radius: 14px; padding: 12px 14px; }
+    .m2-setup { grid-column: 1 / -1; }
+    .m2-sec-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; font-size: 12px; font-weight: 900; color: #7dd3fc; letter-spacing: 1px; }
+    .m2-filter { display: flex; gap: 2px; background: #070c18; border: 1px solid #1e2b47; border-radius: 99px; padding: 2px; }
+    .m2-filter button { background: transparent; border: none; color: #8ba0bf; padding: 4px 11px; border-radius: 99px; font-size: 11.5px; }
+    .m2-filter button.on { background: #164e63; color: #e0f2fe; }
+
+    /* Thẻ tướng: ảnh lớn, ít chữ; chi tiết nằm ở bảng bên phải */
+    .m2 .grid-heroes { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin: 0; }
+    .m2 .hero-card { padding: 0; border-radius: 12px; overflow: hidden; border: 1.5px solid #22304d; background: linear-gradient(180deg, #13203b, #0c1426); transition: transform .12s, border-color .15s, box-shadow .15s; }
+    .m2 .hero-card:hover:not(.locked) { transform: translateY(-3px); border-color: #38bdf8; box-shadow: 0 6px 16px rgba(0,0,0,.45), 0 0 12px rgba(56,189,248,.25); }
+    .m2 .hero-card.locked { opacity: 1; }
+    .m2 .hero-card.locked:hover { border-color: #a78bfa; }
+    .m2 .hero-card.selected { border-color: #22d3ee; background: linear-gradient(180deg, #123a52, #0b1a30); box-shadow: 0 0 0 1px #22d3ee, 0 0 18px rgba(34,211,238,.45); }
+    .m2 .hero-card.viewing { opacity: 1; border-color: #a78bfa; box-shadow: 0 0 0 1px #a78bfa; }
+    .hc-port { position: relative; height: 84px; display: flex; align-items: flex-end; justify-content: center; background: radial-gradient(60% 70% at 50% 75%, rgba(34,211,238,0.22), transparent 70%); }
+    .hero-card.selected .hc-port { background: radial-gradient(60% 75% at 50% 75%, rgba(34,211,238,0.45), transparent 72%); }
+    .hc-port img { width: 80px; height: 80px; object-fit: contain; image-rendering: auto; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); transition: transform .15s; }
+    .hero-card:hover:not(.locked) .hc-port img { transform: scale(1.07); }
+    .hc-port .hc-ico { font-size: 40px; padding-bottom: 12px; }
+    .hero-card.locked .hc-port { background: repeating-linear-gradient(135deg, rgba(148,163,184,.05) 0 6px, transparent 6px 12px); }
+    .hero-card.locked .hc-port img { filter: brightness(0) drop-shadow(0 0 1px rgba(167,139,250,.9)) drop-shadow(0 0 6px rgba(167,139,250,.35)); opacity: .9; }
+    .hc-lock { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; background: #1e1b3a; border: 1px solid #6d28d9; }
+    .hc-lv { position: absolute; top: 6px; left: 6px; font-size: 10px; font-weight: 900; color: #fde047; background: rgba(7,11,20,.8); border: 1px solid #3f3a1a; border-radius: 6px; padding: 1px 5px; }
+    .hc-tower { position: absolute; top: 6px; right: 6px; font-size: 10px; font-weight: 900; color: #c4b5fd; background: rgba(7,11,20,.8); border: 1px solid #4c1d95; border-radius: 6px; padding: 1px 5px; }
+    .hc-info { padding: 6px 6px 7px; text-align: center; border-top: 1px solid rgba(255,255,255,.05); }
+    .hc-name { font-size: 12px; font-weight: 900; color: #f1f5f9; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hc-role { font-size: 9.5px; font-weight: 800; color: #38bdf8; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hero-card.locked .hc-name { color: #94a3b8; }
+    .hero-card.locked .hc-role { color: #7c6fb0; }
+
+    /* Bảng chi tiết tướng */
+    .m2-detail { max-height: 64vh; overflow-y: auto; }
+    .m2 .hero-skills { margin: 0; background: transparent; border: none; padding: 0; font-size: 12px; }
+    .hd-head { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+    .hd-port { width: 112px; height: 112px; flex-shrink: 0; border-radius: 16px; display: flex; align-items: center; justify-content: center; background: radial-gradient(60% 60% at 50% 60%, rgba(34,211,238,.35), rgba(8,13,27,.2) 75%), #0a1224; border: 1px solid #1e3a5f; }
+    .hd-port img { width: 104px; height: 104px; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(0,0,0,.6)); }
+    .hd-port.lk img { filter: brightness(0) drop-shadow(0 0 2px rgba(167,139,250,.9)); }
+    .hd-name { font-size: 20px; font-weight: 900; color: #fff; line-height: 1.1; }
+    .hd-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .hd-chip { font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 99px; background: #0f2a40; color: #7dd3fc; border: 1px solid #1e4a6b; }
+    .hd-chip.gold { background: #2a2208; color: #fde047; border-color: #713f12; }
+    .hd-chip.violet { background: #1e1b3a; color: #c4b5fd; border-color: #4c1d95; }
+    .hd-state { margin-top: 7px; font-size: 11px; font-weight: 800; color: #4ade80; }
+    .hd-unlock { margin: 0 0 10px; padding: 9px 11px; border-radius: 10px; background: linear-gradient(160deg, #1e1538, #0d0b1f); border: 1px solid #6d28d9; color: #ddd6fe; font-size: 12px; line-height: 1.4; }
+    .hd-unlock b { color: #f0abfc; }
+    .m2 .hero-skills .hs-row { margin: 0; padding: 7px 0; border-top: 1px solid #16223a; line-height: 1.42; color: #b8c4d6; }
+    .m2 .hero-skills .hs-key { min-width: 44px; padding: 1px 6px; font-size: 10.5px; background: #10304a; border: 1px solid #1e4a6b; }
+    .m2 .hero-skills .hs-name { color: #fde68a; }
+
+    /* Thiết lập trận */
+    .m2-field { display: grid; grid-template-columns: 74px 1fr; gap: 10px; align-items: start; margin-bottom: 10px; }
+    .m2-lbl { font-size: 11px; font-weight: 900; color: #64748b; letter-spacing: .6px; text-transform: uppercase; padding-top: 9px; }
+    .m2-modes { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }
+    .m2-mode { position: relative; text-align: left; padding: 8px 10px; border-radius: 10px; background: #0b1426; border: 1.5px solid #22304d; color: #e2e8f0; cursor: pointer; }
+    .m2-mode:hover:not(.lk):not(.ro) { border-color: #38bdf8; }
+    .m2-mode .mn { font-size: 12.5px; font-weight: 900; }
+    .m2-mode .md { font-size: 10.5px; color: #8ba0bf; font-weight: 700; margin-top: 2px; line-height: 1.3; }
+    .m2-mode.on { border-color: #22d3ee; background: linear-gradient(160deg, #0f3448, #0b1426); box-shadow: 0 0 12px rgba(34,211,238,.3); }
+    .m2-mode.lk { cursor: help; background: repeating-linear-gradient(135deg, #0b1222 0 8px, #0d1528 8px 16px); border-style: dashed; border-color: #3b3366; }
+    .m2-mode.lk .mn { color: #a5a3c8; }
+    .m2-mode.lk .md { color: #c4b5fd; }
+    .m2-mode.ro { cursor: default; }
+    #mode-note { margin: -2px 0 10px 84px; padding: 7px 10px; border-radius: 10px; background: #0b1424; border: 1px solid #1e3a5f; font-size: 11px; color: #a5f3fc; line-height: 1.4; }
+    .m2-diffrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .m2-diffs { display: flex; flex-wrap: wrap; gap: 4px; background: #070c18; border: 1px solid #1e2b47; border-radius: 12px; padding: 3px; }
+    .m2-diff { --c: #94a3b8; background: transparent; border: 1.5px solid transparent; color: #94a3b8; padding: 6px 11px; border-radius: 9px; font-size: 12px; }
+    .m2-diff .dd { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--c); margin-right: 6px; vertical-align: 1px; box-shadow: 0 0 6px var(--c); }
+    .m2-diff:hover:not(:disabled) { color: #e2e8f0; filter: none; }
+    .m2-diff.on { color: #fff; border-color: var(--c); background: color-mix(in srgb, var(--c) 18%, transparent); box-shadow: 0 0 10px color-mix(in srgb, var(--c) 35%, transparent); }
+    .m2-diff.sep { margin-left: 6px; }
+    .m2-diff:disabled { opacity: .35; }
+    .m2-asc { padding: 7px 10px; border-radius: 10px; background: #070c18; color: #c4b5fd; border: 1.5px solid #4c1d95; font-weight: 800; }
+    .m2-curse-btn { margin-left: auto; background: linear-gradient(160deg, #2b123a, #140a1c); color: #f5d0fe; border: 1.5px solid #7e22ce; padding: 7px 12px; }
+    .m2-curse-btn b { color: #e879f9; }
+    .m2-hide { display: none !important; }
+    .m2 .grid-maps { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; margin: 0; }
+    .m2 .map-card { position: relative; overflow: hidden; text-align: left; padding: 0; height: 74px; border: 1.5px solid #22304d; background: #0b1426; }
+    .m2 .map-card .mc-bg { position: absolute; inset: 0; background-size: 160px; opacity: .55; transition: opacity .15s, transform .3s; }
+    .m2 .map-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(5,8,18,.95) 8%, rgba(5,8,18,.25) 70%); }
+    .m2 .map-card .mc-txt { position: absolute; left: 8px; right: 8px; bottom: 6px; z-index: 1; }
+    .m2 .map-card .mc-n { font-size: 12px; font-weight: 900; color: #fff; }
+    .m2 .map-card .mc-b { font-size: 10px; color: #94a3b8; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .m2 .map-card .mc-i { position: absolute; top: 5px; right: 7px; z-index: 1; font-size: 18px; }
+    .m2 .map-card:hover:not(.locked) .mc-bg { opacity: .8; transform: scale(1.05); }
+    .m2 .map-card.selected { border-color: #facc15; box-shadow: 0 0 0 1px #facc15, 0 0 14px rgba(250,204,21,.3); }
+    .m2 .map-card.selected .mc-bg { opacity: .85; }
+    .m2 .map-card.locked { opacity: .5; }
+    .m2 .map-card.locked .mc-bg { filter: grayscale(1); }
+
+    /* Thanh hành động dính đáy */
+    .m2-action { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 12px -22px 0; padding: 12px 22px 14px; background: linear-gradient(180deg, rgba(8,13,27,.75), #080d1b 35%); border-top: 1px solid #1e2b47; backdrop-filter: blur(6px); }
+    .m2-sum { flex: 1 1 220px; min-width: 0; font-size: 12px; color: #94a3b8; font-weight: 700; line-height: 1.35; }
+    .m2-sum b { color: #e2e8f0; }
+    .m2-sum .s-hero { display: flex; align-items: center; gap: 8px; }
+    .m2-sum img { width: 36px; height: 36px; object-fit: contain; border-radius: 8px; background: #0f2a40; border: 1px solid #1e4a6b; }
+    .m2-name { width: 150px; }
+    .m2-online { display: flex; gap: 6px; align-items: center; }
+    .m2-code { width: 84px; text-align: center; letter-spacing: 3px; }
+    .m2-play-btn { padding: 13px 34px; font-size: 16px; font-weight: 900; letter-spacing: 1px; color: #04210f; border: none; border-radius: 12px; background: linear-gradient(135deg, #86efac, #22c55e 55%, #15803d); box-shadow: 0 0 0 1px rgba(134,239,172,.5), 0 6px 22px rgba(34,197,94,.45); animation: m2pulse 2.4s ease-in-out infinite; }
+    .m2-play-btn:hover:not(:disabled) { filter: brightness(1.08); }
+    @keyframes m2pulse { 0%,100% { box-shadow: 0 0 0 1px rgba(134,239,172,.5), 0 6px 18px rgba(34,197,94,.35); } 50% { box-shadow: 0 0 0 1px rgba(134,239,172,.8), 0 6px 28px rgba(34,197,94,.65); } }
+    @media (max-width: 860px) {
+      .m2-play { grid-template-columns: 1fr; }
+      .m2-detail { position: static; }
+      .m2-field { grid-template-columns: 1fr; gap: 4px; }
+      .m2-lbl { padding-top: 0; }
+      #mode-note { margin-left: 0; }
+      .m2-play-btn { flex: 1 1 100%; order: -1; }
+    }
+    /* Sảnh chính tối giản (tầng 1) */
+    .m2-home { display: none; grid-template-columns: minmax(0, 1.2fr) minmax(280px, 1fr); gap: 18px; align-items: center; min-height: min(560px, 70vh); padding: 6px 0 22px; }
+    .m2.home .m2-home { display: grid; }
+    .m2.home .tabs, .m2.home #tab-play, .m2.home #tab-shop, .m2.home #tab-mastery, .m2.home #tab-quests, .m2.home #tab-ach { display: none !important; }
+    .m2.home .m2-acc { opacity: .75; }
+    .mh-stage { position: relative; height: min(480px, 60vh); display: flex; align-items: center; justify-content: center; }
+    .mh-glow { position: absolute; inset: 8% 10%; border-radius: 50%; background: radial-gradient(closest-side, rgba(34,211,238,.35), rgba(168,85,247,.12) 60%, transparent); filter: blur(4px); }
+    .mh-stage::after { content: ''; position: absolute; left: 18%; right: 18%; bottom: 13%; height: 26px; border-radius: 50%; background: radial-gradient(closest-side, rgba(34,211,238,.45), transparent); }
+    .mh-hero { position: relative; z-index: 1; width: min(340px, 70%); max-height: 82%; object-fit: contain; filter: drop-shadow(0 14px 18px rgba(0,0,0,.6)); animation: mhfloat 3.2s ease-in-out infinite; }
+    @keyframes mhfloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    .mh-plate { position: absolute; z-index: 2; bottom: 2%; left: 50%; transform: translateX(-50%); text-align: center; padding: 6px 18px; border-radius: 12px; background: rgba(8,13,27,.85); border: 1px solid #1e4a6b; white-space: nowrap; }
+    .mh-plate b { display: block; font-size: 18px; color: #fff; }
+    .mh-plate span { font-size: 11px; color: #7dd3fc; font-weight: 800; }
+    .mh-side { display: flex; flex-direction: column; gap: 10px; }
+    .mh-play { width: 100%; padding: 20px; font-size: 24px; letter-spacing: 3px; }
+    .mh-last { font-size: 12px; color: #94a3b8; font-weight: 700; text-align: center; }
+    .mh-last b { color: #e2e8f0; }
+    .mh-quick { background: #0f2a40; color: #a5f3fc; border: 1.5px solid #1e4a6b; padding: 9px; }
+    .mh-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .mh-nav-btn { display: grid; grid-template-columns: 34px 1fr; grid-template-rows: auto auto; column-gap: 8px; text-align: left; align-items: center; padding: 10px 12px; background: rgba(10,16,32,.8); color: #e2e8f0; border: 1.5px solid #22304d; border-radius: 12px; }
+    .mh-nav-btn:hover { border-color: #38bdf8; filter: none; background: #0f1d36; }
+    .mh-nav-btn .mi { grid-row: 1 / span 2; font-size: 24px; text-align: center; }
+    .mh-nav-btn b { font-size: 13px; }
+    .mh-nav-btn small { font-size: 10.5px; color: #8ba0bf; font-weight: 700; }
+    .m2-back { background: transparent; border: 1.5px solid #22304d; color: #a5f3fc; padding: 6px 12px; margin: 0 8px 6px 0; border-radius: 10px; align-self: center; }
+    .m2-back:hover { border-color: #38bdf8; filter: none; }
+    @media (max-width: 860px) { .m2-home { grid-template-columns: 1fr; } .mh-stage { height: 300px; } }
+    /* Các bước: 1 cách chơi, 2 chọn tướng, 3 bản đồ và độ khó */
+    .m2-steps { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 0 12px; flex-wrap: wrap; }
+    .m2-steps > span { color: #334155; font-weight: 900; }
+    .m2-steps button { background: transparent; border: 1.5px solid #22304d; color: #64748b; padding: 5px 12px 5px 5px; border-radius: 99px; display: flex; align-items: center; gap: 7px; }
+    .m2-steps button i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #16223a; color: #94a3b8; font-size: 11px; }
+    .m2-steps button.done { color: #a5f3fc; border-color: #1e4a6b; }
+    .m2-steps button.done i { background: #155e75; color: #e0f2fe; }
+    .m2-steps button.on { color: #fff; border-color: #22d3ee; background: rgba(34,211,238,.1); }
+    .m2-steps button.on i { background: #22d3ee; color: #04121c; }
+    .m2-steps button:disabled { opacity: .5; }
+    .m2-net { max-width: 760px; margin: 6px auto 18px; }
+    .m2-netgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .m2-netcard { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 28px 16px; border-radius: 16px; color: #e2e8f0; background: linear-gradient(170deg, #12213d, #0a1222); border: 1.5px solid #22304d; text-align: center; }
+    .m2-netcard:hover { border-color: #22d3ee; box-shadow: 0 0 18px rgba(34,211,238,.3); filter: none; transform: translateY(-2px); }
+    .m2-netcard .ni { font-size: 44px; }
+    .m2-netcard b { font-size: 20px; font-weight: 900; }
+    .m2-netcard small { font-size: 12px; color: #94a3b8; font-weight: 700; max-width: 260px; }
+    .m2-netcard[data-net="online"]:hover { border-color: #f472b6; box-shadow: 0 0 18px rgba(244,114,182,.3); }
+    .m2-prev { background: transparent; border: 1.5px solid #22304d; color: #a5f3fc; }
+    .m2-prev:hover { border-color: #38bdf8; filter: none; }
+    .m2-next { animation: none; padding: 12px 22px; font-size: 14px; }
+    .m2-gnote { display: none; font-size: 10.5px; color: #f9a8d4; font-weight: 700; letter-spacing: 0; }
+    #tab-play[data-net="online"] .m2-gnote { display: inline; }
+    #tab-play[data-step="1"] .m2-play, #tab-play[data-step="1"] .m2-action, #tab-play[data-step="1"] #lobby-online-box { display: none !important; }
+    #tab-play:not([data-step="1"]) .m2-net { display: none; }
+    #tab-play[data-step="2"] .m2-setup, #tab-play[data-step="2"] #lobby-online-box { display: none !important; }
+    #tab-play[data-step="2"] .m2-name, #tab-play[data-step="2"] .m2-online, #tab-play[data-step="2"] #btn-play-solo { display: none !important; }
+    #tab-play[data-step="3"] .m2-roster, #tab-play[data-step="3"] .m2-detail, #tab-play[data-step="3"] .m2-next { display: none !important; }
+    #tab-play[data-step="3"][data-net="solo"] .m2-online { display: none !important; }
+    #tab-play[data-step="3"][data-net="online"] #btn-play-solo { display: none !important; }
+    #tab-play.in-room .m2-prev, #tab-play.in-room .m2-steps { display: none !important; }
+    @media (max-width: 860px) { .m2-netgrid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -335,19 +525,45 @@
 
 <!-- ==================== MENU / LOBBY / SHOP / MASTERY / QUESTS ==================== -->
 <div id="menu-overlay" class="overlay active">
-  <div class="panel">
-    <h1>NEON FANG: SWARM</h1>
-    <p class="sub">Đội Đặc Nhiệm Thú Máy — PvE Bullet Heaven 1–5 Người | Vàng: <b id="ui-gold" style="color:#fde047;">0</b> 🪙</p>
-    <div id="account-bar" class="row" style="justify-content:center;gap:8px;flex-wrap:wrap;margin:2px 0 8px;font-size:12px;">
-      <span id="acc-name" style="color:#cbd5e1;font-weight:700;">👤 Chưa đăng nhập (tiến độ chỉ lưu trên máy này)</span>
-      <button id="btn-login" class="btn-cyan" style="padding:5px 12px;font-size:12px;">Đăng nhập Google</button>
-      <button id="btn-logout" class="btn-dark" style="padding:5px 12px;font-size:12px;display:none;">Đăng xuất</button>
-      <button id="btn-export" class="btn-dark" style="padding:5px 12px;font-size:12px;">💾 Xuất dữ liệu</button>
-      <button id="btn-import" class="btn-dark" style="padding:5px 12px;font-size:12px;">📂 Nhập dữ liệu</button>
-      <input id="in-import" type="file" accept=".json,application/json" style="display:none;" />
+  <div class="panel m2">
+    <header class="m2-top">
+      <div class="m2-brand">
+        <h1>NEON FANG: SWARM</h1>
+        <span class="m2-tag">Đội Đặc Nhiệm Thú Máy · PvE Bullet Heaven 1–5 người</span>
+      </div>
+      <div class="m2-gold" title="Vàng"><span class="m2-coin"></span><b id="ui-gold">0</b></div>
+      <div id="account-bar" class="m2-acc">
+        <span id="acc-name">👤 Chưa đăng nhập (tiến độ chỉ lưu trên máy này)</span>
+        <button id="btn-login" class="btn-cyan m2-sm">Đăng nhập Google</button>
+        <button id="btn-logout" class="btn-dark m2-sm" style="display:none;">Đăng xuất</button>
+        <button id="btn-export" class="btn-dark m2-sm" title="Xuất dữ liệu ra file">💾 Xuất</button>
+        <button id="btn-import" class="btn-dark m2-sm" title="Nhập dữ liệu từ file">📂 Nhập</button>
+        <input id="in-import" type="file" accept=".json,application/json" style="display:none;" />
+      </div>
+    </header>
+
+    <!-- SẢNH CHÍNH (tầng 1): tối giản, bấm Chơi mới vào thiết lập trận -->
+    <div id="m2-home" class="m2-home">
+      <div class="mh-stage">
+        <div class="mh-glow"></div>
+        <img id="mh-hero-img" class="mh-hero" alt="" />
+        <div class="mh-plate"><b id="mh-hero-name"></b><span id="mh-hero-sub"></span></div>
+      </div>
+      <div class="mh-side">
+        <button id="m2-go-play" class="m2-play-btn mh-play">▶ CHƠI</button>
+        <div class="mh-last" id="mh-last"></div>
+        <button id="m2-quick" class="mh-quick">⚡ Chơi nhanh với thiết lập lần trước</button>
+        <div class="mh-nav">
+          <button class="mh-nav-btn" data-go="shop"><span class="mi">🛒</span><b>Cửa Hàng</b><small id="mh-sub-shop"></small></button>
+          <button class="mh-nav-btn" data-go="mastery"><span class="mi">⭐</span><b>Thông Thạo</b><small id="mh-sub-mastery"></small></button>
+          <button class="mh-nav-btn" data-go="quests"><span class="mi">📜</span><b>Nhiệm Vụ</b><small id="mh-sub-quests"></small></button>
+          <button class="mh-nav-btn" data-go="ach"><span class="mi">🏅</span><b>Thành Tựu</b><small id="mh-sub-ach"></small></button>
+        </div>
+      </div>
     </div>
 
     <div class="tabs">
+      <button class="m2-back" id="m2-back" title="Về sảnh">‹ Sảnh</button>
       <button class="tab-btn active" data-tab="play"><svg width="15" height="15" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:5px;"><path d="M5 19L19 5M14 5h5v5M5 5l5 5M14 14l5 5" fill="none" stroke="#22d3ee" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Chiến Đấu</button>
       <button class="tab-btn" data-tab="shop"><svg width="15" height="15" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:5px;"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" stroke-width="2"/><path d="M12 7v10M7 12h10" stroke="#fde047" stroke-width="2.2" stroke-linecap="round"/></svg>Cửa Hàng</button>
       <button class="tab-btn" data-tab="mastery"><svg width="15" height="15" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:5px;"><polygon points="12,2 15,9 22,9.5 16.5,14 18.2,21 12,17.2 5.8,21 7.5,14 2,9.5 9,9" fill="rgba(250,204,21,0.22)" stroke="#facc15" stroke-width="2" stroke-linejoin="round"/></svg>Thông Thạo Tướng</button>
@@ -355,38 +571,70 @@
       <button class="tab-btn" data-tab="ach"><svg width="15" height="15" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:5px;"><circle cx="12" cy="9" r="6" fill="rgba(250,204,21,0.2)" stroke="#facc15" stroke-width="2"/><path d="M8.5 14l-2 7 5.5-3 5.5 3-2-7" fill="none" stroke="#f472b6" stroke-width="2" stroke-linejoin="round"/></svg>Thành Tựu</button>
     </div>
 
-    <!-- TAB 1: PLAY -->
-    <div id="tab-play">
-      <div class="row" style="margin-bottom:8px;">
-        <input id="in-name" type="text" maxlength="16" value="MechaCat" placeholder="Tên đặc nhiệm" style="flex:1;" />
-        <select id="sel-diff" style="padding:9px 12px;border-radius:10px;background:#070c18;color:#fde047;border:1.5px solid #334155;font-weight:800;">
-          <option value="story">Độ khó: Cốt Truyện</option>
-          <option value="hard">Độ khó: Thường</option>
-          <option value="extreme">Độ khó: Gian Nan</option>
-          <option value="hell">Độ khó: Cực Hạn</option>
-          <option value="abyss">Độ khó: Địa Ngục</option>
-          <option value="bossrush">Thử Thách Trùm (5p)</option>
-        </select>
-        <select id="sel-mode" style="display:none;padding:9px 12px;border-radius:10px;background:#070c18;color:#a5f3fc;border:1.5px solid #334155;font-weight:800;"></select>
-        <select id="sel-ascend" style="display:none;padding:9px 12px;border-radius:10px;background:#070c18;color:#c4b5fd;border:1.5px solid #334155;font-weight:800;"></select>
-        <button id="btn-curses" class="btn-dark" style="padding:9px 12px;font-weight:800;">☠️ Lời nguyền <b id="curse-count" style="color:#e879f9;">0</b></button>
+    <!-- TAB 1: PLAY (giao diện menu v2) -->
+    <div id="tab-play" data-step="1" data-net="solo">
+      <div class="m2-steps" id="m2-steps">
+        <button data-step="1"><i>1</i>Cách chơi</button><span>›</span><button data-step="2"><i>2</i>Chọn tướng</button><span>›</span><button data-step="3"><i>3</i>Bản đồ và độ khó</button>
       </div>
-      <div id="mode-note" style="display:none;margin:0 0 8px;padding:8px 10px;border-radius:10px;background:#0b1424;border:1px solid #1e3a5f;font-size:11px;color:#a5f3fc;"></div>
-      <div id="curse-panel" style="display:none;margin:0 0 8px;padding:10px;border-radius:12px;background:#140a1c;border:1.5px solid #7e22ce;">
-        <div class="row" style="justify-content:space-between;font-size:12px;">
-          <b style="color:#e879f9;">☠️ LỜI NGUYỀN: bật thêm luật khó, đổi lại nhận thêm vàng</b>
-          <span id="curse-sum" style="color:#fde047;font-weight:900;"></span>
+      <section class="m2-card m2-net">
+        <div class="m2-sec-h"><span>BẠN MUỐN CHƠI THẾ NÀO?</span></div>
+        <div class="m2-netgrid">
+          <button class="m2-netcard" data-net="solo"><span class="ni">🎮</span><b>Offline</b><small>Chơi một mình, không cần mạng hay đăng nhập</small></button>
+          <button class="m2-netcard" data-net="online"><span class="ni">🌐</span><b>Online</b><small>Tạo phòng hoặc vào phòng bạn bè, 1–5 người. Cần đăng nhập Google</small></button>
         </div>
-        <div id="curse-note" style="font-size:11px;color:#94a3b8;margin:3px 0 6px;"></div>
-        <div id="curse-grid" class="curse-grid"></div>
+      </section>
+      <div class="m2-play">
+        <section class="m2-card m2-roster">
+          <div class="m2-sec-h">
+            <span id="hero-count-lbl">CHỌN TƯỚNG</span>
+            <div class="m2-filter" id="hero-filter">
+              <button data-f="all" class="on">Tất cả</button><button data-f="open">Đã mở</button><button data-f="locked">Chưa mở</button>
+            </div>
+          </div>
+          <div class="grid-heroes" id="hero-grid"></div>
+        </section>
+        <aside class="m2-card m2-detail">
+          <div id="hero-skills" class="hero-skills"></div>
+        </aside>
+
+        <section class="m2-card m2-setup">
+          <div class="m2-sec-h"><span>BẢN ĐỒ VÀ ĐỘ KHÓ</span><span id="m2-guest-note" class="m2-gnote">Vào phòng người khác thì dùng bản đồ và độ khó của chủ phòng</span></div>
+          <div class="m2-field">
+            <div class="m2-lbl">Chế độ</div>
+            <div class="m2-modes" id="mode-cards"></div>
+          </div>
+          <div id="mode-note" style="display:none;"></div>
+          <div class="m2-field">
+            <div class="m2-lbl">Độ khó</div>
+            <div class="m2-diffrow">
+              <div class="m2-diffs" id="diff-pills"></div>
+              <select id="sel-ascend" class="m2-asc" style="display:none;"></select>
+              <button id="btn-curses" class="m2-curse-btn">☠️ Lời nguyền <b id="curse-count">0</b></button>
+            </div>
+          </div>
+          <select id="sel-diff" class="m2-hide" tabindex="-1" aria-hidden="true">
+            <option value="story">Độ khó: Cốt Truyện</option>
+            <option value="hard">Độ khó: Thường</option>
+            <option value="extreme">Độ khó: Gian Nan</option>
+            <option value="hell">Độ khó: Cực Hạn</option>
+            <option value="abyss">Độ khó: Địa Ngục</option>
+            <option value="bossrush">Thử Thách Trùm (5p)</option>
+          </select>
+          <select id="sel-mode" class="m2-hide" tabindex="-1" aria-hidden="true"></select>
+          <div id="curse-panel" style="display:none;margin:4px 0 8px;padding:10px;border-radius:12px;background:#140a1c;border:1.5px solid #7e22ce;">
+            <div class="row" style="justify-content:space-between;font-size:12px;">
+              <b style="color:#e879f9;">☠️ LỜI NGUYỀN: bật thêm luật khó, đổi lại nhận thêm vàng</b>
+              <span id="curse-sum" style="color:#fde047;font-weight:900;"></span>
+            </div>
+            <div id="curse-note" style="font-size:11px;color:#94a3b8;margin:3px 0 6px;"></div>
+            <div id="curse-grid" class="curse-grid"></div>
+          </div>
+          <div class="m2-field">
+            <div class="m2-lbl" id="map-count-lbl">Bản đồ</div>
+            <div class="grid-maps" id="map-grid"></div>
+          </div>
+        </section>
       </div>
-
-      <div id="hero-count-lbl" style="font-size:12px;font-weight:800;color:#38bdf8;">CHỌN TƯỚNG (ĐẶC NHIỆM THÚ MÁY):</div>
-      <div class="grid-heroes" id="hero-grid"></div>
-      <div id="hero-skills" class="hero-skills"></div>
-
-      <div style="font-size:12px;font-weight:800;color:#fde047;margin-top:6px;">CHỌN BẢN ĐỒ (4 KHU VỰC):</div>
-      <div class="grid-maps" id="map-grid"></div>
 
       <div id="lobby-online-box" style="display:none;margin:10px 0;padding:10px;border-radius:12px;background:#0b1224;border:1.5px dashed #22d3ee;">
         <div class="row" style="justify-content:space-between;">
@@ -402,13 +650,19 @@
         <div id="wait-curses" style="font-size:12px;color:#e879f9;margin-top:4px;"></div>
       </div>
 
-      <div class="row" style="margin-top:12px;">
-        <button id="btn-play-solo" class="btn-green" style="flex:1.2;">▶ Chơi Ngay (Solo)</button>
-        <button id="btn-create-room" class="btn-cyan">Tạo phòng Online</button>
-        <input id="in-code" type="text" maxlength="4" placeholder="Mã 4 số" style="width:105px;text-align:center;letter-spacing:3px;" />
-        <button id="btn-join-room" class="btn-pink">Vào phòng</button>
-        <button id="btn-start-online" class="btn-gold" style="display:none;">🚀 Bắt đầu phòng</button>
-        <button id="btn-leave-online" class="btn-dark" style="display:none;">Rời phòng</button>
+      <div class="m2-action">
+        <button id="m2-prev" class="m2-prev">‹ Quay lại</button>
+        <div class="m2-sum" id="m2-sum"></div>
+        <button id="m2-next" class="m2-play-btn m2-next">Tiếp: chọn bản đồ ›</button>
+        <input id="in-name" type="text" maxlength="16" value="MechaCat" placeholder="Tên đặc nhiệm" class="m2-name" />
+        <div class="m2-online">
+          <button id="btn-create-room" class="btn-cyan">Tạo phòng</button>
+          <input id="in-code" type="text" maxlength="4" placeholder="Mã 4 số" class="m2-code" />
+          <button id="btn-join-room" class="btn-pink">Vào</button>
+          <button id="btn-start-online" class="btn-gold" style="display:none;">🚀 Bắt đầu phòng</button>
+          <button id="btn-leave-online" class="btn-dark" style="display:none;">Rời phòng</button>
+        </div>
+        <button id="btn-play-solo" class="m2-play-btn">▶ CHƠI NGAY</button>
       </div>
       <div id="menu-err" style="color:#fca5a5;font-size:12px;font-weight:700;margin-top:8px;display:none;"></div>
     </div>
@@ -5218,7 +5472,7 @@ function pickupOrb(me, o) {
 //    Firebase: đăng nhập Google, lưu tiến độ lên tài khoản, ghép phòng, đường dự phòng.
 //    WebRTC: trong trận các máy nối THẲNG tới máy chủ phòng (không qua máy chủ, không tốn hạn mức).
 // ============================================================================
-const GAME_VERSION = '2026-12-27c'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
+const GAME_VERSION = '2026-12-27d'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
 const MAX_ROOM = 5; // [TỰ ĐẶT] bản gốc tối đa 4 người
 const RTC_CFG = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 // TURN Cloudflare qua Worker riêng (thư mục worker-turn/). Để trống = chỉ dùng STUN như cũ, rồi rơi về Firebase.
@@ -7794,6 +8048,7 @@ function renderModeUi() {
   if (curMode === 'ascend') { const N = guest ? (game.meta?.ascend | 0) : selAscend, rs = ascendRulesAt(N); t += ` Bậc ${N}: máu quái +${Math.round(ASCEND.hpPer * N * 100)}%, sát thương +${Math.round(ASCEND.dmgPer * N * 100)}%${rs.length ? '. Luật: ' + rs.join(', ') : ''}. Bậc cao nhất đã vượt: ${save.ascendBest || 0}.`; }
   if (!endgameUnlocked()) t = '';
   note.textContent = t; note.style.display = t ? '' : 'none';
+  m2AfterModeUi();
 }
 // ---- Đợt 3: Vô Tận và Liên Hoàn Trùm. Số liệu [TỰ ĐẶT] ----
 const ENDLESS = { hpStep: 1.35, stepSec: 180, bossEvery: 180, bossAfterKill: 20, goldPerMin: 40 };
@@ -10274,7 +10529,14 @@ function renderHeroSkills() {
   const esc = t => String(t || '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   const row = (key, name, lv, text) => text ? `<div class="hs-row"><span class="hs-key">${key}</span><span class="hs-name">${esc(name)}</span>${lv ? ` <span class="hs-lv">(từ cấp ${lv})</span>` : ''}: ${esc(text)}</div>` : '';
   const ok = isHeroUnlocked(h);
-  box.innerHTML = `<div class="hs-title">${h.icon} ${esc(h.name)} · ${esc(h.role)}${ok ? '' : ` <span class="hs-lv">🔒 Mở khóa: ${esc(h.unlockDesc)}</span>`}</div>`
+  const uri = ASSETS['heroes/' + h.id];
+  const m = getMastery(h.id);
+  const tower = save.ascendHero && save.ascendHero[h.id];
+  const state = !ok ? '' : (i === selHeroIdx ? '<div class="hd-state">✔ Đang chọn tướng này</div>' : '<div class="hd-state" style="color:#7dd3fc;">Bấm thẻ tướng để chọn</div>');
+  box.innerHTML = `<div class="hd-head"><div class="hd-port ${ok ? '' : 'lk'}">${uri ? `<img src="${uri}" alt="" />` : `<span style="font-size:52px;">${h.icon}</span>`}</div>
+      <div><div class="hd-name">${esc(h.name)}</div>
+      <div class="hd-chips"><span class="hd-chip">${esc(h.role)}</span><span class="hd-chip">${esc(h.sig.name)}</span>${ok ? `<span class="hd-chip gold">Thông thạo Lv.${m.lv}</span>` : ''}${ok && tower ? `<span class="hd-chip violet">🗼 Tháp ${tower}</span>` : ''}</div>${state}</div></div>`
+    + (ok ? '' : `<div class="hd-unlock">🔒 <b>Chưa mở.</b> Cách mở: ${esc(h.unlockDesc)}</div>`)
     + row('Nội tại', h.passiveName, 0, h.passiveDesc)
     + row('Đánh', h.sig.name, 0, sk.sig)
     + row('Tiến hóa', h.sig.evoName, 0, sk.evo)
@@ -10283,26 +10545,124 @@ function renderHeroSkills() {
     + (h.f ? row('F', h.f.name, h.f.lv, sk.f) : '')
     + row('R', h.r && h.r.name, 6, sk.r);
 }
+// ==================== MENU V2 (giao diện sảnh mới; chỉ hiển thị, không đổi luật chơi) ====================
+var m2HeroFilter = 'all';
+var M2_DIFF_COLOR = { story: '#4ade80', hard: '#38bdf8', extreme: '#facc15', hell: '#f97316', abyss: '#ef4444', bossrush: '#e879f9' };
+function m2Esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function m2IsGuest() { return !!net.roomCode && !net.isHost; }
+function m2ModeShort(m) { return m.id === 'normal' ? 'Thường' : m.name; }
+var M2_MODE_SUB = { normal: 'Chơi theo độ khó bên dưới', ascend: '30 bậc trên nền Địa Ngục', endless: 'Sau phút 15 chạy tiếp tới khi gục', gauntlet: 'Đánh lần lượt mọi Đại Trùm', core: 'Giữ Lõi Năng Lượng 12 phút' };
+function m2UnlockText() { const q = QUESTS.find(x => x.id === 'q_rabbit'); return q ? q.desc : 'Mở tướng Thỏ Ngọc'; }
+function m2RenderModes() {
+  const box = document.getElementById('mode-cards'); if (!box) return;
+  const guest = m2IsGuest();
+  const cur = guest ? (game.meta?.mode || 'normal') : selMode;
+  box.innerHTML = MODES.map(m => {
+    const ok = modeAvail(m.id);
+    const sub = ok ? (M2_MODE_SUB[m.id] || '') : `🔒 Mở: ${m2UnlockText()}`;
+    return `<div class="m2-mode ${m.id === cur ? 'on' : ''} ${ok ? '' : 'lk'} ${guest ? 'ro' : ''}" data-mode="${m.id}" title="${m2Esc(ok ? (m.desc || '') : 'Mở khi hoàn thành nhiệm vụ: ' + m2UnlockText())}">
+      <div class="mn">${m.tag ? m.tag + ' ' : (m.id === 'ascend' ? '🗼 ' : m.id === 'normal' ? '⚔️ ' : '')}${m2Esc(m2ModeShort(m))}</div><div class="md">${m2Esc(sub)}</div></div>`;
+  }).join('');
+  box.querySelectorAll('.m2-mode').forEach(el => el.addEventListener('click', () => {
+    const id = el.dataset.mode;
+    if (m2IsGuest() || !modeAvail(id) || id === selMode) return;
+    const sel = document.getElementById('sel-mode');
+    if (![...sel.options].some(o => o.value === id)) { selMode = id; saveModeSel(); renderModeUi(); syncRoomMode(); return; }
+    sel.value = id; sel.dispatchEvent(new Event('change'));
+  }));
+}
+function m2RenderDiffs() {
+  const box = document.getElementById('diff-pills'), dsel = document.getElementById('sel-diff'); if (!box || !dsel) return;
+  const guest = m2IsGuest();
+  const cur = guest ? (game.meta?.diff || dsel.value) : dsel.value;
+  box.innerHTML = [...dsel.options].map(o => {
+    const lbl = o.textContent.replace(/^Độ khó:\s*/, '');
+    return `<button class="m2-diff ${o.value === cur ? 'on' : ''} ${o.value === 'bossrush' ? 'sep' : ''}" data-diff="${o.value}" style="--c:${M2_DIFF_COLOR[o.value] || '#94a3b8'}" ${dsel.disabled || guest ? 'disabled' : ''}><span class="dd"></span>${m2Esc(lbl)}</button>`;
+  }).join('');
+  box.title = dsel.disabled ? 'Leo Tháp dùng nền Địa Ngục, độ khó do bậc tháp quyết định' : '';
+  box.querySelectorAll('.m2-diff').forEach(b => b.addEventListener('click', () => {
+    if (b.disabled || dsel.value === b.dataset.diff) return;
+    dsel.value = b.dataset.diff; dsel.dispatchEvent(new Event('change'));
+  }));
+}
+function m2RenderSummary() {
+  const el = document.getElementById('m2-sum'); if (!el) return;
+  const h = HEROES[selHeroIdx], mp = MAPS[selMapIdx]; if (!h || !mp) return;
+  const dsel = document.getElementById('sel-diff');
+  const guest = m2IsGuest();
+  const mode = MODES.find(m => m.id === (guest ? (game.meta?.mode || 'normal') : selMode)) || MODES[0];
+  const dOpt = dsel && [...dsel.options].find(o => o.value === (guest ? (game.meta?.diff || dsel.value) : dsel.value));
+  const dTxt = mode.id === 'ascend' ? `Bậc ${guest ? (game.meta?.ascend | 0) : selAscend}` : (dOpt ? dOpt.textContent.replace(/^Độ khó:\s*/, '') : '');
+  const uri = ASSETS['heroes/' + h.id];
+  el.innerHTML = `<div class="s-hero">${uri ? `<img src="${uri}" alt="" />` : ''}<div><b>${m2Esc(h.name)}</b> · ${m2Esc(mp.name)}<br>${m2Esc(m2ModeShort(mode))} · <span style="color:${M2_DIFF_COLOR[dsel && dsel.value] || '#94a3b8'}">${m2Esc(dTxt)}</span></div></div>`;
+}
+function m2AfterModeUi() { if (!M2_MODE_SUB) return; if (typeof m2RoomCheck === 'function' && m2Step) m2RoomCheck(); m2RenderModes(); m2RenderDiffs(); m2RenderSummary(); }
+// Sảnh chính (tầng 1). Vào từ link mời phòng thì mở thẳng màn thiết lập trận.
+var m2RoomLink = !!(new URLSearchParams(location.search).get('room'));
+var m2Screen = m2RoomLink ? 'sub' : 'home';
+var m2Step = m2RoomLink ? 2 : 1, m2Net = m2RoomLink ? 'online' : 'solo';
+function m2SetStep(n) {
+  m2Step = n;
+  const tp = document.getElementById('tab-play'); if (!tp) return;
+  tp.dataset.step = n; tp.dataset.net = m2Net; tp.classList.toggle('in-room', !!net.roomCode);
+  document.querySelectorAll('#m2-steps button').forEach(b => { const k = +b.dataset.step; b.classList.toggle('on', k === n); b.classList.toggle('done', k < n); });
+  const panel = document.querySelector('#menu-overlay .panel'); if (panel) panel.scrollTop = 0;
+  m2RenderSummary();
+}
+function m2RoomCheck() {
+  const tp = document.getElementById('tab-play'); if (!tp) return;
+  if (net.roomCode) { if (m2Step !== 3 || m2Net !== 'online' || !tp.classList.contains('in-room')) { m2Net = 'online'; m2SetStep(3); } }
+  else if (tp.classList.contains('in-room')) tp.classList.remove('in-room');
+}
+function m2SetScreen(sc) {
+  m2Screen = sc;
+  const panel = document.querySelector('#menu-overlay .panel'); if (panel) { panel.classList.toggle('home', sc === 'home'); panel.scrollTop = 0; }
+}
+function m2OpenTab(tab) { const b = document.querySelector(`.tab-btn[data-tab="${tab}"]`); if (b) b.click(); }
+function m2RenderHome() {
+  if (net.roomCode && m2Screen === 'home') { m2SetScreen('sub'); m2OpenTab('play'); }
+  m2RoomCheck();
+  const h = HEROES[selHeroIdx], mp = MAPS[selMapIdx]; if (!h) return;
+  const img = document.getElementById('mh-hero-img'); if (!img) return;
+  const uri = ASSETS['heroes/' + h.id]; if (uri) img.src = uri; img.style.display = uri ? '' : 'none';
+  document.getElementById('mh-hero-name').textContent = h.name;
+  document.getElementById('mh-hero-sub').textContent = `${h.role} · Thông thạo Lv.${getMastery(h.id).lv}`;
+  const dsel = document.getElementById('sel-diff');
+  const mode = MODES.find(m => m.id === selMode) || MODES[0];
+  const dOpt = dsel && [...dsel.options].find(o => o.value === dsel.value);
+  const dTxt = mode.id === 'ascend' ? `Bậc ${selAscend}` : (dOpt ? dOpt.textContent.replace(/^Độ khó:\s*/, '') : '');
+  document.getElementById('mh-last').innerHTML = `Lần trước: <b>${m2Esc(mp ? mp.name : '')}</b> · ${m2Esc(m2ModeShort(mode))} · <span style="color:${M2_DIFF_COLOR[dsel && dsel.value] || '#94a3b8'}">${m2Esc(dTxt)}</span>${selCurses && selCurses.length ? ` · ☠️${selCurses.length}` : ''}`;
+  const qd = QUESTS.filter(q => save.quests && save.quests[q.id]).length;
+  const ad = ACHIEVEMENTS.filter(a => save.ach && save.ach[a.id]).length;
+  const nOpen = HEROES.filter(x => isHeroUnlocked(x)).length;
+  const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+  set('mh-sub-shop', `🪙 ${Math.floor(save.gold)} vàng`);
+  set('mh-sub-mastery', `${nOpen}/${HEROES.length} tướng đã mở`);
+  set('mh-sub-quests', `${qd}/${QUESTS.length} xong`);
+  set('mh-sub-ach', `${ad}/${ACHIEVEMENTS.length} thành tựu`);
+}
 let viewHeroIdx = null; // [TỰ ĐẶT] tướng đang xem chiêu (xem được cả tướng chưa mở)
 let selHeroIdx = 0, selMapIdx = 0, selShopId = SHOP_ITEMS[0].id, selMasteryHero = HEROES[0].id;
 
 function renderMenu() {
   document.getElementById('ui-gold').textContent = Math.floor(save.gold);
-  document.getElementById('hero-count-lbl').textContent = `CHỌN TƯỚNG (${HEROES.length} ĐẶC NHIỆM THÚ MÁY):`;
+  const nOpen = HEROES.filter(h => isHeroUnlocked(h)).length;
+  document.getElementById('hero-count-lbl').textContent = `CHỌN TƯỚNG · ĐÃ MỞ ${nOpen}/${HEROES.length}`;
+  document.querySelectorAll('#hero-filter button').forEach(b => b.classList.toggle('on', b.dataset.f === m2HeroFilter));
   // Hero grid
   const hg = document.getElementById('hero-grid'); hg.innerHTML = '';
   HEROES.forEach((h, i) => {
     const ok = isHeroUnlocked(h);
+    if ((m2HeroFilter === 'open' && !ok) || (m2HeroFilter === 'locked' && ok)) return;
     const m = getMastery(h.id);
     const d = document.createElement('div');
     d.className = `hero-card ${ok ? '' : 'locked'} ${selHeroIdx === i ? 'selected' : ''} ${viewHeroIdx === i && selHeroIdx !== i ? 'viewing' : ''}`;
+    d.title = ok ? h.passiveDesc : `Mở khóa: ${h.unlockDesc}`;
     const hUri = ASSETS['heroes/' + h.id];
-    const avaHtml = hUri ? `<img class="hero-ava" src="${hUri}" alt="" />` : `<span>${h.icon}</span>`;
-    d.innerHTML = `
-      <div class="hero-title">${avaHtml}<span>${h.name}</span>${ok ? `<span style="margin-left:auto;font-size:10px;color:#fde047;">${(save.ascendHero && save.ascendHero[h.id]) ? `<span style="color:#c4b5fd;">🗼${save.ascendHero[h.id]}</span> ` : ''}Lv.${m.lv}</span>` : '<span style="margin-left:auto;">🔒</span>'}</div>
-      <div class="hero-role">${h.role} | ${h.sig.name}</div>
-      <div class="hero-desc">${ok ? h.passiveDesc : `Mở khóa: ${h.unlockDesc}`}</div>
-    `;
+    const avaHtml = hUri ? `<img src="${hUri}" alt="" loading="lazy" />` : `<span class="hc-ico">${h.icon}</span>`;
+    const tower = ok && save.ascendHero && save.ascendHero[h.id];
+    d.innerHTML = `<div class="hc-port">${avaHtml}${ok ? `<span class="hc-lv">Lv.${m.lv}</span>${tower ? `<span class="hc-tower">🗼${tower}</span>` : ''}` : '<span class="hc-lock">🔒</span>'}</div>
+      <div class="hc-info"><div class="hc-name">${h.name}</div><div class="hc-role">${h.role}</div></div>`;
     if (ok) d.addEventListener('click', () => { selHeroIdx = i; viewHeroIdx = null; SPRITES.prefetchVfx([HEROES[i].id]); renderMenu(); });
     else d.addEventListener('click', () => { viewHeroIdx = i; renderMenu(); });
     hg.appendChild(d);
@@ -10310,12 +10670,15 @@ function renderMenu() {
   renderHeroSkills();
 
   // Map grid
+  const mlbl = document.getElementById('map-count-lbl'); if (mlbl) mlbl.textContent = `Bản đồ (${MAPS.length})`;
   const mg = document.getElementById('map-grid'); mg.innerHTML = '';
   MAPS.forEach((mp, i) => {
     const ok = PARAM_UNLOCK_ALL || i < save.unlockedMaps;
     const d = document.createElement('div');
     d.className = `map-card ${ok ? '' : 'locked'} ${selMapIdx === i ? 'selected' : ''}`;
-    d.innerHTML = `<div style="font-size:26px;">${ok ? mp.icon : '🔒'}</div><div style="font-size:12px;font-weight:900;margin-top:3px;">${mp.name}</div><div style="font-size:10px;color:#94a3b8;margin-top:2px;">Trùm: ${mp.bossName}</div>`;
+    const fl = ASSETS['maps/floor_' + i];
+    d.title = ok ? (mp.desc || '').replace(/\[TỰ ĐẶT\]\s*/g, '') : 'Hạ trùm bản đồ trước để mở';
+    d.innerHTML = `<div class="mc-bg" style="background-color:${mp.bg};${fl ? `background-image:url('${fl}');` : ''}"></div><span class="mc-i">${ok ? mp.icon : '🔒'}</span><div class="mc-txt"><div class="mc-n">${mp.name}</div><div class="mc-b">Trùm: ${mp.bossName}</div></div>`;
     if (ok) d.addEventListener('click', () => { selMapIdx = i; renderMenu(); });
     mg.appendChild(d);
   });
@@ -10325,6 +10688,7 @@ function renderMenu() {
   renderQuests();
   renderAch();
   renderModeUi();
+  m2RenderHome();
 }
 
 // Bộ biểu tượng neon phong cách Anima Squad cho 17 mục Cửa Hàng
@@ -10582,6 +10946,19 @@ document.getElementById('btn-curses').addEventListener('click', () => {
   renderCursePanel();
 });
 document.getElementById('sel-diff').addEventListener('change', () => renderCursePanel());
+document.getElementById('sel-diff').addEventListener('change', () => { m2RenderDiffs(); m2RenderSummary(); });
+document.getElementById('m2-back').addEventListener('click', () => { m2SetScreen('home'); m2RenderHome(); });
+document.getElementById('m2-go-play').addEventListener('click', () => { m2SetScreen('sub'); m2OpenTab('play'); m2SetStep(net.roomCode ? 3 : 1); });
+document.querySelectorAll('.m2-netcard').forEach(b => b.addEventListener('click', () => { m2Net = b.dataset.net; m2SetStep(2); }));
+document.querySelectorAll('#m2-steps button').forEach(b => b.addEventListener('click', () => { if (!net.roomCode) m2SetStep(+b.dataset.step); }));
+document.getElementById('m2-next').addEventListener('click', () => m2SetStep(Math.min(3, m2Step + 1)));
+document.getElementById('m2-prev').addEventListener('click', () => { if (m2Step > 1) m2SetStep(m2Step - 1); else { m2SetScreen('home'); m2RenderHome(); } });
+m2SetStep(m2Step);
+document.getElementById('m2-quick').addEventListener('click', () => document.getElementById('btn-play-solo').click());
+document.querySelectorAll('.mh-nav-btn').forEach(b => b.addEventListener('click', () => { m2SetScreen('sub'); m2OpenTab(b.dataset.go); }));
+document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => m2SetScreen('sub')));
+m2SetScreen(m2Screen);
+document.querySelectorAll('#hero-filter button').forEach(b => b.addEventListener('click', () => { m2HeroFilter = b.dataset.f; renderMenu(); }));
 renderCursePanel();
 document.getElementById('sel-mode').addEventListener('change', (e) => { selMode = e.target.value; saveModeSel(); renderModeUi(); syncRoomMode(); });
 document.getElementById('sel-ascend').addEventListener('change', (e) => { selAscend = parseInt(e.target.value, 10) || 1; saveModeSel(); renderModeUi(); syncRoomMode(); });
