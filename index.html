@@ -281,6 +281,32 @@
     .dmg-bar-row { display: flex; align-items: center; gap: 8px; margin: 5px 0; font-size: 12px; }
     .dmg-bar-track { flex: 1; height: 12px; background: #0f172a; border-radius: 6px; overflow: hidden; }
     .dmg-bar-fill { height: 100%; background: linear-gradient(90deg, #22d3ee, #a855f7); }
+    .end-h3 { font-size: 13px; color: #22d3ee; margin: 12px 0 6px; }
+    .end-mine { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; font-weight: 800; color: #cbd5e1; margin-bottom: 4px; }
+    .sk-tag { display: inline-block; min-width: 30px; text-align: center; font-size: 9px; font-weight: 900; border-radius: 5px; padding: 1px 3px; background: #1e293b; color: #94a3b8; }
+    .sk-sig { background: #0e7490; color: #ecfeff; } .sk-E { background: #1d4ed8; color: #fff; } .sk-Q { background: #7c3aed; color: #fff; }
+    .sk-F { background: #be185d; color: #fff; } .sk-R { background: #b45309; color: #fff; } .sk-Phụ { background: #334155; color: #e2e8f0; }
+    .team-tbl { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+    .team-row { display: grid; grid-template-columns: 2.4fr 1.2fr 0.9fr 0.7fr 0.5fr; gap: 6px; align-items: center; background: #0b1224; border: 1px solid #1e293b; border-radius: 8px; padding: 5px 8px; }
+    .team-row.me { border-color: #22d3ee; }
+    .team-row small { display: block; font-size: 10px; color: #94a3b8; }
+    .team-head { background: none; border: none; color: #64748b; font-size: 10px; font-weight: 900; padding: 0 8px; }
+    .cmp-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    @media (max-width: 560px) { .cmp-row { grid-template-columns: repeat(2, 1fr); } }
+    .cmp-chip { background: #0b1224; border: 1px solid #1e293b; border-radius: 8px; padding: 5px 8px; font-size: 11px; display: flex; flex-direction: column; }
+    .cmp-chip span { color: #94a3b8; } .cmp-chip b { font-size: 14px; } .cmp-chip i { font-style: normal; font-weight: 800; font-size: 11px; }
+    .ach-ic { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; border: 2px solid; background: #0b1224; font-size: 15px; flex-shrink: 0; }
+    .ach-new { display: flex; align-items: center; gap: 8px; background: rgba(250, 204, 21, 0.08); border: 1px solid #a16207; border-radius: 10px; padding: 6px 10px; margin-bottom: 4px; font-size: 12px; }
+    .ach-new span { color: #cbd5e1; flex: 1; } .ach-new i { font-style: normal; font-weight: 900; }
+    .board-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 720px) { .board-grid { grid-template-columns: 1fr; } }
+    .board-col { background: #0b1224; border: 1px solid #1e293b; border-radius: 12px; padding: 8px 10px; }
+    .board-title { font-size: 12px; font-weight: 900; color: #67e8f9; margin-bottom: 6px; }
+    .board-row { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 8px; font-size: 13px; }
+    .board-row.me { background: rgba(34, 211, 238, 0.12); }
+    .board-rank { width: 24px; text-align: center; font-weight: 900; color: #94a3b8; }
+    .board-name { flex: 1; } .board-name small { display: block; font-size: 10px; color: #94a3b8; }
+    .board-note { font-size: 12px; color: #94a3b8; padding: 6px 2px; }
 
     /* Asset Loader & Sprite UI Icons */
     #asset-loader {
@@ -326,6 +352,7 @@
       <button class="tab-btn" data-tab="shop"><svg width="15" height="15" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:5px;"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" stroke-width="2"/><path d="M12 7v10M7 12h10" stroke="#fde047" stroke-width="2.2" stroke-linecap="round"/></svg>Cửa Hàng</button>
       <button class="tab-btn" data-tab="mastery"><svg width="15" height="15" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:5px;"><polygon points="12,2 15,9 22,9.5 16.5,14 18.2,21 12,17.2 5.8,21 7.5,14 2,9.5 9,9" fill="rgba(250,204,21,0.22)" stroke="#facc15" stroke-width="2" stroke-linejoin="round"/></svg>Thông Thạo Tướng</button>
       <button class="tab-btn" data-tab="quests"><svg width="15" height="15" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:5px;"><rect x="4" y="3" width="16" height="18" rx="3" fill="rgba(244,114,182,0.16)" stroke="#f472b6" stroke-width="2"/><path d="M8 9h8M8 13h8M8 17h5" stroke="#67e8f9" stroke-width="2" stroke-linecap="round"/></svg>Nhiệm Vụ</button>
+      <button class="tab-btn" data-tab="ach"><svg width="15" height="15" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:5px;"><circle cx="12" cy="9" r="6" fill="rgba(250,204,21,0.2)" stroke="#facc15" stroke-width="2"/><path d="M8.5 14l-2 7 5.5-3 5.5 3-2-7" fill="none" stroke="#f472b6" stroke-width="2" stroke-linejoin="round"/></svg>Thành Tựu</button>
     </div>
 
     <!-- TAB 1: PLAY -->
@@ -404,6 +431,17 @@
     <div id="tab-quests" style="display:none;">
       <div class="quest-sum" id="quest-sum"></div>
       <div class="quest-list" id="quest-list"></div>
+    </div>
+
+    <!-- TAB 5: THÀNH TỰU & BẢNG XẾP HẠNG NHÓM -->
+    <div id="tab-ach" style="display:none;">
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <h3 style="font-size:13px;color:#22d3ee;">BẢNG XẾP HẠNG NHÓM</h3>
+        <button id="btn-board-refresh" class="btn-dark" style="padding:4px 10px;font-size:12px;">↻ Tải lại</button>
+      </div>
+      <div id="board-box" style="margin-bottom:12px;"></div>
+      <div class="quest-sum" id="ach-sum"></div>
+      <div class="quest-list" id="ach-list" style="max-height:420px;"></div>
     </div>
   </div>
 </div>
@@ -566,8 +604,12 @@
     <h1 id="end-title">🏆 CHIẾN THẮNG!</h1>
     <p id="end-sub" class="sub"></p>
     <div id="end-summary" class="row" style="justify-content:space-around;background:#0b1224;padding:10px;border-radius:12px;margin-bottom:12px;font-size:13px;font-weight:800;"></div>
-    <h3 style="font-size:13px;color:#22d3ee;margin-bottom:6px;">SÁT THƯƠNG THEO TỪNG VŨ KHÍ</h3>
+    <div id="end-ach"></div>
+    <h3 class="end-h3">SÁT THƯƠNG THEO TỪNG CHIÊU</h3>
+    <div id="end-mine" class="end-mine"></div>
     <div id="end-dmg-bars"></div>
+    <div id="end-team"></div>
+    <div id="end-compare"></div>
     <div class="row" style="margin-top:16px;">
       <button id="btn-end-replay" class="btn-green" style="flex:1;">Chơi lại</button>
       <button id="btn-end-menu" class="btn-dark" style="flex:1;">Về Menu</button>
@@ -4987,6 +5029,7 @@ function applyKillLoot(x, y, type, expVal, attId, wid, onHost) {
 function damageMonster(m, dmg, fromId, isCrit = false, slow = 0, stun = 0, bleed = 0, wid = '') {
   if (!m.active) return;
   dmg = mobDmgTaken(m, dmg, fromId);
+  statTally(m, fromId, Math.min(dmg, Math.max(0, m.hp)), wid); // số liệu cả đội (chỉ để hiện sau trận)
   m.hp -= dmg;
   m.hitFlash = 0.08; // Nháy trắng 0.08s
   if (slow > 0) m.slowT = Math.max(m.slowT, slow);
@@ -5010,6 +5053,7 @@ function damageMonster(m, dmg, fromId, isCrit = false, slow = 0, stun = 0, bleed
   if (m.hp <= 0) {
     m.active = false;
     mobOnDeath(m, fromId);
+    statKill(fromId);
 
     const def = MONSTER_DEFS[m.type] || MONSTER_DEFS[0];
     // Vỡ thành mảnh khi chết
@@ -5174,7 +5218,7 @@ function pickupOrb(me, o) {
 //    Firebase: đăng nhập Google, lưu tiến độ lên tài khoản, ghép phòng, đường dự phòng.
 //    WebRTC: trong trận các máy nối THẲNG tới máy chủ phòng (không qua máy chủ, không tốn hạn mức).
 // ============================================================================
-const GAME_VERSION = '2026-12-27b'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
+const GAME_VERSION = '2026-12-27c'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
 const MAX_ROOM = 5; // [TỰ ĐẶT] bản gốc tối đa 4 người
 const RTC_CFG = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 // TURN Cloudflare qua Worker riêng (thư mục worker-turn/). Để trống = chỉ dùng STUN như cũ, rồi rơi về Firebase.
@@ -5322,6 +5366,7 @@ async function onSignedIn(user) {
   }
   renderAccountBar();
   await syncProfileWithCloud();
+  boardPublish(); // cập nhật dòng của mình trên bảng xếp hạng nhóm
 }
 
 function saveSummary(s) {
@@ -5802,6 +5847,7 @@ function applyRemoteState(s, now) {
   if ((s.ts || 0) < (t.lastTs || 0)) return; // gói cũ (đến trễ) -> bỏ
   t.lastTs = s.ts || 0;
   if (typeof s.hp === 'number') t.hp = s.hp;
+  if (s.dn && !t.downed) t.stDn = (t.stDn || 0) + 1; // đếm số lần gục của đồng đội (bảng sau trận)
   t.shield = s.sh || 0; t.level = s.lv || t.level || 1; t.downed = Boolean(s.dn);
   if (Array.isArray(s.sm)) { t.sm = s.sm.length > 200 ? s.sm.slice(0, 200) : s.sm; t.smAt = performance.now(); }
   if (Array.isArray(s.ct)) { t.c9Lost = Math.max(0, Math.min(CAT9.lives, s.ct[0] | 0)); t.c9R = s.ct[1] ? 1 : 0; if (s.ct[2]) t.atkPoseT = 0.15; }
@@ -6083,7 +6129,7 @@ function endOnlineMatchLocal(result) {
   if (game.phase === 'ended') return;
   const win = Boolean(result && result.win);
   if (!net.isHost) grantMatchRewards(win);
-  showEndScreen({ win, reason: (result && result.reason) || '', time: game.elapsed, kills: game.kills, gold: game.goldRun, masteryGain: game.lastMasteryGain || 0 });
+  showEndScreen({ win, reason: (result && result.reason) || '', time: game.elapsed, kills: game.kills, gold: game.goldRun, masteryGain: game.lastMasteryGain || 0, team: (result && Array.isArray(result.team)) ? result.team : [] });
 }
 
 // ============================================================================
@@ -6922,6 +6968,7 @@ function startMatchLocal() {
   game.orbs = []; game.crates = []; game.zones = []; game.beams = []; game.owlOrbs = []; game.summons = []; game.antZones = []; game.antPoison = new Map(); game.bvWalls = [];
   game.feathers = []; game.tentacles = []; game.particles = []; game.floats = []; game.delayed = [];
   game.dmgByWeapon = {}; game.wTimers = {}; game.banished.clear();
+  game.teamSt = {}; game.statRecorded = false;
   game.pickingMode = null; game.pendingCards = [];
   game.rerollsLeft = Math.floor(shopVal('reroll'));
   game.banishesLeft = Math.floor(shopVal('banish'));
@@ -9908,11 +9955,286 @@ function finishMatch(win, reason) {
   if (!net.solo && game.rewardGiven) return;
   [win, reason] = modeFinish(win, reason);
   const masteryGain = grantMatchRewards(win);
-  const res = { win, reason, time: game.elapsed, kills: game.kills, gold: game.goldRun, masteryGain };
+  const res = { win, reason, time: game.elapsed, kills: game.kills, gold: game.goldRun, masteryGain, team: teamSummary() };
   if (net.solo) showEndScreen(res);
   else if (net.isHost && net.fb && net.roomCode) {
     net.fb.dbM.update(net.fb.dbM.ref(net.fb.db, `rooms/${net.roomCode}/meta`), { status: 'ended', result: res }).catch(() => {});
   }
+}
+
+// ============================================================================
+// THỐNG KÊ SAU TRẬN, THÀNH TỰU & BẢNG XẾP HẠNG NHÓM (mọi con số ở đây là [TỰ ĐẶT], không đổi cân bằng)
+// ============================================================================
+const HIST_KEY = 'swarm_match_hist_v1'; // lịch sử 20 trận gần nhất (chỉ trên máy này) để so với trận trước
+const HIST_MAX = 20;
+const escHtml = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function fmtBig(v) {
+  v = Math.round(v || 0);
+  if (Math.abs(v) >= 1e9) return (v / 1e9).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + ' tỷ';
+  if (Math.abs(v) >= 1e6) return (v / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + ' tr';
+  if (Math.abs(v) >= 1e4) return (v / 1e3).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + 'k';
+  return v.toLocaleString('vi-VN');
+}
+function fmtTime(sec) { sec = Math.max(0, Math.floor(sec || 0)); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; }
+
+// --- Tên chiêu theo mã đòn (wid) ---
+// Đòn riêng của các tướng mới (mã không phải 'E'/'R'/mã vũ khí đặc trưng): [tướng, ô chiêu]
+const HERO_WID_SLOT = {
+  ant_bite: ['ant_brood', 'sig'], ant_q: ['ant_brood', 'q'], ant_psn: ['ant_brood', 'f'],
+  bv_gat: ['beaver_engineer', 'e'], bv_las: ['beaver_engineer', 'f'], bv_rail: ['beaver_engineer', 'r'],
+  rc_f: ['raccoon_gambler', 'f'], rc_hi: ['raccoon_gambler', 'f'], rc_quad: ['raccoon_gambler', 'f'], rc_sf: ['raccoon_gambler', 'f'], rc_exec: ['raccoon_gambler', 'f'], rc_q: ['raccoon_gambler', 'q'],
+  cat_claw: ['cat_ninelives', 'sig'], cat_pounce: ['cat_ninelives', 'e'], cat_ghost: ['cat_ninelives', 'q'], cat_boom: ['cat_ninelives', 'r'],
+  rb_shot: ['rabbit_moon', 'sig'], rb_q: ['rabbit_moon', 'q'], rb_rz: ['rabbit_moon', 'r'], rb_r: ['rabbit_moon', 'r']
+};
+const MISC_WID = { train: ['🚇', 'Tàu Điện (bản đồ)', 'Map'], pour: ['🌋', 'Dung Nham (bản đồ)', 'Map'], ion: ['💥', 'Pháo Ion (bản đồ)', 'Map'], boon: ['🌟', 'Phúc Lợi', 'Phụ'] };
+const SLOT_TAG = { sig: 'Đánh', e: 'E', q: 'Q', f: 'F', r: 'R' };
+function skillInfo(wid, heroId, evolved) {
+  const h = HEROES.find(x => x.id === heroId);
+  let slot = null;
+  if (h && wid === h.sig.id) slot = 'sig';
+  else if (wid === 'E') slot = 'e';
+  else if (wid === 'R') slot = 'r';
+  else if (HERO_WID_SLOT[wid]) { const [hid, s] = HERO_WID_SLOT[wid]; if (!h || hid === h.id) slot = s; }
+  if (slot && h) {
+    const sk = slot === 'sig' ? h.sig : h[slot];
+    const nm = slot === 'sig' && evolved && evolved[wid] ? (h.sig.evoName || h.sig.name) : ((sk && sk.name) || wid);
+    return { icon: slot === 'sig' ? (h.sig.icon || h.icon) : h.icon, name: nm, tag: SLOT_TAG[slot] };
+  }
+  const sw = SUB_WEAPONS[wid];
+  if (sw) return { icon: sw.icon, name: evolved && evolved[wid] ? (sw.evoName || sw.name) : sw.name, tag: 'Phụ' };
+  const sg = HEROES.find(x => x.sig.id === wid);
+  if (sg) return { icon: sg.sig.icon || sg.icon, name: sg.sig.name, tag: 'Đánh' };
+  if (MISC_WID[wid]) return { icon: MISC_WID[wid][0], name: MISC_WID[wid][1], tag: MISC_WID[wid][2] };
+  return { icon: '⚡', name: wid || 'Khác', tag: 'Khác' };
+}
+
+// --- Số liệu cả đội: chủ phòng (hoặc máy solo) cộng trong damageMonster ---
+function statTally(m, fromId, eff, wid) {
+  if (!(eff > 0) || !fromId) return;
+  const t = game.teamSt || (game.teamSt = {});
+  const s = t[fromId] || (t[fromId] = { d: 0, b: 0, k: 0, w: {} });
+  s.d += eff;
+  if (MOB_RANK[m.type] === 2 || MOB_RANK[m.type] === 3) s.b += eff; // trùm nhỏ + Đại Trùm
+  const k = wid || '_';
+  s.w[k] = (s.w[k] || 0) + eff;
+}
+function statKill(fromId) {
+  if (!fromId) return;
+  const t = game.teamSt || (game.teamSt = {});
+  const s = t[fromId] || (t[fromId] = { d: 0, b: 0, k: 0, w: {} });
+  s.k++;
+}
+function teamSummary() {
+  const out = [];
+  for (const [id, p] of Object.entries(game.players || {})) {
+    const s = (game.teamSt || {})[id] || { d: 0, b: 0, k: 0, w: {} };
+    const top = Object.entries(s.w).filter(e => e[1] >= 1).sort((a, b) => b[1] - a[1]).slice(0, 24).map(([w, v]) => [w === '_' ? '' : w, Math.round(v)]);
+    out.push({ id, n: String(p.name || 'Người chơi').slice(0, 24), h: p.heroId || '', d: Math.round(s.d), b: Math.round(s.b), k: s.k | 0,
+      dn: id === net.uid ? (p.downCount | 0) : (p.stDn | 0), w: top });
+  }
+  return out;
+}
+
+// --- Lịch sử trận trên máy ---
+function loadHist() { try { const a = JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (_) { return []; } }
+function pushHist(e) { const a = loadHist(); a.push(e); while (a.length > HIST_MAX) a.shift(); try { localStorage.setItem(HIST_KEY, JSON.stringify(a)); } catch (_) {} }
+// Sát thương của mình theo từng chiêu: lấy số chủ phòng đếm (sát thương thật), mất kết nối thì dùng số máy mình tự cộng
+function myDmgMap(res) {
+  const mine = Array.isArray(res && res.team) ? res.team.find(x => x.id === net.uid) : null;
+  if (mine && Array.isArray(mine.w) && mine.w.length) { const o = {}; for (const [w, v] of mine.w) o[w] = (o[w] || 0) + (+v || 0); return o; }
+  return game.dmgByWeapon || {};
+}
+function runRecord(res) {
+  const me = game.players[net.uid] || {};
+  const dm = myDmgMap(res);
+  const dmg = Object.values(dm).reduce((a, v) => a + v, 0);
+  let skill = 0;
+  for (const [w, v] of Object.entries(dm)) { const t = skillInfo(w, me.heroId, me.evolved).tag; if (t === 'E' || t === 'Q' || t === 'F' || t === 'R') skill += v; }
+  const team = Array.isArray(res.team) ? res.team : [];
+  const tot = team.reduce((a, x) => a + (x.d || 0), 0);
+  const mine = team.find(x => x.id === net.uid);
+  return {
+    at: Date.now(), hero: me.heroId || '', mode: game.mode || 'normal', diff: game.diff, map: game.mapIdx | 0, ascend: game.ascend | 0,
+    win: Boolean(res.win), time: Math.floor(res.time || 0), kills: res.kills | 0, dmg: Math.round(dmg), dps: Math.round(dmg / Math.max(1, res.time || 0)),
+    taken: Math.round(game.dmgTakenRun || 0), downs: me.downCount | 0, curses: (game.curses || []).length,
+    gold: Math.round((res.gold || 0) * curseGoldMult(game.curses)) + (game.modeGold || 0),
+    teamN: Math.max(1, Object.keys(game.players || {}).length), share: tot > 0 && mine ? mine.d / tot : 1, skillShare: dmg > 0 ? skill / dmg : 0
+  };
+}
+function compareHtml(cur, prev) {
+  if (!prev) return '<div style="color:#64748b;font-size:12px;">Đây là trận đầu tiên được ghi lại trên máy này, trận sau sẽ có so sánh.</div>';
+  const h = HEROES.find(x => x.id === prev.hero);
+  const d = new Date(prev.at);
+  const head = `<div style="font-size:11px;color:#94a3b8;margin-bottom:6px;">Trận trước${prev.hero === cur.hero ? ' cùng tướng' : ''}: ${h ? escHtml(h.name) : ''}, ${prev.win ? 'thắng' : 'thua'}, ${d.toLocaleDateString('vi-VN')} ${d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</div>`;
+  const chip = (lab, a, b, fmt, lowerBetter) => {
+    const diff = a - b, pct = b ? Math.round(diff / Math.abs(b) * 100) : (a ? 100 : 0);
+    const good = lowerBetter ? diff < 0 : diff > 0;
+    const col = diff === 0 ? '#94a3b8' : (good ? '#4ade80' : '#f87171');
+    const arrow = diff === 0 ? '=' : (diff > 0 ? '▲' : '▼');
+    return `<div class="cmp-chip"><span>${lab}</span><b>${fmt(a)}</b><i style="color:${col};">${arrow} ${diff === 0 ? '' : (b ? Math.abs(pct) + '%' : fmt(Math.abs(diff)))}</i></div>`;
+  };
+  return head + `<div class="cmp-row">
+    ${chip('Sát thương/giây', cur.dps, prev.dps, fmtBig)}
+    ${chip('Tổng sát thương', cur.dmg, prev.dmg, fmtBig)}
+    ${chip('Quái hạ', cur.kills, prev.kills, v => v.toLocaleString('vi-VN'))}
+    ${chip('Thời gian sống', cur.time, prev.time, fmtTime)}
+    ${chip('Sát thương nhận', cur.taken, prev.taken, fmtBig, true)}
+    ${chip('Số lần gục', cur.downs, prev.downs, v => String(v), true)}
+  </div>`;
+}
+function teamHtml(team) {
+  if (!Array.isArray(team) || team.length < 2) return '';
+  const tot = team.reduce((a, x) => a + (x.d || 0), 0) || 1;
+  const list = team.slice().sort((a, b) => (b.d || 0) - (a.d || 0));
+  return `<h3 class="end-h3">AI GÁNH ĐỘI</h3><div class="team-tbl">
+    <div class="team-row team-head"><span>Người chơi</span><span>Sát thương</span><span>Lên trùm</span><span>Hạ</span><span>Gục</span></div>
+    ${list.map((x, i) => {
+      const h = HEROES.find(y => y.id === x.h);
+      const top = (x.w || []).slice(0, 3).map(([w, v]) => { const si = skillInfo(w, x.h); return `${si.icon} ${escHtml(si.name)} ${Math.round(v / Math.max(1, x.d) * 100)}%`; }).join(' · ');
+      return `<div class="team-row ${x.id === net.uid ? 'me' : ''}">
+        <span>${i === 0 ? '👑 ' : ''}${h ? h.icon : ''} <b>${escHtml(x.n)}</b>${top ? `<small>${top}</small>` : ''}</span>
+        <span><b>${fmtBig(x.d)}</b> <small style="display:inline;">${Math.round((x.d || 0) / tot * 100)}%</small></span>
+        <span>${fmtBig(x.b)}</span><span>${(x.k | 0).toLocaleString('vi-VN')}</span><span>${x.dn | 0}</span></div>`;
+    }).join('')}
+  </div><div style="font-size:10px;color:#64748b;margin-top:3px;">Máy chủ phòng đếm cho cả đội. Sát thương là phần máu quái thật sự mất, không tính phần thừa khi quái đã hết máu.</div>`;
+}
+function skillBarsHtml(dm) {
+  const me = game.players[net.uid] || {};
+  const entries = Object.entries(dm || {}).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]);
+  if (!entries.length) return '<div style="color:#64748b;font-size:12px;">Chưa có dữ liệu sát thương.</div>';
+  const tot = entries.reduce((a, e) => a + e[1], 0), maxD = entries[0][1], sec = Math.max(1, game.elapsed || 0);
+  return entries.map(([wid, val]) => {
+    const si = skillInfo(wid, me.heroId, me.evolved);
+    return `<div class="dmg-bar-row"><span style="width:150px;display:flex;align-items:center;gap:4px;"><span class="sk-tag sk-${si.tag === 'Đánh' ? 'sig' : si.tag}">${si.tag}</span>${si.icon} ${escHtml(si.name)}</span><div class="dmg-bar-track"><div class="dmg-bar-fill" style="width:${(val / maxD) * 100}%"></div></div><b style="width:64px;text-align:right;">${fmtBig(val)}</b><span style="width:38px;text-align:right;color:#94a3b8;">${Math.round(val / tot * 100)}%</span><span style="width:70px;text-align:right;color:#67e8f9;">${fmtBig(val / sec)}/s</span></div>`;
+  }).join('');
+}
+
+// --- Thành tựu ---
+const ACH_TIER = { bronze: ['Đồng', '#d97706', 10], silver: ['Bạc', '#cbd5e1', 25], gold: ['Vàng', '#facc15', 50], prism: ['Lăng Kính', '#e879f9', 100] }; // [TỰ ĐẶT] điểm mỗi bậc
+const bestEndlessSec = s => Math.max(0, ...Object.values(s.endlessBest || {}).map(v => +v || 0));
+const ACHIEVEMENTS = [ // [TỰ ĐẶT] toàn bộ mốc
+  { id: 'k1k', g: 'Chiến đấu', tier: 'bronze', icon: '☠️', name: 'Dọn Dẹp', desc: 'Hạ tổng cộng 1.000 quái', prog: s => [s.stats.kills, 1000] },
+  { id: 'k10k', g: 'Chiến đấu', tier: 'silver', icon: '☠️', name: 'Máy Xay Thịt', desc: 'Hạ tổng cộng 10.000 quái', prog: s => [s.stats.kills, 10000] },
+  { id: 'k100k', g: 'Chiến đấu', tier: 'gold', icon: '☠️', name: 'Bão Thép', desc: 'Hạ tổng cộng 100.000 quái', prog: s => [s.stats.kills, 100000] },
+  { id: 'k500k', g: 'Chiến đấu', tier: 'prism', icon: '☠️', name: 'Tận Thế', desc: 'Hạ tổng cộng 500.000 quái', prog: s => [s.stats.kills, 500000] },
+  { id: 'd1m', g: 'Chiến đấu', tier: 'bronze', icon: '💥', name: 'Một Triệu', desc: 'Gây 1 triệu sát thương trong một trận', prog: s => [s.stats.bestRunDmg, 1e6] },
+  { id: 'd50m', g: 'Chiến đấu', tier: 'silver', icon: '💥', name: 'Năm Mươi Triệu', desc: 'Gây 50 triệu sát thương trong một trận', prog: s => [s.stats.bestRunDmg, 5e7] },
+  { id: 'd500m', g: 'Chiến đấu', tier: 'gold', icon: '💥', name: 'Nửa Tỷ', desc: 'Gây 500 triệu sát thương trong một trận', prog: s => [s.stats.bestRunDmg, 5e8] },
+  { id: 'skill', g: 'Chiến đấu', tier: 'silver', icon: '🎯', name: 'Bậc Thầy Chiêu', desc: 'Thắng một trận mà ít nhất 50% sát thương đến từ E, Q, F, R', run: r => r.win && r.skillShare >= 0.5 },
+  { id: 'w_story', g: 'Độ khó', tier: 'bronze', icon: '📖', name: 'Tân Binh', desc: 'Thắng Cốt Truyện', test: s => s.unlockedHard, run: r => r.win && r.diff === 'story' },
+  { id: 'w_hard', g: 'Độ khó', tier: 'bronze', icon: '⚔️', name: 'Chiến Binh', desc: 'Thắng Thường', test: s => s.unlockedExtreme, run: r => r.win && r.diff === 'hard' },
+  { id: 'w_ext', g: 'Độ khó', tier: 'silver', icon: '🔥', name: 'Lão Làng', desc: 'Thắng Gian Nan', run: r => r.win && r.diff === 'extreme' },
+  { id: 'w_hell', g: 'Độ khó', tier: 'gold', icon: '🌋', name: 'Vượt Cực Hạn', desc: 'Thắng Cực Hạn', test: s => (s.stats.bestCurseWin || {}).hell !== undefined },
+  { id: 'w_abyss', g: 'Độ khó', tier: 'gold', icon: '👹', name: 'Từ Địa Ngục Trở Về', desc: 'Thắng Địa Ngục', test: s => (s.stats.bestCurseWin || {}).abyss !== undefined },
+  { id: 'c10', g: 'Độ khó', tier: 'prism', icon: '☠️', name: 'Nguyền Rủa Tuyệt Đối', desc: 'Thắng Địa Ngục với cả 10 lời nguyền', test: s => ((s.stats.bestCurseWin || {}).abyss | 0) >= 10 },
+  { id: 'nodown', g: 'Độ khó', tier: 'gold', icon: '🛡️', name: 'Không Một Vết Xước', desc: 'Thắng Gian Nan trở lên mà không gục lần nào', run: r => r.win && ['extreme', 'hell', 'abyss'].includes(r.diff) && r.downs === 0 },
+  { id: 'a5', g: 'Leo Tháp & Vô Tận', tier: 'bronze', icon: '🗼', name: 'Leo Tháp I', desc: 'Vượt Leo Tháp bậc 5', prog: s => [s.ascendBest, 5] },
+  { id: 'a10', g: 'Leo Tháp & Vô Tận', tier: 'silver', icon: '🗼', name: 'Leo Tháp II', desc: 'Vượt Leo Tháp bậc 10', prog: s => [s.ascendBest, 10] },
+  { id: 'a20', g: 'Leo Tháp & Vô Tận', tier: 'gold', icon: '🗼', name: 'Leo Tháp III', desc: 'Vượt Leo Tháp bậc 20', prog: s => [s.ascendBest, 20] },
+  { id: 'a30', g: 'Leo Tháp & Vô Tận', tier: 'prism', icon: '🗼', name: 'Đỉnh Tháp Hư Không', desc: 'Vượt Leo Tháp bậc 30', prog: s => [s.ascendBest, 30] },
+  { id: 'e20', g: 'Leo Tháp & Vô Tận', tier: 'silver', icon: '♾️', name: 'Sống Dai', desc: 'Sống 20 phút ở Vô Tận', prog: s => [Math.floor(bestEndlessSec(s) / 60), 20] },
+  { id: 'e30', g: 'Leo Tháp & Vô Tận', tier: 'gold', icon: '♾️', name: 'Bất Diệt', desc: 'Sống 30 phút ở Vô Tận', prog: s => [Math.floor(bestEndlessSec(s) / 60), 30] },
+  { id: 'e45', g: 'Leo Tháp & Vô Tận', tier: 'prism', icon: '♾️', name: 'Vô Tận Thật Sự', desc: 'Sống 45 phút ở Vô Tận', prog: s => [Math.floor(bestEndlessSec(s) / 60), 45] },
+  { id: 'gaunt', g: 'Leo Tháp & Vô Tận', tier: 'gold', icon: '⚔️', name: 'Liên Hoàn', desc: 'Thắng Liên Hoàn Trùm', test: s => Object.keys(s.gauntletBest || {}).length > 0 },
+  { id: 'squad', g: 'Cùng đội', tier: 'silver', icon: '👥', name: 'Đủ Bộ Ba', desc: 'Thắng một trận online với 3 người', run: r => r.win && r.teamN >= 3 },
+  { id: 'carry', g: 'Cùng đội', tier: 'gold', icon: '👑', name: 'Gánh Team', desc: 'Thắng trận online (2 người trở lên) và gây ít nhất 60% sát thương cả đội', run: r => r.win && r.teamN >= 2 && r.share >= 0.6 },
+  { id: 'hidden', g: 'Tướng', tier: 'gold', icon: '🦉', name: 'Thú Ẩn', desc: 'Mở đủ 6 tướng ẩn', prog: s => [Object.keys(HIDDEN_HERO_QUESTS).filter(q => s.quests[q]).length, Object.keys(HIDDEN_HERO_QUESTS).length] },
+  { id: 'm40', g: 'Tướng', tier: 'silver', icon: '⭐', name: 'Bậc Thầy', desc: 'Đưa một tướng lên thông thạo cấp 40', prog: s => [Math.max(0, ...Object.values(s.mastery || {}).map(m => m.lv || 1)), 40] },
+  { id: 'mall', g: 'Tướng', tier: 'prism', icon: '🌟', name: 'Tinh Thông Mọi Thú', desc: 'Đưa mọi tướng lên thông thạo cấp 20', prog: s => [HEROES.filter(h => ((s.mastery || {})[h.id] || {}).lv >= 20).length, HEROES.length] }
+];
+function achDone(a, s, r) {
+  if (a.prog) { const [c, g] = a.prog(s); if ((+c || 0) >= g) return true; }
+  if (a.test && a.test(s)) return true;
+  if (r && a.run && a.run(r)) return true;
+  return false;
+}
+// Mở thành tựu mới (r = bản ghi trận vừa xong, hoặc null khi chỉ xét số liệu đã lưu). Trả về danh sách vừa mở.
+function achCheck(r) {
+  const s = save; if (!s.ach) s.ach = {};
+  if (!s.stats) s.stats = {};
+  const fresh = [];
+  for (const a of ACHIEVEMENTS) if (!s.ach[a.id] && achDone(a, s, r)) { s.ach[a.id] = Date.now(); fresh.push(a); }
+  return fresh;
+}
+function achPoints(s) { let p = 0, n = 0; for (const a of ACHIEVEMENTS) if ((s.ach || {})[a.id]) { p += ACH_TIER[a.tier][2]; n++; } return [p, n]; }
+function achBadge(a) { const t = ACH_TIER[a.tier]; return `<span class="ach-ic" style="border-color:${t[1]};">${a.icon}</span>`; }
+function renderAch() {
+  const box = document.getElementById('ach-list'); if (!box) return;
+  if (achCheck(null).length) persistSave();
+  const [pts, n] = achPoints(save), maxP = ACHIEVEMENTS.reduce((a, x) => a + ACH_TIER[x.tier][2], 0);
+  document.getElementById('ach-sum').innerHTML = `<span>🏅 ${n}/${ACHIEVEMENTS.length} thành tựu · ${pts}/${maxP} điểm</span><span class="bar"><i style="width:${Math.round(pts / maxP * 100)}%;"></i></span>`;
+  const groups = [...new Set(ACHIEVEMENTS.map(a => a.g))];
+  box.innerHTML = groups.map(g => `<div class="quest-group">${g}</div>` + ACHIEVEMENTS.filter(a => a.g === g).map(a => {
+    const at = (save.ach || {})[a.id], t = ACH_TIER[a.tier];
+    let pg = '';
+    if (!at && a.prog) { const [c, gg] = a.prog(save); pg = `${fmtBig(Math.min(gg, Math.floor(+c || 0)))}/${fmtBig(gg)}`; }
+    return `<div class="quest-row ${at ? 'done' : ''}"><span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;">${achBadge(a)}<span><b>${a.name}</b><br><span style="font-size:11px;color:#94a3b8;">${a.desc}</span></span>${pg ? `<span class="quest-prog">${pg}</span>` : ''}</span>
+      <span style="font-weight:800;color:${t[1]};text-align:right;font-size:12px;">${t[0]} · ${t[2]}đ${at ? `<br><span style="color:#4ade80;font-size:10px;">${new Date(at).toLocaleDateString('vi-VN')}</span>` : ''}</span></div>`;
+  }).join('')).join('');
+}
+
+// --- Bảng xếp hạng nhóm (Firebase: board/$uid, mỗi người chỉ ghi được dòng của mình) ---
+function bestHeroOf(obj) { let bh = '', bv = -1; for (const [k, v] of Object.entries(obj || {})) if ((+v || 0) > bv) { bv = +v || 0; bh = k; } return bh; }
+function boardEntry() {
+  let nm = ((document.getElementById('in-name') || {}).value || '').trim();
+  if ((!nm || nm === 'MechaCat') && net.account && net.account.name) nm = net.account.name.trim().split(/\s+/).pop() || nm; // tên mặc định -> lấy tên Google
+  nm = nm || 'Người chơi';
+  const [pts, n] = achPoints(save);
+  return { n: nm.slice(0, 24), asc: Math.max(0, Math.min(30, save.ascendBest | 0)), ascH: bestHeroOf(save.ascendHero).slice(0, 24),
+    end: Math.max(0, Math.min(36000, Math.floor(bestEndlessSec(save)))), endH: bestHeroOf(save.endlessBest).slice(0, 24),
+    ach: pts, achN: n, dmg: Math.max(0, Math.round((save.stats && save.stats.bestRunDmg) || 0)), t: Date.now() };
+}
+let boardLastPub = '';
+function boardPublish() {
+  if (!net.fb || !net.account || PARAM_SOLO) return Promise.resolve(false);
+  const e = boardEntry(), key = JSON.stringify(Object.assign({}, e, { t: 0 }));
+  if (key === boardLastPub) return Promise.resolve(true);
+  return net.fb.dbM.set(net.fb.dbM.ref(net.fb.db, `board/${net.account.uid}`), e).then(() => { boardLastPub = key; return true; }).catch(() => false);
+}
+async function renderBoard() {
+  const box = document.getElementById('board-box'); if (!box) return;
+  if (PARAM_SOLO) { box.innerHTML = '<div class="board-note">Đang mở chế độ chỉ chơi solo (?solo=1) nên không có bảng xếp hạng.</div>'; return; }
+  box.innerHTML = '<div class="board-note">Đang tải bảng xếp hạng...</div>';
+  try { await ensureFb(); } catch (e) { box.innerHTML = `<div class="board-note">${escHtml(e.message || e)}</div>`; return; }
+  if (!net.account) { box.innerHTML = '<div class="board-note">Đăng nhập Google (nút ở góc trên) để lên bảng và xem điểm của nhóm.</div>'; return; }
+  await boardPublish();
+  let rows = [];
+  try {
+    const snap = await net.fb.dbM.get(net.fb.dbM.ref(net.fb.db, 'board'));
+    if (snap && snap.exists()) snap.forEach(c => { const v = c.val(); if (v && typeof v === 'object') rows.push(Object.assign({ uid: c.key }, v)); });
+  } catch (e) {
+    box.innerHTML = '<div class="board-note">Chưa đọc được bảng xếp hạng. Luật Firebase cần thêm mục <b>board</b> (xem hướng dẫn cài đặt), hoặc tài khoản này không có trong danh sách chơi online.</div>';
+    return;
+  }
+  const heroNm = id => { const h = HEROES.find(x => x.id === id); return h ? `${h.icon} ${escHtml(h.name)}` : ''; };
+  const tbl = (title, list, val, sub) => `<div class="board-col"><div class="board-title">${title}</div>${list.length ? list.map((r, i) =>
+    `<div class="board-row ${r.uid === net.account.uid ? 'me' : ''}"><span class="board-rank">${['🥇', '🥈', '🥉'][i] || (i + 1)}</span><span class="board-name">${escHtml(r.n)}<small>${sub(r)}</small></span><b>${val(r)}</b></div>`).join('')
+    : '<div class="board-note">Chưa có ai.</div>'}</div>`;
+  const by = (f, g) => rows.filter(r => f(r) > 0).sort((a, b) => f(b) - f(a) || (g ? g(a) - g(b) : 0));
+  box.innerHTML = `<div class="board-grid">
+    ${tbl('🗼 Leo Tháp (bậc cao nhất)', by(r => r.asc | 0), r => `Bậc ${r.asc | 0}`, r => heroNm(r.ascH))}
+    ${tbl('♾️ Vô Tận (sống lâu nhất)', by(r => r.end | 0), r => fmtTime(r.end), r => heroNm(r.endH))}
+    ${tbl('🏅 Thành tựu', by(r => r.ach | 0), r => `${r.ach | 0}đ`, r => `${r.achN | 0} thành tựu`)}
+    ${tbl('💥 Sát thương 1 trận', by(r => +r.dmg || 0), r => fmtBig(r.dmg), () => '')}
+  </div><div class="board-note" style="margin-top:6px;">Điểm của bạn được cập nhật sau mỗi trận khi đang đăng nhập.</div>`;
+}
+
+// Ghi số liệu trận, mở thành tựu, trả về HTML phần so sánh + thành tựu mới (gọi một lần trong showEndScreen)
+function endStatsRecord(res) {
+  if (game.simMode || game.statRecorded) return null;
+  game.statRecorded = true;
+  const rec = runRecord(res);
+  if (!save.stats) save.stats = {};
+  save.stats.bestRunDmg = Math.max(save.stats.bestRunDmg || 0, rec.dmg);
+  const hist = loadHist();
+  let prev = null;
+  for (let i = hist.length - 1; i >= 0; i--) if (hist[i].hero === rec.hero) { prev = hist[i]; break; }
+  if (!prev && hist.length) prev = hist[hist.length - 1];
+  pushHist(rec);
+  const fresh = achCheck(rec);
+  persistSave();
+  boardPublish();
+  return { rec, prev, fresh };
 }
 
 function showEndScreen(res) {
@@ -9929,12 +10251,15 @@ function showEndScreen(res) {
     <span style="color:#22d3ee;">⭐ +${res.masteryGain || 0} EXP Tướng</span>
   `;
 
-  const entries = Object.entries(game.dmgByWeapon).sort((a, b) => b[1] - a[1]);
-  const maxD = entries.length ? entries[0][1] : 1;
-  document.getElementById('end-dmg-bars').innerHTML = entries.map(([wid, val]) => {
-    const def = SUB_WEAPONS[wid] || HEROES.find(h => h.sig.id === wid)?.sig || { name: wid, icon: '⚡' };
-    return `<div class="dmg-bar-row"><span style="width:130px;">${def.icon} ${def.name}</span><div class="dmg-bar-track"><div class="dmg-bar-fill" style="width:${(val/maxD)*100}%"></div></div><b style="width:62px;text-align:right;">${Math.round(val)}</b></div>`;
-  }).join('') || '<div style="color:#64748b;font-size:12px;">Chưa có dữ liệu sát thương.</div>';
+  const sr = endStatsRecord(res);
+  const me = game.players[net.uid] || {};
+  const dm = myDmgMap(res);
+  const totD = Object.values(dm).reduce((a, v) => a + v, 0);
+  document.getElementById('end-mine').innerHTML = `<span>💥 ${fmtBig(totD)} sát thương</span><span>⚡ ${fmtBig(totD / Math.max(1, res.time || 0))}/giây</span><span>🩸 nhận ${fmtBig(game.dmgTakenRun || 0)}</span><span>💀 gục ${me.downCount | 0} lần</span>`;
+  document.getElementById('end-dmg-bars').innerHTML = skillBarsHtml(dm);
+  document.getElementById('end-team').innerHTML = teamHtml(res.team);
+  document.getElementById('end-compare').innerHTML = sr ? `<h3 class="end-h3">SO VỚI TRẬN TRƯỚC</h3>${compareHtml(sr.rec, sr.prev)}` : '';
+  document.getElementById('end-ach').innerHTML = sr && sr.fresh.length ? `<h3 class="end-h3" style="color:#facc15;">🏅 THÀNH TỰU MỚI</h3>` + sr.fresh.map(a => `<div class="ach-new">${achBadge(a)}<b>${a.name}</b><span>${a.desc}</span><i style="color:${ACH_TIER[a.tier][1]};">${ACH_TIER[a.tier][0]} +${ACH_TIER[a.tier][2]}đ</i></div>`).join('') : '';
 
   document.getElementById('end-overlay').classList.add('active');
 }
@@ -9998,6 +10323,7 @@ function renderMenu() {
   renderShop();
   renderMastery();
   renderQuests();
+  renderAch();
   renderModeUi();
 }
 
@@ -10180,9 +10506,10 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
-    ['play', 'shop', 'mastery', 'quests'].forEach(t => {
+    ['play', 'shop', 'mastery', 'quests', 'ach'].forEach(t => {
       document.getElementById(`tab-${t}`).style.display = btn.dataset.tab === t ? 'block' : 'none';
     });
+    if (btn.dataset.tab === 'ach') { renderAch(); renderBoard(); }
   });
 });
 
@@ -10316,6 +10643,7 @@ document.getElementById('btn-quit-match').addEventListener('click', () => {
   document.getElementById('menu-overlay').classList.add('active');
   renderMenu();
 });
+document.getElementById('btn-board-refresh').addEventListener('click', () => renderBoard());
 document.getElementById('btn-end-replay').addEventListener('click', () => startSoloMatch(selHeroIdx, game.mapIdx, game.diff));
 document.getElementById('btn-end-menu').addEventListener('click', () => {
   game.phase = 'menu'; game.curses = [];
