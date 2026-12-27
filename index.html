@@ -603,7 +603,61 @@
     #tab-play[data-step="3"][data-net="online"] #btn-play-solo { display: none !important; }
     #tab-play.in-room .m2-prev, #tab-play.in-room .m2-steps { display: none !important; }
     @media (max-width: 860px) { .m2-netgrid { grid-template-columns: 1fr; } }
-  </style>
+  
+    /* ==================== GIAO DIỆN V3: gọn, thống nhất, khung trận cao hơn (chỉ hiển thị) ==================== */
+    .panel.m2 { min-height: min(780px, 94vh); }
+    .panel.m2.home { min-height: min(640px, 94vh); }
+    .panel.m2:not(.home) .m2-tag { display: none; }
+    .panel.m2:not(.home) .m2-brand h1 { font-size: 19px; letter-spacing: 1.5px; }
+    .panel.m2:not(.home) .m2-top { padding: 12px 0 6px; }
+    .m2-acc #acc-name { max-width: 170px; }
+    .m2-more { position: relative; }
+    .m2-more > summary { list-style: none; cursor: pointer; padding: 5px 10px; border-radius: 10px; border: 1.5px solid #475569; background: #1e293b; color: #e2e8f0; font-weight: 900; font-size: 12px; }
+    .m2-more > summary::-webkit-details-marker { display: none; }
+    .m2-more[open] > summary { border-color: #22d3ee; }
+    .m2-more-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; display: flex; flex-direction: column; gap: 6px; padding: 8px; min-width: 150px; border-radius: 12px; background: #0b1426; border: 1px solid #1e4a6b; box-shadow: 0 10px 24px rgba(0,0,0,.55); }
+    .m2-more-menu button { width: 100%; text-align: left; }
+    .m2-mode .md { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* Chiêu tướng: mỗi dòng gọn 1 dòng, bấm để xem đủ */
+    .m2 .hero-skills .hs-row { cursor: pointer; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; padding: 6px 0; }
+    .m2 .hero-skills .hs-row:hover { background: rgba(34,211,238,.05); }
+    .m2 .hero-skills .hs-row.open { display: block; -webkit-line-clamp: unset; background: rgba(34,211,238,.06); }
+    .hd-tip { font-size: 10.5px; color: #64748b; font-weight: 700; margin: 2px 0 4px; }
+    .m2-detail { max-height: none; }
+    /* Thông Thạo: dải ảnh tướng 1 hàng */
+    .m2 .mt-picker { flex-wrap: nowrap; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: thin; }
+    .m2 .mt-pick { flex: none; padding: 3px; }
+    .m2 .mt-pick .mt-pick-n { display: none; }
+    .m2 .mt-pick.on { padding-right: 10px; }
+    .m2 .mt-pick.on .mt-pick-n { display: inline; }
+    .m2 .mt-pick .mt-pick-lv { position: absolute; right: -4px; bottom: -4px; min-width: 18px; padding: 0 4px; font-size: 10px; border: 1px solid #0b1326; }
+    .m2 .mt-pick.on .mt-pick-lv { position: static; }
+    /* Nhiệm Vụ, Thành Tựu: lưới 2 cột */
+    .m2 .quest-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 6px; max-height: none !important; overflow: visible; }
+    .m2 .quest-group { grid-column: 1 / -1; margin-top: 10px; }
+    .m2 .quest-row { background: rgba(10,16,32,.72); border-color: #1e2b47; border-radius: 12px; }
+    .m2 .quest-row.done { border-color: #166534; background: linear-gradient(160deg, rgba(20,83,45,.35), rgba(10,16,32,.7)); }
+    /* Cửa Hàng: giá trên thẻ */
+    .si-cost { font-size: 10.5px; font-weight: 900; color: #fde047; margin-top: 4px; }
+    .si-cost.max { color: #4ade80; }
+    .m2 .shop-item { background: rgba(10,16,32,.72); border-color: #22304d; border-radius: 12px; }
+    .m2 .shop-detail { background: rgba(10,16,32,.72); border-color: #1e2b47; border-radius: 14px; }
+    /* Bảng nổi trong trận (lên cấp, tạm dừng, chỉ số, kết thúc) cùng một kiểu */
+    #card-overlay .panel, #pause-overlay .panel, #stats-overlay .panel, #end-overlay .panel { border: 1.5px solid rgba(34,211,238,0.55); background: radial-gradient(900px 400px at 10% -10%, rgba(34,211,238,0.08), transparent 60%), linear-gradient(165deg, #0f1730 0%, #080d1b 100%); }
+    #end-summary { background: rgba(10,16,32,.72) !important; border: 1px solid #1e2b47; }
+    /* HUD: gọn hơn */
+    .hud-tools { display: flex; gap: 6px; }
+    .hud-tools button { padding: 4px 9px; font-size: 13px; border-radius: 10px; background: rgba(11,18,36,.88); color: #e2e8f0; border: 1.5px solid #334155; }
+    .hud-tools button.on { border-color: #22d3ee; }
+    .hud-tr .vol-box { display: none; }
+    .hud-tr.gear-open .vol-box { display: flex; }
+    #hud-aim-tag { transition: opacity .5s; }
+    #hud-aim-tag.fade { opacity: 0; }
+    .clock-bar { background: rgba(8,13,27,.82); border: 1.5px solid #1e3a5f; }
+    .hp-box { background: rgba(8,13,27,.88); border: 1.5px solid #1e3a5f; border-radius: 14px; }
+    .ab-slot { border-radius: 14px; background: linear-gradient(170deg, rgba(18,33,61,.95), rgba(8,13,27,.95)); border-width: 1.5px; }
+    .fs-row { margin-top: 6px; }
+</style>
 </head>
 <body>
 <div id="asset-loader">
@@ -627,8 +681,11 @@
         <span id="acc-name">👤 Chưa đăng nhập (tiến độ chỉ lưu trên máy này)</span>
         <button id="btn-login" class="btn-cyan m2-sm">Đăng nhập Google</button>
         <button id="btn-logout" class="btn-dark m2-sm" style="display:none;">Đăng xuất</button>
-        <button id="btn-export" class="btn-dark m2-sm" title="Xuất dữ liệu ra file">💾 Xuất</button>
-        <button id="btn-import" class="btn-dark m2-sm" title="Nhập dữ liệu từ file">📂 Nhập</button>
+        <button class="btn-dark m2-sm fs-toggle" title="Toàn màn hình">⛶</button>
+        <details class="m2-more"><summary title="Thêm">⋯</summary><div class="m2-more-menu">
+          <button id="btn-export" class="btn-dark m2-sm" title="Xuất dữ liệu ra file">💾 Xuất dữ liệu</button>
+          <button id="btn-import" class="btn-dark m2-sm" title="Nhập dữ liệu từ file">📂 Nhập dữ liệu</button>
+        </div></details>
         <input id="in-import" type="file" accept=".json,application/json" style="display:none;" />
       </div>
     </header>
@@ -815,6 +872,7 @@
   </div>
 
   <div class="hud-tr">
+    <div class="hud-tools"><button class="fs-toggle" title="Toàn màn hình">⛶</button><button id="hud-gear" title="Âm thanh, tầm nhìn, hiệu ứng">⚙</button></div>
     <div class="vol-box">
       <button id="btn-mute" class="btn-dark" style="padding:2px 6px;font-size:11px;">🔊</button>
       <input id="vol-slider" type="range" min="0" max="1" step="0.05" value="0.4" />
@@ -920,6 +978,7 @@
       <div>✨ Độ đậm hiệu ứng chiêu: <b class="fx-vfx-lbl">100%</b><br><input class="fx-vfx" type="range" min="0" max="1" step="0.1" value="1" style="width:100%;" /></div>
       <div>📳 Rung màn hình: <button class="fx-shake btn-dark" style="padding:2px 10px;font-size:12px;">Bật</button></div>
       <div style="color:#94a3b8;font-size:11px;line-height:1.4;">Đạn quái, vùng cảnh báo đỏ, cảnh báo trùm và chấm laser luôn hiện rõ.</div>
+      <div class="fs-row"><button class="btn-dark fs-toggle" style="padding:4px 12px;font-size:12px;">⛶ Toàn màn hình</button></div>
     </div>
     <div class="row" style="justify-content:center;margin-top:16px;">
       <button id="btn-resume" class="btn-green">Tiếp tục</button>
@@ -2611,7 +2670,7 @@ window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
 const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
 canvas.addEventListener('mousemove', (e) => {
-  const sc = canvas.width / game.viewW;
+  const sc = canvas.width / camViewW(canvas.width, canvas.height);
   game.mouseX = game.camX + (e.clientX - canvas.width / 2) / sc;
   game.mouseY = game.camY + (e.clientY - canvas.height / 2) / sc;
 });
@@ -5622,7 +5681,7 @@ function pickupOrb(me, o) {
 //    Firebase: đăng nhập Google, lưu tiến độ lên tài khoản, ghép phòng, đường dự phòng.
 //    WebRTC: trong trận các máy nối THẲNG tới máy chủ phòng (không qua máy chủ, không tốn hạn mức).
 // ============================================================================
-const GAME_VERSION = '2026-12-27h'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
+const GAME_VERSION = '2026-12-27i'; // phòng online chỉ bắt đầu khi mọi người cùng bản này (bạn bè tải lại trang để nhận bản mới)
 const MAX_ROOM = 5; // [TỰ ĐẶT] bản gốc tối đa 4 người
 const RTC_CFG = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 // TURN Cloudflare qua Worker riêng (thư mục worker-turn/). Để trống = chỉ dùng STUN như cũ, rồi rơi về Firebase.
@@ -5873,7 +5932,7 @@ function importSaveFile(file) {
 function renderAccountBar() {
   const box = document.getElementById('account-bar'); if (!box) return;
   const acc = net.account;
-  document.getElementById('acc-name').textContent = acc ? `👤 ${acc.name}` : '👤 Chưa đăng nhập (tiến độ chỉ lưu trên máy này)';
+  document.getElementById('acc-name').textContent = acc ? `👤 ${acc.name}` : '👤 Khách (lưu trên máy này)';
   document.getElementById('btn-login').style.display = acc ? 'none' : 'inline-block';
   document.getElementById('btn-logout').style.display = acc ? 'inline-block' : 'none';
 }
@@ -6803,7 +6862,7 @@ function spawnMob(type, nearX, nearY) {
   const dmg = baseDmg * def.dmgM * (MOB_RANK[type] >= 1 ? diffSkillMult(game.diff, min) : diffDmgMult(game.diff, min));
 
   const a = Math.random() * Math.PI * 2;
-  const spawnDist = (game.viewW || BALANCE.camera.defaultViewW) * 0.56 + 180;
+  const spawnDist = Math.max((game.viewW || BALANCE.camera.defaultViewW) * 0.56 + 180, (game.viewW || BALANCE.camera.defaultViewW) * Math.hypot(CAM_V.maxW / 2, CAM_V.minH / 2) + 40);
   let x = nearX, y = nearY;
   for (let t = 0; t < 8; t++) {
     const aa = a + t * 0.79;
@@ -9934,15 +9993,19 @@ function updateProjectilesAndZones(dt) {
 // ============================================================================
 
 function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+// [TỰ ĐẶT] Khung nhìn cao hơn: chiều dọc ít nhất 0.66 x Tầm nhìn, chiều ngang tối đa 1.18 x Tầm nhìn
+const CAM_V = { minH: 0.66, maxW: 1.18 };
+function camViewW(W, H) { const vw = game.viewW; return Math.min(vw * CAM_V.maxW, Math.max(vw, vw * CAM_V.minH * W / Math.max(1, H))); }
 window.addEventListener('resize', resizeCanvas);
 resizeCanvas();
 
 function renderMatch(now) {
   const W = canvas.width, H = canvas.height;
   ctx.clearRect(0, 0, W, H);
-  const camScale = W / game.viewW;
+  const viewWE = camViewW(W, H);
+  const camScale = W / viewWE;
   const viewH = H / camScale;
-  const cullX = game.viewW * 0.5 + BALANCE.camera.cullMargin;
+  const cullX = viewWE * 0.5 + BALANCE.camera.cullMargin;
   const cullY = viewH * 0.5 + BALANCE.camera.cullMargin;
   const toScreen = (wx, wy) => [W / 2 + (wx - game.camX) * camScale, H / 2 + (wy - game.camY) * camScale];
 
@@ -10645,7 +10708,7 @@ function renderMatch(now) {
   const meP = game.players[net.uid];
   const objs = getObjectives(meP);
   if (meP) {
-    const halfW = game.viewW / 2, halfH = viewH / 2;
+    const halfW = viewWE / 2, halfH = viewH / 2;
     for (const o of objs) {
       if (o.here || (o.enemy && o.icon === '⭐' && o.dist > 2600)) continue;
       const dx = o.x - game.camX, dy = o.y - game.camY;
@@ -10674,7 +10737,7 @@ function renderMatch(now) {
   if (TERRAIN_MM) { ctx.imageSmoothingEnabled = false; ctx.drawImage(TERRAIN_MM, mx0, my0, ms, ms); ctx.imageSmoothingEnabled = true; }
   if (game.mapIdx === 3 && game.floodX !== null) { ctx.fillStyle = 'rgba(56,189,248,0.35)'; ctx.fillRect(mx0 + game.floodX * mmS, my0, (WORLD_SIZE - game.floodX) * mmS, ms); }
   ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1;
-  ctx.strokeRect(mx0 + (game.camX - game.viewW / 2) * mmS, my0 + (game.camY - viewH / 2) * mmS, game.viewW * mmS, viewH * mmS);
+  ctx.strokeRect(mx0 + (game.camX - viewWE / 2) * mmS, my0 + (game.camY - viewH / 2) * mmS, viewWE * mmS, viewH * mmS);
   ctx.font = '12px Segoe UI'; ctx.textAlign = 'center';
   for (const o of objs) {
     const ox = mx0 + o.x * mmS, oy = my0 + o.y * mmS;
@@ -11427,6 +11490,7 @@ function renderHeroSkills() {
     + (h.f ? row('F', h.f.name, h.f.lv, sk.f) : '')
     + row('R', h.r && h.r.name, 6, sk.r)
     + cbHeroSkillsHtml(h, esc); // [TỰ ĐẶT] hệ, nhánh tiến hóa, chiêu kết hợp
+  const fr = box.querySelector('.hs-row'); if (fr) { fr.classList.add('open'); fr.insertAdjacentHTML('beforebegin', '<div class="hd-tip">Bấm vào một dòng để xem đủ</div>'); }
 }
 // ==================== MENU V2 (giao diện sảnh mới; chỉ hiển thị, không đổi luật chơi) ====================
 var m2HeroFilter = 'all';
@@ -11435,6 +11499,7 @@ function m2Esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, c => ({
 function m2IsGuest() { return !!net.roomCode && !net.isHost; }
 function m2ModeShort(m) { return m.id === 'normal' ? 'Thường' : m.name; }
 var M2_MODE_SUB = { normal: 'Chơi theo độ khó bên dưới', ascend: '30 bậc trên nền Địa Ngục', endless: 'Không chọn độ khó, mạnh dần tới khi gục', gauntlet: 'Đánh lần lượt mọi Đại Trùm', core: 'Giữ Lõi Năng Lượng 12 phút' };
+function m2UnlockShort() { const r = (typeof HIDDEN_HERO_QUESTS !== 'undefined' && HIDDEN_HERO_QUESTS.q_rabbit) || ['abyss', 7]; const o = document.querySelector(`#sel-diff option[value="${r[0]}"]`); return `Thắng ${o ? o.textContent.replace(/^Độ khó:\s*/, '') : r[0]} với ${r[1]} lời nguyền`; }
 function m2UnlockText() { const q = QUESTS.find(x => x.id === 'q_rabbit'); return q ? q.desc : 'Mở tướng Thỏ Ngọc'; }
 function m2RenderModes() {
   const box = document.getElementById('mode-cards'); if (!box) return;
@@ -11442,7 +11507,7 @@ function m2RenderModes() {
   const cur = guest ? (game.meta?.mode || 'normal') : selMode;
   box.innerHTML = MODES.map(m => {
     const ok = modeAvail(m.id);
-    const sub = ok ? (M2_MODE_SUB[m.id] || '') : `🔒 Mở: ${m2UnlockText()}`;
+    const sub = ok ? (M2_MODE_SUB[m.id] || '') : `🔒 ${m2UnlockShort()}`;
     return `<div class="m2-mode ${m.id === cur ? 'on' : ''} ${ok ? '' : 'lk'} ${guest ? 'ro' : ''}" data-mode="${m.id}" title="${m2Esc(ok ? (m.desc || '') : 'Mở khi hoàn thành nhiệm vụ: ' + m2UnlockText())}">
       <div class="mn">${m.tag ? m.tag + ' ' : (m.id === 'ascend' ? '🗼 ' : m.id === 'normal' ? '⚔️ ' : '')}${m2Esc(m2ModeShort(m))}</div><div class="md">${m2Esc(sub)}</div></div>`;
   }).join('');
@@ -11635,7 +11700,8 @@ function renderShop() {
       for (let i = 0; i < it.max; i++) pips += `<span class="pip ${i < cur ? 'on' : ''}"></span>`;
       progressHtml = `<div class="pips">${pips}</div>`;
     }
-    d.innerHTML = `${shopIconSvg(it.id, 34)}<div style="font-size:11px;font-weight:800;margin-top:4px;line-height:1.2;">${it.name}</div>${progressHtml}`;
+    const cHtml = isLocked ? '' : (cur >= it.max ? '<div class="si-cost max">Tối đa</div>' : `<div class="si-cost">🪙 ${getShopCost(it, cur)}</div>`);
+    d.innerHTML = `${shopIconSvg(it.id, 34)}<div style="font-size:11px;font-weight:800;margin-top:4px;line-height:1.2;">${it.name}</div>${progressHtml}${cHtml}`;
     d.addEventListener('click', () => { selShopId = it.id; renderShop(); });
     g.appendChild(d);
   }
@@ -11959,6 +12025,13 @@ document.getElementById('m2-quick').addEventListener('click', () => document.get
 document.querySelectorAll('.mh-nav-btn').forEach(b => b.addEventListener('click', () => { m2SetScreen('sub'); m2OpenTab(b.dataset.go); }));
 document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => m2SetScreen('sub')));
 m2SetScreen(m2Screen);
+function v3ToggleFs() { try { if (document.fullscreenElement) document.exitFullscreen(); else (document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {})); } catch (_) {} }
+document.querySelectorAll('.fs-toggle').forEach(b => b.addEventListener('click', v3ToggleFs));
+document.addEventListener('fullscreenchange', () => { document.querySelectorAll('.fs-toggle').forEach(b => b.classList.toggle('on', !!document.fullscreenElement)); setTimeout(resizeCanvas, 50); });
+{ const g = document.getElementById('hud-gear'); if (g) g.addEventListener('click', () => { const tr = g.closest('.hud-tr'); tr.classList.toggle('gear-open'); g.classList.toggle('on', tr.classList.contains('gear-open')); }); }
+{ const tag = document.getElementById('hud-aim-tag'); let tm = 0; const show = () => { tag.classList.remove('fade'); clearTimeout(tm); tm = setTimeout(() => tag.classList.add('fade'), 6000); };
+  if (tag && typeof MutationObserver !== 'undefined') { new MutationObserver(show).observe(tag, { childList: true, characterData: true, subtree: true }); const hud = document.getElementById('hud'); if (hud) new MutationObserver(() => { if (hud.classList.contains('active')) show(); }).observe(hud, { attributes: true, attributeFilter: ['class'] }); show(); } }
+{ const hs = document.getElementById('hero-skills'); if (hs) hs.addEventListener('click', (e) => { const r = e.target.closest('.hs-row'); if (r) r.classList.toggle('open'); }); }
 document.querySelectorAll('#hero-filter button').forEach(b => b.addEventListener('click', () => { m2HeroFilter = b.dataset.f; renderMenu(); }));
 renderCursePanel();
 document.getElementById('sel-mode').addEventListener('change', (e) => { selMode = e.target.value; saveModeSel(); renderModeUi(); syncRoomMode(); });
