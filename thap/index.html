@@ -14,6 +14,7 @@ h1,h2,b,button,kbd{font-family:"Baloo 2","Be Vietnam Pro",sans-serif}h1,h2,p,ul{
 button{font-weight:800;font-size:16px;color:inherit;border:0;cursor:pointer;min-height:44px;padding:6px 14px;border-radius:12px;background:var(--pl2);touch-action:manipulation}
 button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}input{font:600 16px "Be Vietnam Pro",sans-serif;color:var(--tx);background:var(--ln);border:0;border-radius:12px;height:44px;padding:0 14px;width:100%;user-select:text;-webkit-user-select:text}
 .big{background:var(--hot);color:#25100a;font-size:20px;min-height:54px;box-shadow:inset 0 -5px 0 #c93a1b;padding:6px 22px}.big:active{box-shadow:inset 0 -2px 0 #c93a1b;transform:translateY(2px)}svg{width:1em;height:1em;display:block}
+body *{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}body :not(input){-webkit-user-select:none;user-select:none}
 #cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
 .ch{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:9px;font:800 22px "Baloo 2",sans-serif;flex:none}.ch.s{width:20px;height:20px;border-radius:6px;font-size:14px;opacity:.6}.ch.cur{opacity:1;box-shadow:0 0 0 2px #fff}.eq{display:flex;gap:5px;flex:none}
 .num{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;color:#1b1319;font:800 14px "Baloo 2",sans-serif;flex:none}
@@ -1190,6 +1191,9 @@ const stick = $('stick'), knob = $('knob'); function stickMove(e) { const r = st
 stick.addEventListener('pointerdown', e => { initAudio(); e.preventDefault(); aim.pid = e.pointerId; try { stick.setPointerCapture(e.pointerId); } catch (_) {} stickMove(e); }); stick.addEventListener('pointermove', e => { if (e.pointerId === aim.pid) stickMove(e); }); for (const k of ['pointerup', 'pointercancel']) stick.addEventListener(k, () => { knob.style.transform = ''; });
 // Ngón thứ hai không tạo ra "click", nên ô nguyên tố và lò nhận ngay lúc chạm
 let tapAt = 0; document.querySelector('.bot').addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.dataset.sel !== undefined) { tapAt = performance.now(); sel(+b.dataset.sel); hud(); } else if (b.id === 'feed') { tapAt = performance.now(); doFeed(); } });
+// iPhone: chặn kính lúp chọn chữ khi giữ lâu và chặn phóng to
+for (const el of [stick, cv]) for (const k of ['touchstart', 'touchmove', 'touchend']) el.addEventListener(k, e => { if (inGame() && e.cancelable) e.preventDefault(); }, { passive: false });
+for (const k of ['gesturestart', 'dblclick', 'selectstart']) document.addEventListener(k, e => { if (!/INPUT/.test(e.target.tagName || '')) e.preventDefault(); }, { passive: false });
 let fullTry = false; function goFull() { if (!COARSE || fullTry || document.fullscreenElement) return; fullTry = true; const r = document.documentElement.requestFullscreen; if (!r) return; r.call(document.documentElement, { navigationUI: 'hide' }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {}); }
 addEventListener('pointerup', e => { if (inGame() && e.pointerType === 'touch') goFull(); });
 let wake = null; async function keepAwake() { try { if (inGame() && !wake && navigator.wakeLock && !document.hidden) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => wake = null); } } catch (_) {} } setInterval(keepAwake, 4000);
