@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Tháp Nguyên Tố</title>
+<meta name="claude:search" content="Game thủ thành 2D nhìn từ trên xuống cho 1 đến 5 người, cả đội chung một tháp. Mỗi người cầm vài nguyên tố trong 12 nguyên tố như lửa, nước, điện, axit, âm thanh và phối chúng theo phản ứng vật lý, hóa học để chặn 10 đợt quái và trùm. Có lò phản ứng, sổ phản ứng, đồng đội máy. Co-op tower defense, elemental reactions.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Be+Vietnam+Pro:wght@400;600&display=swap">
+<style>
+:root{--pl:#0f2f36;--pl2:#1b454d;--ln:#071c21;--tx:#f4fbf7;--mu:#b4cfcf;--hot:#ff5a36;--sun:#ffc93c}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:#7fa05c;color:var(--tx);font:16px/1.45 "Be Vietnam Pro",system-ui,sans-serif;color-scheme:dark;-webkit-user-select:none;user-select:none}
+h1,h2,b,button,kbd{font-family:"Baloo 2","Be Vietnam Pro",sans-serif}h1,h2,p,ul{margin:0;padding:0}li{list-style:none}[hidden]{display:none!important}
+button{font-weight:800;font-size:16px;color:inherit;border:0;cursor:pointer;min-height:44px;padding:6px 14px;border-radius:12px;background:var(--pl2);touch-action:manipulation}
+button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}input{font:600 16px "Be Vietnam Pro",sans-serif;color:var(--tx);background:var(--ln);border:0;border-radius:12px;height:44px;padding:0 14px;width:100%;user-select:text;-webkit-user-select:text}
+.big{background:var(--hot);color:#25100a;font-size:20px;min-height:54px;box-shadow:inset 0 -5px 0 #c93a1b;padding:6px 22px}.big:active{box-shadow:inset 0 -2px 0 #c93a1b;transform:translateY(2px)}svg{width:1em;height:1em;display:block}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.ch{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:9px;font:800 22px "Baloo 2",sans-serif;flex:none}.ch.s{width:20px;height:20px;border-radius:6px;font-size:14px;opacity:.6}.ch.cur{opacity:1;box-shadow:0 0 0 2px #fff}.eq{display:flex;gap:5px;flex:none}
+.num{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;color:#1b1319;font:800 14px "Baloo 2",sans-serif;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Sân chơi"></canvas>
+
+<style>
+#menu,#lobby{position:fixed;inset:0;overflow:auto;padding:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));display:flex;align-items:safe center;background:linear-gradient(90deg,rgba(15,47,54,.94) 0,rgba(15,47,54,.86) 430px,rgba(15,47,54,0) 760px)}
+.col{width:min(470px,100%);display:grid;gap:11px;margin-left:clamp(0px,3vw,60px)}h1{font-size:clamp(40px,11vw,60px);white-space:nowrap;line-height:.95;font-weight:800}.lead{font-size:17px;color:#dcebe6;max-width:34em}
+[aria-pressed=true].seg{background:var(--sun);color:#2a1d05}
+.ln{display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap}.ln>span{flex:0 0 112px;color:var(--mu);font-size:15px}.segs{display:flex;gap:6px;flex-wrap:wrap}.seg{padding:4px 14px}.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}#err{color:#ffc2b3;min-height:1.4em;font-size:15px}.small{font-size:14px;color:var(--mu)}
+@media(max-height:480px) and (min-width:640px){#menu,#lobby{background:rgba(15,47,54,.88)}#menu .col{width:min(800px,100%);grid-template-columns:1fr 1fr;gap:8px 18px}#menu h1,#menu .lead{grid-column:1/-1}#menu h1{font-size:38px}.ln>span{flex-basis:84px}#solo{order:-1}#menu h1,#menu .lead{order:-2}}
+@media(max-width:620px){#menu,#lobby{background:rgba(15,47,54,.86)}.ln>span{flex-basis:100%}}
+</style>
+<main id="menu"><div class="col">
+<h1>Tháp Nguyên Tố</h1>
+<p class="lead">Cả đội chung một tháp. Mỗi người cầm vài nguyên tố, phối đúng thì nổ cả sân, phối sai thì nổ tháp mình.</p>
+<div class="ln"><span>Bản đồ</span><div class="segs" id="maps"></div></div><p id="mapd" class="small"></p>
+<div class="ln"><span>Độ khó</span><div class="segs" id="diffs"></div></div>
+<div class="ln"><span>Đồng đội máy</span><div class="segs" id="bots"></div></div>
+<input id="name" maxlength="16" placeholder="Tên của bạn" aria-label="Tên của bạn" autocomplete="off">
+<button class="big" id="solo">Chơi trên máy này</button>
+<div id="online" style="display:grid;gap:8px"><button id="mk">Tạo phòng online</button><div class="two"><input id="rc" inputmode="numeric" maxlength="4" placeholder="Mã phòng" aria-label="Mã phòng" autocomplete="off"><button id="jn">Vào phòng</button></div></div>
+<p id="noonline" class="small">Chơi chung online chỉ chạy khi mở game từ trang GitHub của bạn. Ở đây chơi được với đồng đội máy.</p>
+<p id="err" role="alert"></p>
+<button id="bk1" style="justify-self:start">Cách chơi và sổ phản ứng <span id="known" style="color:var(--sun)"></span></button>
+</div></main>
+
+<section id="lobby" hidden><div class="col">
+<h2 style="font-size:24px;color:var(--mu)">Mã phòng</h2><div id="code" style="font:800 76px/.9 'Baloo 2',sans-serif;letter-spacing:.06em"></div>
+<div class="two" style="grid-template-columns:minmax(0,1fr) auto"><input id="link" readonly aria-label="Link mời"><button id="cp">Chép link mời</button></div>
+<style>#who{display:grid;gap:6px}#who li{display:flex;align-items:center;gap:10px;background:var(--pl2);border-radius:12px;padding:9px 12px}#who span{margin-left:auto;font-size:14px;color:var(--mu)}</style>
+<ul id="who"></ul>
+<div id="lset" style="display:grid;gap:10px"><div class="ln"><span>Bản đồ</span><div class="segs" id="lmap"></div></div><div class="ln"><span>Độ khó</span><div class="segs" id="ldiff"></div></div><div class="ln"><span>Đồng đội máy</span><div class="segs" id="lbots"></div></div></div>
+<button class="big" id="go">Bắt đầu</button><p id="lnote" class="small"></p><div class="ln" style="justify-content:space-between"><button id="lv">Rời phòng</button><small id="lturn" class="small"></small></div>
+</div></section>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none}#hud button{pointer-events:auto}
+.top{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,430px) minmax(0,1fr);gap:10px;align-items:start}
+.pn{background:var(--pl);border-radius:14px;padding:6px 12px;justify-self:start}#wv b{font-size:22px;line-height:1.1;display:block}#wv span,#wt{font-size:14px;color:var(--mu)}#wt{color:var(--sun);display:block}
+.brs{background:var(--pl);border-radius:14px;padding:7px 9px;display:grid;gap:5px}.br{position:relative;height:22px;background:var(--ln);border-radius:7px;overflow:hidden}.br i{position:absolute;inset:0;transform-origin:left;transition:transform .12s}.br span{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;padding:0 9px;font:600 13px "Be Vietnam Pro",sans-serif;color:#fff;text-shadow:0 1px 2px #000a}#enb{height:18px}#hpb.low{animation:bl .5s infinite alternate}#enb.low i{background:#a33!important}@keyframes bl{to{box-shadow:0 0 0 3px var(--hot)}}
+.ic{justify-self:end;display:flex;gap:6px}.ic button{width:44px;padding:0;display:grid;place-items:center;font-size:22px;background:var(--pl)}.ic [aria-pressed=false]{opacity:.5}
+#boss{background:var(--pl);border-radius:12px;padding:4px 9px 7px;display:grid;gap:3px;margin-top:6px}#boss b{font-size:16px;line-height:1.2}#boss .br{height:10px}#boss .ar{height:5px}#tw{background:#2f7fc4;border-radius:10px;padding:3px 10px;font-size:14px;margin-top:6px;justify-self:center;text-align:center}
+#team{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 84px);display:grid;gap:4px}#team li{display:flex;align-items:center;gap:7px;background:rgba(15,47,54,.84);border-radius:11px;padding:4px 9px 4px 5px;width:max-content;max-width:240px}#team b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:80px}#team span{display:flex;gap:4px}#team em{font:600 13px "Be Vietnam Pro",sans-serif;color:#9df08a}#team .gone{opacity:.4}
+.bot{position:absolute;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:flex-end;gap:8px;padding:0 10px}#slots{display:flex;gap:7px}.sl{position:relative;width:78px;height:78px;padding:6px 2px 3px;background:var(--pl);display:grid;justify-items:center;align-content:center;font-size:14px;line-height:1.1;gap:2px;border-radius:16px}.sl svg{width:36px;height:36px;padding:5px;border-radius:10px;background:var(--c);color:var(--i)}.sl[aria-pressed=true]{background:var(--c);color:var(--i);box-shadow:0 0 0 3px #fff;transform:translateY(-6px)}.sl kbd{position:absolute;top:2px;right:7px;font-size:13px;opacity:.75}.sl em{position:absolute;bottom:calc(100% + 5px);white-space:nowrap;background:var(--sun);color:#2a1d05;font:800 14px "Baloo 2",sans-serif;padding:1px 9px;border-radius:8px}.sl.fit{outline:4px solid var(--sun);outline-offset:2px}
+#feed{height:78px;min-width:112px;background:#b86b34;box-shadow:inset 0 -5px 0 #7d431b;border-radius:16px;display:grid;justify-items:center;align-content:center;gap:3px;font-size:15px;line-height:1.1;margin-left:8px;color:#fff}#feed:disabled{opacity:1;background:#5b4438;box-shadow:inset 0 -5px 0 #3f2e25;color:#d8c4b4}#feed.hot{background:var(--sun);color:#2a1d05;box-shadow:inset 0 -5px 0 #c08d10}#core{display:flex;gap:4px;font-size:32px}#core .ch{width:30px;height:30px;font-size:20px}
+#auto{height:44px;background:var(--pl);font-size:14px;align-self:flex-end}#auto[aria-pressed=true]{background:#9df08a;color:#12300b}
+@media(max-width:760px),(max-height:480px){.top{grid-template-columns:auto minmax(120px,1fr) auto;gap:6px}#wv b{font-size:17px}#wv span,#wt{font-size:13px}.sl,#feed{height:60px}.sl{width:58px;font-size:13px}.sl svg{width:28px;height:28px;padding:4px}.sl kbd{display:none}#feed{min-width:86px;margin-left:2px;font-size:13px}#team{top:calc(max(8px,env(safe-area-inset-top)) + 72px)}#team b{max-width:54px;font-size:13px}#core{font-size:24px}#core .ch{width:24px;height:24px;font-size:16px}#auto{padding:4px 9px}.br{height:18px}#enb{height:16px}}
+@media(max-width:560px){.bot{flex-wrap:wrap}.top{grid-template-columns:minmax(0,1fr) auto}.top>div:nth-child(2){grid-column:1/-1;grid-row:2}#team{top:calc(max(8px,env(safe-area-inset-top)) + 138px)}}
+</style>
+<div id="hud" hidden>
+<div class="top"><div class="pn"><div id="wv"></div><span id="wt"></span><small id="png" class="small"></small></div>
+<div><div class="brs"><div class="br" id="hpb"><i id="hp" style="background:#e2482a"></i><span><u style="text-decoration:none">Tháp</u><u id="hpt" style="text-decoration:none"></u></span></div><div class="br" id="enb"><i id="en" style="background:#2b93c9"></i><span><u style="text-decoration:none">Năng lượng</u><u id="ent" style="text-decoration:none"></u></span></div></div>
+<div id="boss" hidden><b id="bn"></b><div class="br"><i id="bh" style="background:#e2482a"></i></div><div class="br ar"><i id="ba" style="background:#dfe6ec"></i></div></div><div id="tw" hidden>Tháp đang ướt: đừng bắn điện, hong khô bằng lửa hoặc gió</div></div>
+<div class="ic"><button id="bk2" aria-label="Sổ phản ứng"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M5 3h12a2 2 0 0 1 2 2v16H6a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zm1 13a1.500 1.500 0 0 0 0 3h11v-3zM7 6v2h8V6z"/></svg></button><button id="snd" aria-label="Âm thanh"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 9h4l5-4.500v15L7 15H3z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M15.500 8.500c2 2 2 5 0 7M18.500 5.500c3.800 3.700 3.800 9.300 0 13"/></svg></button><button id="mn" aria-label="Tạm dừng"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div></div>
+<ul id="team"></ul>
+<div class="bot"><button id="auto">Tự bắn</button><div id="slots"></div><button id="feed"><span id="core"></span><span id="ft">Nạp lò</span></button></div>
+</div>
+
+<style>
+#prep,#end,#pz,#book{position:fixed;z-index:5;background:var(--pl);border-radius:20px;padding:16px 18px;box-shadow:0 12px 0 rgba(7,28,33,.45)}
+#prep{left:50%;top:54%;transform:translate(-50%,-50%);width:min(860px,calc(100vw - 20px));max-height:calc(100dvh - 120px);overflow:auto}#prep h2{font-size:28px;line-height:1.1;margin:0 64px 12px 0}#ptm{position:absolute;right:16px;top:10px;font:800 34px "Baloo 2",sans-serif;color:var(--sun)}
+.els{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.el{display:grid;grid-template-columns:42px minmax(0,1fr);gap:0 9px;text-align:left;padding:8px;align-items:center;align-content:start;line-height:1.15}.el i{grid-row:1/3;width:42px;height:42px;border-radius:11px;background:var(--c);color:var(--i);display:grid;place-items:center;font-size:28px;align-self:start}.el b{font-size:18px}.el small,.card small{font:400 13px/1.3 "Be Vietnam Pro",sans-serif;color:var(--mu)}.el:hover:enabled,.card:hover{background:#28606a}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.card{min-height:120px;display:grid;align-content:center;gap:5px;padding:14px;border-radius:16px;text-align:center}.card b{font-size:22px;line-height:1.1;color:var(--sun)}.card small{font-size:15px;color:var(--tx)}.wtx{font-size:17px;margin-bottom:10px}.foe{display:flex;flex-wrap:wrap;gap:6px 10px;margin-bottom:14px}.foe li{width:calc(20% - 8px);min-width:112px;text-align:center;line-height:1.2}.foe canvas{width:60px;height:60px;display:block;margin:0 auto}.foe small{font-size:13px;color:var(--mu);display:block}.mix{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:14px}.mix>span{display:flex;gap:8px;align-items:center}.mix .ch{width:26px;height:26px;font-size:17px;border-radius:7px}.mix p{color:var(--sun);font-size:15px}.big2 li{width:calc(25% - 8px);min-width:140px}.big2 canvas{width:96px;height:96px}#rdy{width:100%}
+@media(max-width:600px){.cards{grid-template-columns:1fr}.card{min-height:72px}.els{grid-template-columns:1fr 1fr}.el{grid-template-columns:34px minmax(0,1fr)}.el i{width:34px;height:34px;font-size:22px}}
+@media(max-height:480px){#prep{max-height:calc(100dvh - 16px);top:50%}.el small{display:none}.el{align-items:center}.els{grid-template-columns:repeat(4,minmax(0,1fr))}.el i{align-self:center;grid-row:1}}
+</style>
+<section id="prep" hidden><div id="ptm"></div><div id="pbody"></div></section>
+
+<style>
+#end{left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100vw - 20px));max-height:calc(100dvh - 20px);overflow:auto;display:grid;gap:12px}#end h2{font-size:46px;line-height:1}#rank{display:grid;gap:9px}#rank li{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:2px 10px;align-items:center}#rank b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bar{height:18px;background:var(--ln);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%}#rank em{font:800 17px "Baloo 2",sans-serif}#rank small{grid-column:2/4;color:var(--mu);font-size:14px}
+#pz{left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,calc(100vw - 20px));display:grid;gap:10px;z-index:7}#pz h2{font-size:28px}
+#book{inset:max(10px,env(safe-area-inset-top)) 10px 10px;max-width:980px;margin:auto;z-index:10;display:grid;grid-template-rows:auto minmax(0,1fr);gap:12px}#bbody{overflow:auto;-webkit-overflow-scrolling:touch}.bh{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap}.bh label{display:flex;gap:7px;align-items:center;font-size:15px}.bh label input{width:22px;height:22px;accent-color:var(--sun)}#bx{margin-left:auto}.rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px}.rows>div{background:var(--pl2);border-radius:14px;padding:9px 11px;display:grid;gap:3px;align-content:start}.rows b{font-size:18px;line-height:1.15;margin-top:3px}.rows small{font-size:14px;color:#d3e4e2}.rows .unk{opacity:.62}.rows .bad b{color:#ffb3a6}.how{display:grid;gap:12px;max-width:66ch;font-size:16px}.how b{color:var(--sun)}
+#note,#ban,#learn{position:fixed;left:50%;pointer-events:none;z-index:9;opacity:0;transition:opacity .2s,transform .2s}#note{bottom:118px;transform:translate(-50%,8px);background:var(--pl);border-radius:12px;padding:8px 16px;font-size:16px;max-width:min(560px,92vw);text-align:center}#note.st{background:#7a2414}#note.on{opacity:1;transform:translate(-50%,0)}
+#ban{top:21%;transform:translate(-50%,-50%) scale(.8);text-align:center;width:min(760px,94vw);text-shadow:0 3px 0 #1b1319,0 0 14px #1b1319aa}#ban.on{opacity:1;transform:translate(-50%,-50%)}#ban b{display:block;font-size:clamp(44px,8vw,84px);line-height:.95}#ban.boss b{color:#ff8a6b}#ban span{font-weight:600;font-size:19px}
+#learn{left:auto;right:max(10px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 58px);transform:translateX(30px);background:var(--sun);color:#2a1d05;border-radius:14px;padding:9px 13px;display:flex;gap:11px;align-items:center;max-width:min(370px,84vw)}#learn.on{opacity:1;transform:none}#learn b{font-size:17px;line-height:1.15;display:block}#learn p{font-size:14px;line-height:1.35}#learn .eq{flex-direction:column}
+@media(max-height:480px){#learn .eq{flex-direction:row}#note{bottom:82px}#end h2{font-size:32px}}
+</style>
+<section id="end" hidden><h2 id="endh"></h2><p id="endp"></p><ul id="rank"></ul><div class="ln"><button class="big" id="again">Chơi lại</button><button id="endless">Chơi tiếp vô tận</button><button id="home">Về màn chính</button></div><p id="endw" class="small">Chờ chủ phòng mở trận mới.</p></section>
+<section id="pz" hidden><h2 id="pzt">Tạm dừng</h2><button class="big" id="res">Chơi tiếp</button><button id="quit">Thoát trận</button></section>
+<section id="book" hidden><div class="bh"><div class="segs" id="btabs"></div><label id="ballw"><input type="checkbox" id="ball">Hiện cả phần chưa tìm ra</label><button id="bx">Đóng</button></div><div id="bbody"></div></section>
+<div id="ban" aria-live="polite"></div><div id="learn" aria-live="polite"></div><div id="note" role="status"></div>
+<script>
+{
+'use strict';
+// ===== 1. LUẬT CHƠI (thuần tính toán, không vẽ). Chỉ máy chủ phòng chạy phần này. Mọi con số là tự đặt. =====
+const W = 1600, H = 900, CX = 800, CY = 450, TR = 62;
+const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const hyp = Math.hypot;
+const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+
+// mode: cone = phun gần, bolt = đạn bay thẳng, lob = ném vào điểm ngắm, chain = giật tức thì, beam = tia xuyên
+const EK = ['fire', 'water', 'ice', 'elec', 'wind', 'earth', 'oil', 'metal', 'acid', 'plant', 'light', 'sound'];
+const EL = {
+  fire:  { n: 'Lửa', c: '#ff6a2b', d: 'Phun gần. Làm nóng, đốt dầu, cây, khí.', mode: 'cone', rate: 7, cost: .8, dmg: 5, range: 310, arc: .27 },
+  water: { n: 'Nước', c: '#2f9bea', d: 'Vòi nước đẩy lùi. Làm ướt để dẫn điện, đóng băng.', mode: 'bolt', rate: 7, cost: .7, dmg: 4, range: 640, sp: 950 },
+  ice:   { n: 'Băng', c: '#9fe4f5', d: 'Hạ nhiệt. Quái đang ướt sẽ đóng băng.', mode: 'bolt', rate: 3.3, cost: 1.6, dmg: 12, range: 640, sp: 900 },
+  elec:  { n: 'Điện', c: '#ffe14a', d: 'Giật lan. Mạnh gấp bội trên vật ướt và kim loại.', mode: 'chain', rate: 2.3, cost: 2.6, dmg: 15, range: 560 },
+  wind:  { n: 'Gió', c: '#c9f0dc', d: 'Thổi lùi, thổi bùng lửa, cuốn cát thành bão.', mode: 'cone', rate: 2.5, cost: 2, dmg: 5, range: 400, arc: .42 },
+  earth: { n: 'Đất cát', c: '#dba95a', d: 'Ném cát. Gặp nước thành bùn, gặp nóng thành thủy tinh.', mode: 'lob', rate: 1.3, cost: 3.8, dmg: 24, range: 720, r: 74 },
+  oil:   { n: 'Dầu', c: '#5b3b6b', d: 'Tạo vũng dầu trơn. Chờ một mồi lửa.', mode: 'lob', rate: 1.15, cost: 3.6, dmg: 6, range: 720, r: 84 },
+  metal: { n: 'Kim loại', c: '#aeb9c4', d: 'Đinh thép xuyên hàng. Găm vào thì dẫn điện.', mode: 'bolt', rate: 3, cost: 1.9, dmg: 17, range: 820, sp: 1500, pierce: 3 },
+  acid:  { n: 'Axit', c: '#a8e02e', d: 'Ăn mòn giáp. Gặp kim loại thì sinh khí nổ.', mode: 'lob', rate: 1.25, cost: 3.6, dmg: 10, range: 700, r: 72 },
+  plant: { n: 'Cây', c: '#3fae4f', d: 'Rễ trói chân. Có nước và ánh sáng thì mọc khỏe.', mode: 'lob', rate: 1.15, cost: 3.6, dmg: 8, range: 700, r: 76 },
+  light: { n: 'Ánh sáng', c: '#fff6c2', d: 'Tia xuyên thẳng. Qua băng, thủy tinh thì tách tia.', mode: 'beam', rate: 5, cost: 1.15, dmg: 7, range: 900 },
+  sound: { n: 'Âm thanh', c: '#e889c8', d: 'Sóng xuyên giáp. Đập vỡ vật giòn, làm đất ướt hóa lỏng.', mode: 'cone', rate: 1.4, cost: 3.2, dmg: 13, range: 450, arc: .5 }
+};
+EK.forEach((k, i) => { EL[k].i = i; EL[k].k = k; });
+
+const PT = ['water', 'oil', 'fire', 'mud', 'ice', 'steam', 'sand', 'storm', 'plant', 'acid', 'glass', 'gas', 'liq', 'dust', 'scrap'];
+const PI = {}; PT.forEach((k, i) => PI[k] = i);
+
+// Phản ứng trên sân: [nguyên tố], tên, vì sao, phản tác dụng?
+const RX = {
+  ignite: [['oil', 'fire'], 'Biển lửa', 'Dầu là nhiên liệu, lửa là mồi.'],
+  conduct: [['water', 'elec'], 'Giật lan', 'Nước lẫn khoáng dẫn điện tốt.'],
+  freeze: [['water', 'ice'], 'Đóng băng', 'Nước trên người quái đông cứng lại.'],
+  shock: [['fire', 'ice'], 'Sốc nhiệt', 'Nóng lạnh đột ngột làm vỏ nứt.'],
+  steam: [['fire', 'water'], 'Nổ hơi nước', 'Nước bốc hơi nở ra rất mạnh.'],
+  shatter: [['ice', 'sound'], 'Vỡ vụn', 'Vật giòn không chịu được rung.'],
+  mud: [['earth', 'water'], 'Bùn lầy', 'Đất no nước thì mềm nhão.'],
+  liq: [['earth', 'water', 'sound'], 'Hóa lỏng đất', 'Cát no nước bị rung thì mất sức chịu tải, vật nặng chìm.'],
+  storm: [['earth', 'wind'], 'Bão cát', 'Hạt cát bay mài mòn giáp.'],
+  spread: [['fire', 'wind'], 'Gió thổi lửa', 'Gió đem thêm oxy và đẩy lửa lan.'],
+  glass: [['earth', 'fire'], 'Nung thủy tinh', 'Cát nóng chảy rồi nguội thành thủy tinh.'],
+  shards: [['earth', 'fire', 'sound'], 'Mảnh thủy tinh', 'Thủy tinh giòn, rung là vỡ bắn tung.'],
+  prism: [['light', 'ice'], 'Tán xạ', 'Băng và thủy tinh bẻ tia sáng ra nhiều hướng.'],
+  grow: [['plant', 'water', 'light'], 'Quang hợp', 'Cây cần nước và ánh sáng để lớn.'],
+  bonfire: [['plant', 'fire'], 'Đốt rễ', 'Gỗ và lá cháy được.'],
+  dust: [['plant', 'wind'], 'Bụi phấn', 'Gió cuốn phấn và mùn cây lên không.'],
+  dustboom: [['plant', 'wind', 'fire'], 'Nổ bụi', 'Bụi hữu cơ lơ lửng cháy gần như tức thì.'],
+  h2: [['acid', 'metal'], 'Sinh khí hydro', 'Axit ăn kim loại và nhả khí hydro.'],
+  boom: [['acid', 'metal', 'fire'], 'Nổ hydro', 'Khí hydro cháy nổ dữ dội.'],
+  magnet: [['metal', 'elec'], 'Nam châm điện', 'Dòng điện quanh kim loại sinh từ trường hút giáp sắt.'],
+  rust: [['metal', 'water'], 'Gỉ sét', 'Sắt ướt bị gỉ, giáp yếu dần.'],
+  fizz: [['acid', 'earth'], 'Sủi đá vôi', 'Axit hòa tan đá vôi.'],
+  shortc: [['water', 'elec'], 'Đoản mạch', 'Nước vào mạch điện làm chập.'],
+  absorb: [['earth', 'oil'], 'Cát hút dầu', 'Cát khô thấm hết dầu loang.', 1],
+  douse: [['water', 'fire'], 'Dập mất lửa', 'Nước lấy nhiệt, lửa tắt.', 1],
+  splatter: [['water', 'oil', 'fire'], 'Dầu bắn tung', 'Nước chìm dưới dầu nóng rồi sôi, hất dầu cháy ra.', 1],
+  dilute: [['water', 'acid'], 'Loãng axit', 'Thêm nước thì axit yếu đi.', 1],
+  ground: [['earth', 'elec'], 'Nối đất', 'Đất khô làm dòng điện tiêu mất.', 1],
+  wetshock: [['water', 'elec'], 'Tháp bị giật', 'Tháp đang ướt, bắn điện thì giật ngược.', 1]
+};
+const RK = Object.keys(RX);
+
+// Lò phản ứng: nạp 2-3 nguyên tố khác nhau
+const FU = {
+  'fire+oil': ['Biển lửa', 'Dầu là nhiên liệu.'],
+  'elec+water': ['Lưới điện nước', 'Cả vùng ngập thành vật dẫn.'],
+  'ice+water': ['Kỷ băng hà', 'Nước phủ khắp rồi đông cứng.'],
+  'fire+ice': ['Sốc nhiệt', 'Nóng lạnh tức thì, mọi lớp giáp nứt.'],
+  'fire+water': ['Nồi hơi nổ', 'Hơi nước bị nén rồi bung ra.'],
+  'ice+sound': ['Vỡ băng', 'Băng giòn nổ tung theo sóng âm.'],
+  'earth+water': ['Lũ bùn', 'Đất no nước chảy như dòng.'],
+  'earth+wind': ['Bão cát', 'Cát bay mài sạch giáp.'],
+  'ice+wind': ['Bão tuyết', 'Gió lạnh quét khắp sân.'],
+  'fire+wind': ['Lốc lửa', 'Không khí nóng bốc lên thành xoáy.'],
+  'elec+metal': ['Nam châm điện', 'Từ trường hút mọi thứ bằng sắt về một điểm.'],
+  'acid+water': ['Mưa axit', 'Loãng hơn nhưng phủ cả sân.'],
+  'acid+metal': ['Mây hydro', 'Khí dễ cháy, chờ một mồi lửa.'],
+  'light+metal': ['Giàn gương', 'Kim loại bóng phản xạ ánh sáng ra mọi hướng.'],
+  'ice+light': ['Lăng kính', 'Tia sáng tách thành chùm màu.'],
+  'metal+sound': ['Chuông cộng hưởng', 'Kim loại rung ngân làm choáng cả sân.'],
+  'fire+metal': ['Thép nóng chảy', 'Kim loại lỏng nghìn độ.'],
+  'earth+plant': ['Rễ giữ đất', 'Rễ gia cố nền, vá lại chân tháp.'],
+  'light+plant': ['Quang hợp', 'Cây nhả năng lượng cho tháp.'],
+  'plant+water': ['Vườn rễ', 'Cây no nước mọc tràn.'],
+  'plant+wind': ['Mây phấn', 'Bụi cây lơ lửng, chờ một mồi lửa.'],
+  'acid+earth': ['Hang sụt', 'Axit hòa tan đá vôi dưới chân quái.'],
+  'elec+wind': ['Sét khô', 'Mây ma sát tích điện rồi phóng xuống.'],
+  'earth+fire': ['Lò thủy tinh', 'Cát nóng chảy thành bãi kính.'],
+  'light+water': ['Cầu vồng', 'Giọt nước tách ánh sáng, hồi sức cho tháp.'],
+  'earth+sound': ['Động đất', 'Mặt đất rung, quái ngã nhào.'],
+  'light+oil': ['Kính lúp mồi dầu', 'Ánh sáng hội tụ làm dầu bốc cháy.'],
+  'elec+oil': ['Tia lửa mồi dầu', 'Tia điện đốt hơi dầu.'],
+  'fire+plant': ['Cháy rừng', 'Gỗ cháy lâu và lan rộng.'],
+  'acid+fire+metal': ['Nổ hydro', 'Hydro gặp lửa: vụ nổ mạnh nhất trận.'],
+  'fire+oil+wind': ['Bom nhiệt áp', 'Dầu hóa sương trộn không khí rồi cháy cùng lúc.'],
+  'earth+fire+sound': ['Mưa thủy tinh', 'Kính nung xong bị rung vỡ vụn.'],
+  'earth+sound+water': ['Hóa lỏng đất', 'Nền mất sức chịu tải, quái nặng chìm nghỉm.'],
+  'light+plant+water': ['Rừng trói', 'Đủ nước, đủ nắng: rễ khổng lồ.'],
+  'elec+water+wind': ['Dông sét', 'Hơi nước và gió tạo mây dông.'],
+  'fire+plant+wind': ['Nổ bụi', 'Bụi hữu cơ cháy tức thì.'],
+  'ice+sound+water': ['Băng tan vỡ', 'Đông cứng cả sân rồi rung cho vỡ.'],
+  'elec+metal+water': ['Lồng sét', 'Nước và thép nối thành một mạch kín.'],
+  'acid+elec+metal': ['Ắc quy nổ', 'Axit và kim loại tạo pin, chập mạch là nổ.']
+};
+const FUK = Object.keys(FU);
+const BADWHY = {
+  'oil+water': 'Dầu nhẹ hơn nước và không tan, chỉ nổi lên trên.', 'earth+elec': 'Đất nối đất, điện tiêu hết.',
+  'acid+oil': 'Hai chất gần như không tác dụng với nhau.', 'light+sound': 'Hai loại sóng khác nhau, không tương tác.',
+  'light+wind': 'Gió không đổi hướng được ánh sáng.', 'earth+oil': 'Cát thấm sạch dầu.'
+};
+const fuKey = els => els.slice().sort().join('+');
+
+// Quái: mat = chất liệu, quyết định cách chịu nguyên tố
+const ED = [
+  { k: 'wood', n: 'Lính gỗ', mat: 'wood', hp: 62, sp: 46, dmg: 11, ar: 0, r: 17, cost: 1, tip: 'Dễ cháy' },
+  { k: 'iron', n: 'Giáp sắt', mat: 'metal', hp: 112, sp: 33, dmg: 20, ar: 120, r: 21, cost: 2.2, tip: 'Dẫn điện, sợ axit và gỉ' },
+  { k: 'slime', n: 'Nhớt nước', mat: 'water', hp: 92, sp: 40, dmg: 11, ar: 0, r: 20, cost: 1.6, tip: 'Luôn ướt: điện và băng' },
+  { k: 'lime', n: 'Người đá vôi', mat: 'stone', hp: 210, sp: 25, dmg: 32, ar: 190, r: 27, cost: 3.6, tip: 'Cách điện. Sợ axit, sốc nhiệt, hóa lỏng' },
+  { k: 'crystal', n: 'Tinh thể băng', mat: 'ice', hp: 92, sp: 31, dmg: 10, ar: 60, r: 19, cost: 2.2, tip: 'Bắn xa. Sợ lửa và âm thanh' },
+  { k: 'fly', n: 'Ruồi bụi', mat: 'flesh', hp: 36, sp: 74, dmg: 7, ar: 0, r: 13, cost: .8, fly: 1, tip: 'Bay qua vũng. Sợ gió' },
+  { k: 'oilbug', n: 'Bọ dầu', mat: 'oil', hp: 84, sp: 42, dmg: 16, ar: 0, r: 19, cost: 1.8, tip: 'Đốt là nổ, để lại dầu' },
+  { k: 'batt', n: 'Bọ pin', mat: 'batt', hp: 104, sp: 38, dmg: 16, ar: 40, r: 19, cost: 2.2, tip: 'Điện hồi máu nó. Nước làm chập' },
+  { k: 'vine', n: 'Cây đi', mat: 'plant', hp: 130, sp: 36, dmg: 13, ar: 0, r: 20, cost: 2.2, tip: 'Ướt thì hồi máu. Sợ lửa' },
+  { k: 'mini', n: 'Nhớt con', mat: 'water', hp: 26, sp: 58, dmg: 6, ar: 0, r: 12, cost: .6, tip: '' },
+  { k: 'boss1', n: 'Xe Bọc Thép', mat: 'metal', hp: 2300, sp: 17, dmg: 60, ar: 220, r: 50, cost: 0, boss: 1, tip: 'Giáp dày: axit, gỉ sét, nam châm' },
+  { k: 'boss2', n: 'Hỗn Nguyên', mat: 'stone', hp: 6800, sp: 13, dmg: 75, ar: 110, r: 60, cost: 0, boss: 1, tip: 'Đổi chất liệu liên tục' }
+];
+const EI = {}; ED.forEach((d, i) => EI[d.k] = i);
+const MATS = ['wood', 'metal', 'water', 'stone', 'ice', 'flesh', 'oil', 'batt', 'plant'];
+const MATN = { wood: 'Gỗ', metal: 'Sắt', water: 'Nước', stone: 'Đá vôi', ice: 'Băng', flesh: 'Thịt', oil: 'Dầu', batt: 'Pin', plant: 'Cây' };
+const BOSSM = ['metal', 'water', 'stone', 'ice', 'plant', 'oil'];
+
+const WEA = {
+  clear: ['Trời quang', ''], rain: ['Mưa', 'Mọi thứ ướt. Điện mạnh, lửa yếu, tháp dễ bị giật.'],
+  sun: ['Nắng gắt', 'Khô nhanh. Lửa và ánh sáng mạnh hơn.'], gale: ['Gió lớn', 'Lửa lan nhanh, quái bay nhanh hơn.'],
+  cold: ['Rét đậm', 'Quái lạnh sẵn: dễ đóng băng, khó đốt.'], quake: ['Dư chấn', 'Đất rung từng hồi: bùn hóa lỏng, vật giòn dễ vỡ.']
+};
+const WK = Object.keys(WEA);
+const MAPS = [
+  { n: 'Bờ sông', d: 'Ao nước quanh tháp. Điện và băng sướng, lửa khổ.', pools: 'water' },
+  { n: 'Bãi cát', d: 'Cát khô khắp nơi. Nước biến cát thành bùn, lửa nung ra kính.', pools: 'sand' },
+  { n: 'Mỏ dầu', d: 'Dầu rỉ lên liên tục. Một mồi lửa là cháy cả sân.', pools: 'oil' }
+];
+const DIFF = [{ n: 'Dễ', hp: .72, dm: .7, c: .85 }, { n: 'Thường', hp: 1, dm: 1, c: 1 }, { n: 'Khó', hp: 1.35, dm: 1.25, c: 1.15 }];
+const WAVES = 10, MAXP = 5;
+const START_ELS = [0, 3, 2, 2, 1, 1];
+const BONUS = { 4: [0, 1, 1, 1, 1, 1], 7: [0, 1, 1, 1, 1, 0] }; // thêm nguyên tố trước đợt 4 và đợt 7
+
+const CARDS = {
+  dmg: ['Nòng nặng', 'Sát thương của bạn +20%'], rate: ['Van nhanh', 'Tốc độ bắn của bạn +16%'],
+  area: ['Miệng loe', 'Tầm và vùng của bạn +15%'], stat: ['Tinh khiết', 'Trạng thái bạn gây ra mạnh hơn 28%'],
+  pen: ['Mũi khoan', 'Đòn của bạn bỏ qua thêm 30% giáp'], rx: ['Xúc tác', 'Phản ứng do bạn gây ra +30% sát thương'],
+  fuse: ['Lò áp suất', 'Cả đội: lò phản ứng mạnh hơn 22%'], en: ['Bình chứa', 'Cả đội: +20 năng lượng, nạp nhanh hơn 12%'],
+  heal: ['Vá tường', 'Cả đội: hồi 28% máu tháp'], wall: ['Móng sâu', 'Cả đội: +150 máu tối đa của tháp'],
+  cool: ['Ống tản nhiệt', 'Cả đội: lò nguội nhanh hơn 20%'], thrift: ['Tiết kiệm', 'Bạn bắn tốn ít năng lượng hơn 18%']
+};
+const CK = Object.keys(CARDS);
+
+let G = null;
+function newGame(players, opt = {}) {
+  G = {
+    ph: 'prep', wv: 1, tm: 60, t: 0, map: opt.map || 0, diff: opt.diff === undefined ? 1 : opt.diff, endless: false,
+    hp: 1000, mhp: 1000, en: 100, men: 100, tw: 0, wt: 'clear', nwt: 'clear',
+    re: [], rt: 0, rc: 0, rby: -1, rang: [CX + 300, CY], lastFu: '',
+    E: [], P: [], B: [], Q: [], U: [], fx: [], nid: 1, spawnT: 0,
+    pf: 1, fuse: 1, regen: 1, cool: 1, disc: {}, kills: 0, rxn: 0, quakeT: 6, t4: 0, ver: 1
+  };
+  for (const p of players) addPlayer(p);
+  for (const u of G.U) u.pend = START_ELS[G.U.length];
+  seedPools();
+  return G;
+}
+function addPlayer(p) {
+  const used = new Set(G.U.map(u => u.slot)); let slot = 0; while (used.has(slot)) slot++;
+  const u = { id: p.id, name: String(p.name || 'Bạn').slice(0, 16), slot, els: [], sel: 0, ax: CX + 200, ay: CY, on: 0, cd: 0, pend: 0, cards: null, ready: 0, gone: 0,
+    dmg: 1, rate: 1, area: 1, stat: 1, pen: 0, rx: 1, thrift: 1, got: [], sD: 0, sR: 0, sK: 0, sF: 0, kd: 0 };
+  G.U.push(u); G.ver++; return u;
+}
+const freeEls = () => { const s = new Set(); for (const u of G.U) for (const e of u.els) s.add(e); return EK.filter(e => !s.has(e)); };
+function seedPools() {
+  const t = MAPS[G.map].pools, n = t === 'sand' ? 7 : 6, off = rnd(6.28);
+  for (let i = 0; i < n; i++) {
+    const a = off + i / n * 6.283 + rnd(-.25, .25), d = rnd(210, 400);
+    addPatch(t, CX + Math.cos(a) * d * 1.45, CY + Math.sin(a) * d * .84, rnd(52, 82), 9999, 1);
+  }
+}
+const fx = (...a) => { G.fx.push(a); };
+const rxT = {};
+function react(id, x, y, u) {
+  const k = id, now = G.t; if (rxT[k] && now - rxT[k] < .45 && now >= rxT[k]) return; rxT[k] = now;
+  fx('r', RK.indexOf(id), Math.round(x), Math.round(y)); G.rxn++; if (u) u.sR++; G.disc[id] = 1;
+}
+
+// ---------- Vũng trên mặt đất ----------
+function addPatch(t, x, y, r, life, perm) {
+  x = clamp(x, 10, W - 10); y = clamp(y, 10, H - 10);
+  for (const p of G.P) if (p.t === t && !p.dead && hyp(p.x - x, p.y - y) < (p.r + r) * .5) {
+    p.l = Math.max(p.l, life); p.m = Math.max(p.m, p.l); const nr = Math.min(135, Math.sqrt(p.r * p.r + r * r * .45));
+    if (!p.perm) { p.x += (x - p.x) * .2; p.y += (y - p.y) * .2; } p.r = Math.max(p.r, nr); return p;
+  }
+  const p = { id: G.nid++, t, x, y, r, l: life, m: life, c: 0, h: 0, vx: 0, vy: 0, perm: perm || 0, pr: r };
+  if (G.P.length > 72) { const o = G.P.find(q => !q.perm); if (o) o.dead = 1; }
+  G.P.push(p); return p;
+}
+function morph(p, t, life, r) {
+  if (p.perm) { // ao, mỏ dầu tự nhiên: hóa chất tạm rồi hồi lại
+    p.hid = 9; p.dead = 0; const q = { id: G.nid++, t, x: p.x, y: p.y, r: r || p.r, l: life, m: life, c: 0, h: 0, vx: 0, vy: 0, perm: 0 };
+    G.P.push(q); return q;
+  }
+  p.t = t; p.l = p.m = life; p.h = 0; p.c = 0; if (r) p.r = Math.min(150, r); return p;
+}
+const live = p => !p.dead && !(p.hid > 0);
+// Một nguyên tố chạm đất trong vùng (x,y,r). Trả về true nếu đã bị phản ứng dùng hết.
+function touch(el, x, y, r, u, dir) {
+  let used = false; const L = G.P.slice();
+  for (const p of L) {
+    if (!live(p) || hyp(p.x - x, p.y - y) > p.r + r * .7) continue;
+    switch (el) {
+      case 'fire':
+        if (p.t === 'oil') { const q = morph(p, 'fire', 7, p.r * 1.12); q.oily = 1; react('ignite', p.x, p.y, u); used = true; }
+        else if (p.t === 'plant') { morph(p, 'fire', 5, p.r); react('bonfire', p.x, p.y, u); used = true; }
+        else if (p.t === 'gas') blastGas(p, u);
+        else if (p.t === 'dust') blastDust(p, u);
+        else if (p.t === 'ice') { p.h += r > 60 ? .5 : .12; if (p.h > .5) morph(p, 'water', 8); }
+        else if (p.t === 'water' && !p.perm) { p.h += r > 60 ? .4 : .05; if (p.h > .6) { morph(p, 'steam', 2.6, p.r * 1.25); react('steam', p.x, p.y, u); } }
+        else if (p.t === 'sand') { p.h += r > 60 ? .5 : .06; if (p.h > .8) { morph(p, 'glass', 14, p.r * .95); react('glass', p.x, p.y, u); } }
+        break;
+      case 'water':
+        if (p.t === 'fire') {
+          if (p.oily) { p.l -= .6; if (Math.random() < .35) { react('splatter', p.x, p.y, u); for (let i = 0; i < 2; i++) { const a = rnd(6.28), q = addPatch('fire', p.x + Math.cos(a) * p.r * 1.3, p.y + Math.sin(a) * p.r * 1.3, 34, 3); q.oily = 1; } } }
+          else { p.l -= 2.2; if (p.l <= 0) { react('douse', p.x, p.y, u); addPatch('steam', p.x, p.y, p.r * .7, 1.2); } }
+          used = true;
+        } else if (p.t === 'sand') { p.h += r > 60 ? 1 : .22; if (p.h > .6) { morph(p, 'mud', 12, p.r * 1.1); react('mud', p.x, p.y, u); } used = true; }
+        else if (p.t === 'acid') { p.l -= .8; p.r = Math.min(130, p.r + 3); react('dilute', p.x, p.y, u); used = true; }
+        else if (p.t === 'plant') { p.w = Math.min(1, (p.w || 0) + .25); if (p.w >= 1 && !p.big) growUp(p, u); used = true; }
+        else if (p.t === 'oil' || p.t === 'mud') used = true;
+        break;
+      case 'ice':
+        if (p.t === 'water' || p.t === 'mud') { morph(p, 'ice', 9); react('freeze', p.x, p.y, u); used = true; }
+        else if (p.t === 'fire') p.l -= 1.5;
+        else if (p.t === 'steam') morph(p, 'water', 6);
+        else if (p.t === 'glass') { react('shock', p.x, p.y, u); breakGlass(p, u); }
+        break;
+      case 'elec':
+        if (p.t === 'water') { if (p.c <= 0) react('conduct', p.x, p.y, u); p.c = 1.5; p.u = u; used = true; }
+        else if (p.t === 'mud') p.c = .7;
+        else if (p.t === 'scrap') { magnet(p.x, p.y, 230, 60, u); used = true; }
+        else if (p.t === 'oil') { const q = morph(p, 'fire', 7, p.r * 1.1); q.oily = 1; react('ignite', p.x, p.y, u); }
+        else if (p.t === 'gas') blastGas(p, u);
+        else if (p.t === 'dust') blastDust(p, u);
+        else if (p.t === 'sand') { react('ground', p.x, p.y, u); used = true; }
+        break;
+      case 'wind':
+        if (p.t === 'fire') { const a = dir || 0; const q = addPatch('fire', p.x + Math.cos(a) * p.r * 1.1, p.y + Math.sin(a) * p.r * 1.1, p.r * .85, 4.5); q.oily = p.oily; p.l = Math.min(p.m, p.l + .6); react('spread', q.x, q.y, u); }
+        else if (p.t === 'sand') { const q = morph(p, 'storm', 5.5, p.r * 1.35); q.vx = Math.cos(dir || 0) * 46; q.vy = Math.sin(dir || 0) * 46; react('storm', q.x, q.y, u); }
+        else if (p.t === 'plant') { p.l -= 1.5; const q = addPatch('dust', p.x + Math.cos(dir || 0) * 50, p.y + Math.sin(dir || 0) * 50, 78, 5); q.vx = Math.cos(dir || 0) * 30; q.vy = Math.sin(dir || 0) * 30; react('dust', q.x, q.y, u); }
+        else if (p.t === 'gas' || p.t === 'steam' || p.t === 'dust' || p.t === 'storm') { p.vx += Math.cos(dir || 0) * 55; p.vy += Math.sin(dir || 0) * 55; }
+        break;
+      case 'earth':
+        if (p.t === 'water') { morph(p, 'mud', 12, p.r * 1.1); react('mud', p.x, p.y, u); used = true; }
+        else if (p.t === 'oil') { morph(p, 'sand', 9); react('absorb', p.x, p.y, u); used = true; }
+        else if (p.t === 'fire') { p.l -= 3; }
+        break;
+      case 'metal': if (p.t === 'acid') { const q = addPatch('gas', p.x, p.y, 88, 8); q.u = u; react('h2', p.x, p.y, u); } break;
+      case 'acid':
+        if (p.t === 'scrap') { morph(p, 'gas', 8, 92); react('h2', p.x, p.y, u); used = true; }
+        else if (p.t === 'water') { react('dilute', p.x, p.y, u); }
+        break;
+      case 'oil': if (p.t === 'fire') { p.l = Math.min(9, p.l + 3.5); p.r = Math.min(140, p.r * 1.12); p.oily = 1; react('ignite', p.x, p.y, u); used = true; } else if (p.t === 'sand') { react('absorb', p.x, p.y, u); used = true; } break;
+      case 'plant':
+        if (p.t === 'water' || p.t === 'mud') { const q = addPatch('plant', p.x, p.y, Math.min(105, p.r * 1.2), 12); q.w = 1; growUp(q, u, 1); used = true; }
+        else if (p.t === 'fire') { p.l += 1.5; used = true; } break;
+      case 'light':
+        if (p.t === 'plant') { p.li = Math.min(1, (p.li || 0) + .2); if (p.li >= 1 && !p.big2) growUp(p, u); } break;
+      case 'sound':
+        if (p.t === 'glass') breakGlass(p, u);
+        else if (p.t === 'ice') { react('shatter', p.x, p.y, u); explode(p.x, p.y, p.r * 1.25, 42, u, 'ice'); p.dead = p.perm ? 0 : 1; }
+        else if (p.t === 'mud') { morph(p, 'liq', 4.5, p.r * 1.1); react('liq', p.x, p.y, u); }
+        else if (p.t === 'dust') p.r += 8;
+        break;
+    }
+  }
+  return used;
+}
+function growUp(p, u, soft) { if (!p.big) { p.big = 1; p.r = Math.min(120, p.r * 1.25); p.l += 5; } else { p.big2 = 1; p.r = Math.min(135, p.r * 1.15); p.l += 5; } p.m = Math.max(p.m, p.l); react('grow', p.x, p.y, u); }
+function breakGlass(p, u) { react('shards', p.x, p.y, u); explode(p.x, p.y, p.r * 1.7, 64, u, 'glass'); p.dead = 1; }
+function blastGas(p, u) { if (p.dead) return; p.dead = 1; react('boom', p.x, p.y, u); explode(p.x, p.y, p.r * 1.9, 165, u, 'boom'); addPatch('fire', p.x, p.y, 52, 3); }
+function blastDust(p, u) { if (p.dead) return; p.dead = 1; react('dustboom', p.x, p.y, u); explode(p.x, p.y, p.r * 1.7, 120, u, 'boom'); }
+function explode(x, y, r, dmg, u, kind, raw) {
+  fx('b', Math.round(x), Math.round(y), Math.round(r), kind);
+  const m = raw ? 1 : (u ? u.rx : 1);
+  for (const e of G.E) { const d = hyp(e.x - x, e.y - y); if (e.dead || d > r + e.d.r) continue;
+    const f = 1 - .45 * clamp(d / r, 0, 1);
+    if (kind === 'boom') { e.T = Math.min(160, e.T + 50); knock(e, x, y, 150 * f); } else if (kind === 'steam') { e.w = Math.min(1, e.w + .2); knock(e, x, y, 60 * f); }
+    hurt(e, dmg * f * m * (1 + .07 * (G.wv - 1)), u, .45); }
+}
+function knock(e, x, y, f) { const d = hyp(e.x - x, e.y - y) || 1; const k = f / (e.d.boss ? 9 : .6 + e.d.r / 24); e.kx += (e.x - x) / d * k * 3.2; e.ky += (e.y - y) / d * k * 3.2; }
+function magnet(x, y, r, dmg, u) {
+  react('magnet', x, y, u); fx('m', Math.round(x), Math.round(y), Math.round(r));
+  for (const e of G.E) { const d = hyp(e.x - x, e.y - y); if (e.dead || d > r) continue;
+    if (e.mat === 'metal' || e.met > 0) { const k = e.d.boss ? .25 : 2.6; e.kx += (x - e.x) * k; e.ky += (y - e.y) * k; e.st = Math.max(e.st, e.d.boss ? .3 : 1); } hurt(e, dmg * (e.mat === 'metal' ? 1.4 : .6), u, .5); }
+}
+
+// ---------- Tác động lên quái ----------
+function hurt(e, d, u, pen = 0, quiet) {
+  if (e.dead || d <= 0) return;
+  const ar = Math.max(0, e.ar * (1 - pen)); d *= 100 / (100 + ar) * G.pf;
+  if (e.br > 0) d *= 1.3; if (e.fz > 0) d *= 1.15;
+  e.hp -= d; if (u) u.sD += Math.min(d, e.hp + d); if (!quiet) e.hf = 1;
+  if (!quiet) { e.dn = (e.dn || 0) + d; }
+  if (e.hp <= 0) kill(e, u);
+}
+function kill(e, u) {
+  e.dead = 1; G.kills++; if (u) u.sK++; fx('k', e.ty, Math.round(e.x), Math.round(e.y), MATS.indexOf(e.mat));
+  if (e.d.k === 'slime') for (let i = 0; i < 2; i++) spawn('mini', e.x + rnd(-16, 16), e.y + rnd(-16, 16));
+  if (e.mat === 'water' && !e.d.boss && e.d.k !== 'mini') addPatch('water', e.x, e.y, 44, 7);
+  if (e.d.k === 'oilbug') { if (e.T > 55) { react('ignite', e.x, e.y, u); explode(e.x, e.y, 105, 80, u, 'boom'); const q = addPatch('fire', e.x, e.y, 60, 5); q.oily = 1; } else addPatch('oil', e.x, e.y, 66, 14); }
+  if (e.d.k === 'iron' && Math.random() < .6) addPatch('scrap', e.x, e.y, 36, 12);
+  if (e.d.k === 'batt') { fx('z', Math.round(e.x), Math.round(e.y), Math.round(e.x + rnd(-60, 60)), Math.round(e.y + rnd(-60, 60))); }
+}
+function steamBurst(e, u) { react('steam', e.x, e.y, u); e.w = 0; e.T = Math.max(0, e.T - 40); explode(e.x, e.y, 84, 30, u, 'steam'); }
+function crack(e, u) { react('shock', e.x, e.y, u); e.ar *= e.d.boss ? .72 : .4; e.br = 3.5; e.T = 0; e.fz = 0; hurt(e, (e.mat === 'stone' ? 75 : 46) * (u ? u.rx : 1), u, .8); }
+function shatter(e, u) { react('shatter', e.x, e.y, u); const d = e.d.boss ? 170 : 60 + e.mh * .3; e.fz = 0; e.br = 0; explode(e.x, e.y, 96, 30, u, 'ice'); hurt(e, d * (u ? u.rx : 1), u, .9); }
+const conductive = e => e.w > .3 || e.mat === 'metal' || e.met > 0;
+function affect(e, el, dmg, u, src) {
+  if (e.dead) return; const s = u ? u.stat : 1, m = e.mat; let pen = u ? u.pen : 0;
+  switch (el) {
+    case 'fire': {
+      let k = 17 * s; if (G.wt === 'rain') k *= .65; if (G.wt === 'sun') k *= 1.25; if (G.wt === 'cold') k *= .8;
+      if (e.T < -28 && m !== 'ice') { crack(e, u); break; }
+      if (m === 'ice') { dmg *= 2.1; if (e.T < -28) { e.T = -10; react('shock', e.x, e.y, u); e.ar *= .6; } }
+      if (m === 'wood' || m === 'plant') dmg *= 1.45; if (m === 'water') { dmg *= .5; k *= .6; } if (m === 'stone') dmg *= .6;
+      e.T = Math.min(160, e.T + k); if (e.T > 48 && e.w > .25) steamBurst(e, u); break;
+    }
+    case 'water': {
+      if (e.o > 0 && e.T > 60) { react('splatter', e.x, e.y, u); const a = rnd(6.28), q = addPatch('fire', e.x + Math.cos(a) * 50, e.y + Math.sin(a) * 50, 34, 2.5); q.oily = 1; }
+      if (m === 'batt') { if (!(e.sc > 0)) { react('shortc', e.x, e.y, u); e.sc = 1.2; hurt(e, 34 * (u ? u.rx : 1), u, .6); } }
+      e.w = Math.min(1, e.w + .17 * s); if (e.T > 48) steamBurst(e, u); else if (e.T > 0) e.T *= .7;
+      if (e.ac > 0) { e.ac *= .8; } if (m === 'metal') { if (e.ar > 0 && !(e.ru > 0)) react('rust', e.x, e.y, u); e.ru = 5; }
+      break;
+    }
+    case 'ice': {
+      if (m === 'ice') { dmg *= .15; break; } if (e.T > 46) { crack(e, u); break; }
+      e.T = Math.max(-100, e.T - 24 * s); if (m === 'water') e.T -= 8; if (G.wt === 'cold') e.T -= 8; tryFreeze(e, u); break;
+    }
+    case 'elec': {
+      if (m === 'batt') { e.hp = Math.min(e.mh, e.hp + dmg * 1.2); fx('h', Math.round(e.x), Math.round(e.y)); return; }
+      if (m === 'stone' && e.w < .5) { dmg *= .25; } else if (conductive(e)) { dmg *= 1.9 + (e.w > .3 && m === 'metal' ? .6 : 0); if (e.w > .3) react('conduct', e.x, e.y, u); e.st = Math.max(e.st, e.d.boss ? .05 : .28 * s); }
+      if (e.met > 0 && m !== 'metal' && src === 'shot') e.st = Math.max(e.st, .3); if (e.o > .3 && e.w < .3) { e.T = Math.min(160, e.T + 45); } break;
+    }
+    case 'wind': {
+      if (e.d.fly) { dmg *= 3; } e.w *= .7; if (e.T > 55) { e.T = Math.min(160, e.T + 16); } if (e.T < -10) e.T -= 10 * s; break;
+    }
+    case 'earth': { if (e.w > .4) { e.mu = 3.5 * s; react('mud', e.x, e.y, u); } if (e.T > 50) e.T -= 18; e.o *= .5; break; }
+    case 'oil': { e.o = Math.min(1, e.o + .7 * s); if (e.T > 55) react('ignite', e.x, e.y, u); break; }
+    case 'metal': { e.met = 6; if (e.ac > .2) { const q = addPatch('gas', e.x, e.y, 62, 5); q.u = u; react('h2', e.x, e.y, u); e.ac = 0; } if (e.fz > 0) dmg *= 1.5; break; }
+    case 'acid': {
+      e.ac = Math.min(1, e.ac + .55 * s); if (m === 'stone') { dmg *= 2.6; react('fizz', e.x, e.y, u); } if (m === 'metal' || e.met > 0) { dmg *= 1.5; e.ar *= .8; if (Math.random() < .35) { addPatch('gas', e.x, e.y, 60, 6); react('h2', e.x, e.y, u); } } break;
+    }
+    case 'plant': { if (m === 'plant') { e.hp = Math.min(e.mh, e.hp + 12); return; } e.rt = Math.max(e.rt, (e.d.boss ? .25 : .9) * s * (1 + e.w)); if (e.w > .5) react('grow', e.x, e.y, u); break; }
+    case 'light': { e.T = Math.min(160, e.T + (G.wt === 'sun' ? 8 : 5) * s); if (m === 'ice') dmg *= 1.5; if (m === 'plant') dmg *= .4; break; }
+    case 'sound': {
+      pen = Math.min(.95, pen + .55); if (e.fz > 0 || (m === 'ice' && !(e.sc > 0))) { if (m === 'ice') e.sc = 1.5; shatter(e, u); } else if (e.br > 0) dmg *= 2;
+      if (m === 'stone') dmg *= 1.3; if (e.mu > 0) { react('liq', e.x, e.y, u); e.lq = 2.2; e.mu = 0; } break;
+    }
+  }
+  hurt(e, dmg, u, pen);
+}
+function tryFreeze(e, u) { if (e.T < -46 && e.w > .28 && e.fz <= 0 && e.fi <= 0) { e.fz = e.d.boss ? .8 : 2.4 * (u ? u.stat : 1); e.fi = e.d.boss ? 9 : 4; e.w = .1; react('freeze', e.x, e.y, u); } }
+
+// ---------- Bắn ----------
+function shoot(u, el, dt) {
+  const D = EL[el], a = Math.atan2(u.ay - CY, u.ax - CX), ar = u.area, ox = CX + Math.cos(a) * (TR + 14), oy = CY + Math.sin(a) * (TR + 14);
+  const cost = D.cost * u.thrift; if (G.en < cost) { u.dry = .4; return false; } G.en -= cost;
+  let dmg = D.dmg * u.dmg;
+  if (el === 'light' && G.wt === 'sun') dmg *= 1.35; if (el === 'fire' && G.wt === 'rain') dmg *= .7;
+  if (el === 'elec' && G.tw > .35) { react('wetshock', CX, CY - 60, u); towerHit(7, 1); G.tw -= .12; }
+  if (el === 'fire' || el === 'wind') G.tw = Math.max(0, G.tw - .05);
+  const pend = Math.round(a * 1000) / 1000;
+  if (D.mode === 'cone') {
+    const R = D.range * ar, arc = D.arc * (1 + (ar - 1) * .6); fx('c', D.i, pend, Math.round(R), u.slot);
+    for (const e of G.E) { const d = hyp(e.x - CX, e.y - CY); if (e.dead || d > R + e.d.r) continue; const lim = arc + e.d.r / Math.max(60, d); if (Math.abs(angDiff(Math.atan2(e.y - CY, e.x - CX), a)) > lim) continue;
+      affect(e, el, dmg, u, 'shot'); if (el === 'wind') knock(e, CX, CY, e.d.fly ? 120 : 62); if (el === 'sound') knock(e, CX, CY, 18); }
+    for (let k = .3; k <= 1; k += .23) { const d = R * k; touch(el, CX + Math.cos(a) * d, CY + Math.sin(a) * d, 26 + d * Math.tan(arc) * .55 * (el === 'fire' ? .6 : 1), u, a); }
+  } else if (D.mode === 'bolt') {
+    const sp = D.sp, j = rnd(-.02, .02), id = G.nid++; fx('o', D.i, id, Math.round(a * 1e3 + j * 1e3) / 1e3, sp, Math.round(D.range * ar));
+    G.B.push({ id, el, x: ox, y: oy, vx: Math.cos(a + j) * sp, vy: Math.sin(a + j) * sp, left: D.range * ar, dmg, u, pc: D.pierce || 1, hit: [], r: 7 * ar });
+  } else if (D.mode === 'lob') {
+    const d = clamp(hyp(u.ax - CX, u.ay - CY), TR + 30, D.range * ar), tx = CX + Math.cos(a) * d, ty = CY + Math.sin(a) * d, T = .22 + d / 1500; fx('l', D.i, pend, Math.round(d), Math.round(T * 100) / 100);
+    G.Q.push({ t: T, el, x: tx, y: ty, r: D.r * ar, dmg, u });
+  } else if (D.mode === 'beam') beam(CX, CY, a, D.range * ar, dmg, u, 0, null);
+  else if (D.mode === 'chain') {
+    let best = null, bd = 150 * ar; for (const e of G.E) { if (e.dead || hyp(e.x - CX, e.y - CY) > D.range * ar + e.d.r) continue; const d = hyp(e.x - u.ax, e.y - u.ay) - e.d.r; if (d < bd) { bd = d; best = e; } }
+    if (!best) { const d = clamp(hyp(u.ax - CX, u.ay - CY), 60, D.range * ar), tx = CX + Math.cos(a) * d, ty = CY + Math.sin(a) * d; fx('z', Math.round(ox), Math.round(oy), Math.round(tx), Math.round(ty)); touch('elec', tx, ty, 24, u, a); }
+    else zap(ox, oy, best, dmg, u, 2, []);
+  }
+  return true;
+}
+function zap(x, y, e, dmg, u, left, seen) {
+  fx('z', Math.round(x), Math.round(y), Math.round(e.x), Math.round(e.y)); seen.push(e); const con = conductive(e); touch('elec', e.x, e.y, 20, u, 0); affect(e, 'elec', dmg, u, 'shot');
+  const n = left + (con && seen.length < 7 ? 1 : 0); if (n <= 0) return;
+  let b = null, bd = con ? 190 : 120; for (const o of G.E) { if (o.dead || seen.includes(o)) continue; let d = hyp(o.x - e.x, o.y - e.y); if (conductive(o)) d *= .6; if (d < bd) { bd = d; b = o; } }
+  if (b) zap(e.x, e.y, b, dmg * .8, u, n - 1, seen);
+}
+function beam(x, y, a, R, dmg, u, depth, from) {
+  const ca = Math.cos(a), sa = Math.sin(a); let end = R, split = null;
+  if (depth < 1) for (const p of G.P) { if (!live(p) || p === from || (p.t !== 'ice' && p.t !== 'glass')) continue; const t = (p.x - x) * ca + (p.y - y) * sa; if (t < 30 || t > end) continue; if (Math.abs(-(p.x - x) * sa + (p.y - y) * ca) < p.r * .75) { end = t; split = p; } }
+  for (const e of G.E) { if (e.dead) continue; const t = (e.x - x) * ca + (e.y - y) * sa; if (t < 0 || t > end + e.d.r) continue; if (Math.abs(-(e.x - x) * sa + (e.y - y) * ca) < e.d.r + 7) affect(e, 'light', dmg, u); }
+  for (const p of G.P) { if (!live(p) || p.t !== 'plant') continue; const t = (p.x - x) * ca + (p.y - y) * sa; if (t > 0 && t < end && Math.abs(-(p.x - x) * sa + (p.y - y) * ca) < p.r) touch('light', p.x, p.y, 4, u, a); }
+  fx('i', Math.round(x), Math.round(y), Math.round(a * 1e3) / 1e3, Math.round(end), depth);
+  if (split) { react('prism', split.x, split.y, u); for (const k of [-.5, -.25, 0, .25, .5]) beam(split.x, split.y, a + k, 330, dmg * .85, u, depth + 1, split); }
+}
+function land(q) {
+  const { el, x, y, r, u } = q; fx('s', EL[el].i, Math.round(x), Math.round(y), Math.round(r));
+  for (const e of G.E) { const d = hyp(e.x - x, e.y - y); if (!e.dead && d < r + e.d.r) { affect(e, el, q.dmg * (1 - .3 * clamp(d / r, 0, 1)), u); } }
+  const used = touch(el, x, y, r, u, 0); if (used) return;
+  const s = u ? u.stat : 1;
+  if (el === 'earth') addPatch('sand', x, y, r * .78, 10 * s); else if (el === 'oil') addPatch('oil', x, y, r * .92, 13 * s);
+  else if (el === 'acid') addPatch('acid', x, y, r * .85, 6.5 * s).u = u; else if (el === 'plant') addPatch('plant', x, y, r * .85, 8.5 * s).u = u;
+}
+
+// ---------- Lò phản ứng ----------
+function feed(u) {
+  const el = u.els[u.sel]; if (!el || G.ph !== 'wave') return 'Chỉ nạp lò khi đang có quái.';
+  if (G.rc > 0) return 'Lò đang nguội.'; if (G.re.includes(el)) return 'Nguyên tố này đã ở trong lò.'; if (G.en < 12) return 'Hết năng lượng.';
+  G.en -= 12; G.re.push(el); G.rby = u.slot; G.rang = [u.ax, u.ay]; u.sF++; fx('f', EL[el].i, u.slot); G.rt = G.re.length === 1 ? 7 : 1.7;
+  if (G.re.length >= 3) fuse(u); return '';
+}
+function fuse(u) {
+  const key = fuKey(G.re), good = FU[key]; G.re = []; G.rt = 0; G.rc = (good ? 7 : 4) * G.cool; let [x, y] = G.rang; if (u) { x = u.ax; y = u.ay; }
+  if (!good) { fx('F', -1, 0, 0, key); towerHit(45, 1); explode(CX, CY, 130, 20, u, 'fail', 1); return; }
+  G.disc['F' + key] = 1; G.rxn++; if (u) u.sR += 2; fx('F', FUK.indexOf(key), Math.round(x), Math.round(y), '');
+  const d = hyp(x - CX, y - CY); if (d < 120) { x = CX + (x - CX) / (d || 1) * 120; y = CY + (y - CY) / (d || 1) * 120; }
+  const k = G.fuse * (1 + .1 * (G.wv - 1)), all = f => { for (const e of G.E.slice()) if (!e.dead) f(e); }, near = (r, f) => all(e => { if (hyp(e.x - x, e.y - y) < r + e.d.r) f(e); });
+  const boom = (r, dm, kd) => explode(x, y, r, dm * k / (1 + .07 * (G.wv - 1)), u, kd), ring = (t, n, rr, r, l) => { for (let i = 0; i < n; i++) { const a = i / n * 6.283; const q = addPatch(t, x + Math.cos(a) * rr, y + Math.sin(a) * rr, r, l); q.u = u; q.oily = t === 'fire'; } };
+  const bolts = (n, dm) => { const L = G.E.filter(e => !e.dead).sort(() => rnd() - .5).slice(0, n); for (const e of L) { fx('z', Math.round(e.x + rnd(-40, 40)), -20, Math.round(e.x), Math.round(e.y)); touch('elec', e.x, e.y, 20, u); affect(e, 'elec', dm * k, u); e.st = Math.max(e.st, e.d.boss ? .2 : .7); } };
+  switch (key) {
+    case 'fire+oil': case 'light+oil': case 'elec+oil': boom(150, 70, 'boom'); addPatch('fire', x, y, 110, 9).oily = 1; ring('fire', 5, 110, 70, 8); near(190, e => { e.o = 1; e.T = 120; }); break;
+    case 'elec+water': addPatch('water', x, y, 120, 10).c = 2.5; ring('water', 5, 130, 70, 8); all(e => { e.w = Math.min(1, e.w + .6); }); bolts(14, 34); break;
+    case 'ice+water': all(e => { if (e.mat === 'ice') return; e.w = 1; e.T = -70; e.fi = 0; tryFreeze(e, u); hurt(e, 24 * k, u, .4); }); addPatch('ice', x, y, 110, 9); break;
+    case 'fire+ice': near(330, e => { crack(e, u); hurt(e, 60 * k, u, .7); }); boom(200, 40, 'steam'); break;
+    case 'fire+water': boom(230, 135, 'steam'); addPatch('steam', x, y, 130, 5); break;
+    case 'ice+sound': all(e => { if (e.fz > 0 || e.T < -25 || e.mat === 'ice') shatter(e, u); else { e.T -= 40; } }); boom(210, 80, 'ice'); break;
+    case 'earth+water': ring('mud', 4, 95, 92, 13); addPatch('mud', x, y, 120, 13); near(230, e => { knock(e, CX, CY, 130); hurt(e, 55 * k, u, .3); }); break;
+    case 'earth+wind': for (let i = 0; i < 3; i++) { const q = addPatch('storm', x + rnd(-130, 130), y + rnd(-90, 90), 120, 8); q.vx = rnd(-26, 26); q.vy = rnd(-26, 26); } near(300, e => { e.ar *= .55; }); break;
+    case 'ice+wind': all(e => { if (e.mat !== 'ice') { e.T = Math.max(-100, e.T - 60); tryFreeze(e, u); } knock(e, CX, CY, 70); hurt(e, 26 * k, u, .4); }); break;
+    case 'fire+wind': for (let i = 0; i < 3; i++) { const q = addPatch('fire', x + rnd(-80, 80), y + rnd(-60, 60), 82, 7); q.vx = (x - CX) * .12 + rnd(-30, 30); q.vy = (y - CY) * .12 + rnd(-30, 30); } near(200, e => { e.T = 110; }); boom(190, 75, 'boom'); break;
+    case 'elec+metal': magnet(x, y, 520, 75 * k, u); addPatch('scrap', x, y, 60, 12); break;
+    case 'acid+water': all(e => { affect(e, 'acid', 20 * k, u); e.ar *= .6; e.w = Math.min(1, e.w + .4); }); break;
+    case 'acid+metal': { const q = addPatch('gas', x, y, 130, 11); q.u = u; ring('gas', 3, 150, 90, 11); break; }
+    case 'light+metal': for (let i = 0; i < 16; i++) beam(CX, CY, i / 16 * 6.283 + rnd(.1), 900, 62 * k, u, 1, null); break;
+    case 'ice+light': { const a = Math.atan2(y - CY, x - CX); for (let i = -5; i <= 5; i++) beam(CX, CY, a + i * .07, 900, 48 * k, u, 1, null); break; }
+    case 'metal+sound': all(e => { e.st = Math.max(e.st, e.d.boss ? 1 : 2.6); hurt(e, (e.mat === 'metal' ? 80 : 34) * k, u, .8); if (e.fz > 0) shatter(e, u); }); break;
+    case 'fire+metal': near(140, e => { e.T = 150; e.met = 6; hurt(e, 130 * k, u, .6); }); addPatch('fire', x, y, 100, 7); addPatch('scrap', x, y, 70, 14); fx('b', x, y, 150, 'boom'); break;
+    case 'earth+plant': heal(.14 * G.fuse); ring('plant', 4, 110, 70, 9); break;
+    case 'light+plant': G.en = Math.min(G.men, G.en + 70); heal(.05); addPatch('plant', x, y, 100, 12); break;
+    case 'plant+water': addPatch('plant', x, y, 125, 13).big = 1; ring('plant', 5, 130, 75, 12); near(220, e => { e.rt = Math.max(e.rt, 2); }); break;
+    case 'plant+wind': addPatch('dust', x, y, 130, 9); ring('dust', 3, 130, 90, 9); break;
+    case 'acid+earth': near(170, e => { e.lq = 2.4; e.ar *= .5; hurt(e, (e.mat === 'stone' ? 190 : 85) * k, u, .5); }); addPatch('acid', x, y, 100, 7); break;
+    case 'elec+wind': bolts(12, 62); break;
+    case 'earth+fire': addPatch('glass', x, y, 120, 18); ring('glass', 4, 130, 80, 16); near(200, e => { e.T = Math.min(150, e.T + 70); hurt(e, 45 * k, u, .3); }); break;
+    case 'light+water': heal(.07 * G.fuse); { const a = Math.atan2(y - CY, x - CX); for (let i = -3; i <= 3; i++) beam(CX, CY, a + i * .1, 900, 40 * k, u, 1, null); } break;
+    case 'earth+sound': all(e => { if (e.d.fly) return; e.st = Math.max(e.st, e.d.boss ? .5 : 1.5); hurt(e, 38 * k, u, .6); }); for (const p of G.P.slice()) if (live(p) && p.t === 'mud') morph(p, 'liq', 5); fx('q'); break;
+    case 'fire+plant': ring('fire', 6, 125, 80, 10); addPatch('fire', x, y, 95, 10); near(210, e => { e.T = 105; e.rt = Math.max(e.rt, 1); }); break;
+    case 'acid+fire+metal': boom(330, 330, 'boom'); ring('fire', 5, 130, 60, 4); break;
+    case 'fire+oil+wind': boom(390, 255, 'boom'); near(390, e => { e.T = 140; e.o = 1; }); break;
+    case 'earth+fire+sound': for (let i = 0; i < 7; i++) explode(x + rnd(-190, 190), y + rnd(-130, 130), 130, 85 * k / (1 + .07 * (G.wv - 1)), u, 'glass'); addPatch('glass', x, y, 90, 12); break;
+    case 'earth+sound+water': near(360, e => { if (!e.d.fly) { e.lq = e.d.boss ? 2 : 4.5; hurt(e, 45 * k, u, .9); } }); addPatch('liq', x, y, 130, 7); ring('liq', 5, 150, 90, 7); fx('q'); break;
+    case 'light+plant+water': all(e => { if (!e.d.fly) e.rt = Math.max(e.rt, e.d.boss ? 1.5 : 4); hurt(e, 55 * k, u, .4); }); addPatch('plant', x, y, 130, 14).big = 1; heal(.06); break;
+    case 'elec+water+wind': all(e => { e.w = 1; }); bolts(30, 62); break;
+    case 'fire+plant+wind': boom(350, 235, 'boom'); break;
+    case 'ice+sound+water': all(e => { e.w = 1; if (e.mat !== 'ice') e.T = -80; }); all(e => shatter(e, u)); all(e => { if (e.mat !== 'ice') { e.fi = 0; e.w = 1; e.T = -80; tryFreeze(e, u); } }); break;
+    case 'elec+metal+water': magnet(x, y, 620, 90 * k, u); all(e => { e.w = Math.min(1, e.w + .6); }); bolts(18, 66); break;
+    case 'acid+elec+metal': magnet(x, y, 420, 40 * k, u); boom(280, 250, 'boom'); addPatch('acid', x, y, 110, 7); break;
+  }
+}
+function heal(f) { G.hp = Math.min(G.mhp, G.hp + G.mhp * f); fx('h', CX, CY - 40); }
+function towerHit(d, raw) { G.hp -= d * (raw ? 1 : DIFF[G.diff].dm); fx('t', Math.round(d)); if (G.hp <= 0) { G.hp = 0; G.ph = 'lose'; G.ver++; } }
+
+// ---------- Đợt quái ----------
+function spawn(k, x, y) {
+  const d = ED[EI[k]], n = Math.max(1, G.U.filter(u => !u.gone).length), w = G.wv, D = DIFF[G.diff];
+  let hp = d.hp * D.hp * (1 + .145 * (w - 1) + (w > WAVES ? .12 * (w - WAVES) ** 1.6 : 0)) * (1 + .26 * (n - 1) + .085 * (n - 1) ** 2); if (d.boss) hp = d.hp * D.hp * (.3 + .7 * n + .12 * (n - 1) ** 2) * (w > WAVES ? 1 + .25 * (w - WAVES) : 1);
+  if (x === undefined) { const a = G.side !== undefined && Math.random() < .55 ? G.side + rnd(-.45, .45) : rnd(6.283), R = 2000; const ca = Math.cos(a), sa = Math.sin(a), t = Math.min(Math.abs((W / 2 + 40) / ca), Math.abs((H / 2 + 40) / sa), R); x = CX + ca * t; y = CY + sa * t; }
+  const e = { id: G.nid++, ty: EI[k], d, mat: d.mat, x, y, hp, mh: hp, ar: d.ar, mar: d.ar, T: d.mat === 'ice' ? -40 : 0, w: d.mat === 'water' ? .7 : 0, o: 0, ac: 0, fz: 0, fi: 0, br: 0, rt: 0, st: 0, met: 0, mu: 0, lq: 0, ru: 0, sc: 0, kx: 0, ky: 0, at: rnd(.6), ph: rnd(6.28), ci: 0, hf: 0 };
+  G.E.push(e); return e;
+}
+function planWave(w) {
+  const n = Math.max(1, G.U.filter(u => !u.gone).length), L = [];
+  let bud = (11 + w * 6.2) * DIFF[G.diff].c * (.62 + .38 * n); if (w % 5 === 0) bud *= .62;
+  const pool = [['wood', 5]]; if (w >= 2) pool.push(['slime', 3], ['fly', 3]); if (w >= 3) pool.push(['iron', 3.2], ['oilbug', 2]); if (w >= 4) pool.push(['crystal', 2.4], ['vine', 2.4]); if (w >= 5) pool.push(['batt', 2.2]); if (w >= 6) pool.push(['lime', 2.6]);
+  const theme = w > 2 && Math.random() < .6 ? pick(pool)[0] : null; let tot = 0; for (const p of pool) { if (p[0] === 'wood') p[1] = Math.max(1.5, 5 - w * .4); if (p[0] === theme) p[1] *= 2.4; tot += p[1]; }
+  while (bud > 0) { let r = rnd(tot), k = 'wood'; for (const p of pool) { r -= p[1]; if (r <= 0) { k = p[0]; break; } } L.push(k); bud -= ED[EI[k]].cost; if (k === 'fly') { L.push('fly', 'fly'); bud -= 1.6; } }
+  return L;
+}
+function startWave() {
+  for (const u of G.U) { while (u.pend > 0) autoPick(u); if (u.cards) takeCard(u, Math.floor(rnd(3))); u.ready = 0; }
+  G.ph = 'wave'; G.wt = G.nwt; G.list = planWave(G.wv); G.spawned = 0; G.total = G.list.length; G.spawnT = .5; G.side = rnd(6.283); G.sideT = 6; G.int = clamp(34 / G.total, .28, 1.7); G.bossDue = G.wv % 5 === 0 ? 5 : 0; G.re = []; G.rt = 0; G.ver++; fx('w', G.wv);
+}
+function endWave() {
+  G.re = []; G.rt = 0;
+  if (G.wv === WAVES && !G.endless) { G.ph = 'win'; G.ver++; fx('W'); return; }
+  G.wv++; toPrep();
+}
+function toPrep() {
+  G.ph = 'prep'; G.tm = 32; G.B = []; G.Q = []; G.hp = Math.min(G.mhp, G.hp + G.mhp * .07); G.en = G.men; const n = clamp(G.U.filter(u => !u.gone).length, 1, 5);
+  const b = BONUS[G.wv]; for (const u of G.U) { u.ready = 0; if (u.gone) continue; if (b) u.pend += b[n]; u.cards = deal(u); }
+  const free = freeEls().length; let need = 0; for (const u of G.U) { if (need + u.pend > free) u.pend = Math.max(0, free - need); need += u.pend; }
+  const r = Math.random(); G.nwt = G.wv < 3 ? 'clear' : r < .3 ? 'clear' : pick(WK.slice(1)); G.ver++; fx('p');
+}
+function deal(u) { const L = CK.slice().sort(() => rnd() - .5); return L.slice(0, 3); }
+function pickEl(u, el) { if (u.pend <= 0 || !freeEls().includes(el)) return false; u.els.push(el); u.pend--; if (u.els.length === 1) u.sel = 0; G.ver++; return true; }
+function autoPick(u) { const f = freeEls(); if (!f.length) { u.pend = 0; return; } const pr = f.filter(e => ['fire', 'water', 'ice', 'elec', 'metal', 'earth', 'light'].includes(e)); pickEl(u, pick(pr.length ? pr : f)); }
+function takeCard(u, i) {
+  if (!u.cards || !u.cards[i]) return; const c = u.cards[i]; u.cards = null; u.got.push(c);
+  if (c === 'dmg') u.dmg *= 1.2; if (c === 'rate') u.rate *= 1.16; if (c === 'area') u.area *= 1.15; if (c === 'stat') u.stat *= 1.28; if (c === 'pen') u.pen = Math.min(.9, u.pen + .3); if (c === 'rx') u.rx *= 1.3; if (c === 'thrift') u.thrift *= .82;
+  if (c === 'fuse') G.fuse *= 1.22; if (c === 'en') { G.men += 20; G.en += 20; G.regen *= 1.12; } if (c === 'heal') heal(.28); if (c === 'wall') { G.mhp += 150; G.hp += 150; } if (c === 'cool') G.cool *= .8; G.ver++;
+}
+
+// ---------- Một bước thời gian ----------
+function step(dt) {
+  if (!G || G.ph === 'win' || G.ph === 'lose') return; G.t += dt; const n = Math.max(1, G.U.filter(u => !u.gone).length); G.pf = [1.85, 1.85, 1.28, 1, 1, 1][n];
+  if (G.ph === 'prep') {
+    G.tm -= dt; const act = G.U.filter(u => !u.gone); if (G.tm <= 0 || (act.length && act.every(u => u.ready && !u.pend && !u.cards))) startWave();
+  }
+  G.en = Math.min(G.men, G.en + (2.2 + 4.3 * n) * G.regen * dt); if (G.rc > 0) G.rc = Math.max(0, G.rc - dt);
+  if (G.re.length) { G.rt -= dt; if (G.rt <= 0) { if (G.re.length >= 2) fuse(G.U.find(u => u.slot === G.rby)); else { G.re = []; G.en = Math.min(G.men, G.en + 6); } } }
+  if (G.wt === 'rain' && G.ph === 'wave') G.tw = Math.min(.6, G.tw + dt * .05); else G.tw = Math.max(0, G.tw - dt * .07);
+  if (G.wt === 'quake' && G.ph === 'wave') { G.quakeT -= dt; if (G.quakeT <= 0) { G.quakeT = rnd(7, 11); fx('q'); for (const p of G.P.slice()) if (live(p)) { if (p.t === 'mud') { morph(p, 'liq', 4); react('liq', p.x, p.y); } else if (p.t === 'glass') breakGlass(p); } for (const e of G.E) if (e.fz > 0) shatter(e, null); } }
+  // người chơi bắn
+  for (const u of G.U) { u.cd -= dt; if (u.dry > 0) u.dry -= dt; const el = u.els[u.sel]; if (!el || !u.on || u.gone || G.ph !== 'wave') { if (u.cd < 0) u.cd = 0; continue; } let g = 0; while (u.cd <= 0 && g++ < 3) { if (shoot(u, el, dt)) u.cd += 1 / (EL[el].rate * u.rate); else u.cd = .12; } }
+  // đạn bay
+  for (const b of G.B) {
+    const sp = hyp(b.vx, b.vy), st = Math.ceil(sp * dt / 18); for (let i = 0; i < st && !b.dead; i++) {
+      b.x += b.vx * dt / st; b.y += b.vy * dt / st; b.left -= sp * dt / st;
+      for (const e of G.E) { if (e.dead || b.hit.includes(e.id) || hyp(e.x - b.x, e.y - b.y) > e.d.r + b.r) continue; b.hit.push(e.id); affect(e, b.el, b.dmg, b.u, 'shot'); if (b.el === 'water') knock(e, CX, CY, 15); if (--b.pc <= 0) { b.dead = 1; break; } }
+      if (b.left <= 0) b.dead = 1;
+    }
+    if (b.dead) { fx('x', b.id, EL[b.el].i, Math.round(b.x), Math.round(b.y)); if (b.x > 0 && b.x < W && b.y > 0 && b.y < H) { const used = touch(b.el, b.x, b.y, 20, b.u, 0); if (!used) { if (b.el === 'water' && Math.random() < .3) addPatch('water', b.x, b.y, 38, 7); if (b.el === 'metal' && Math.random() < .12) addPatch('scrap', b.x, b.y, 28, 8); if (b.el === 'ice' && Math.random() < .12) addPatch('ice', b.x, b.y, 32, 4); } } }
+  }
+  G.B = G.B.filter(b => !b.dead);
+  for (const q of G.Q) { q.t -= dt; if (q.t <= 0) land(q); } G.Q = G.Q.filter(q => q.t > 0);
+  stepPatches(dt); stepEnemies(dt);
+  if (G.ph === 'wave') {
+    G.spawnT -= dt; G.sideT -= dt; if (G.sideT <= 0) { G.sideT = rnd(6, 10); G.side = rnd(6.283); }
+    if (G.bossDue > 0) { G.bossDue -= dt; if (G.bossDue <= 0) { spawn(G.wv % 10 === 0 ? 'boss2' : 'boss1'); fx('B', G.wv % 10 === 0 ? 1 : 0); G.bossDue = 0; G.ver++; } }
+    while (G.spawnT <= 0 && G.list.length && G.E.length < 130) { spawn(G.list.pop()); G.spawned++; G.spawnT += G.int; }
+    if (!G.list.length && !G.E.length && !(G.bossDue > 0)) endWave();
+  }
+}
+function stepPatches(dt) {
+  G.t4 += dt; const tick = G.t4 >= .3; if (tick) G.t4 = 0; const rate = G.wt === 'sun' ? 1.6 : 1;
+  for (const p of G.P) {
+    if (p.hid > 0) { p.hid -= dt; continue; }
+    if (!p.perm) { const wl = p.t === 'water' || p.t === 'mud'; p.l -= dt * (wl ? (G.wt === 'rain' ? .5 : rate) : p.t === 'fire' && G.wt === 'rain' ? 1.7 : 1); } else { p.h = Math.max(0, p.h - dt * .1); p.r += (p.pr - p.r) * dt * .2; }
+    if (p.c > 0) p.c -= dt; if (p.vx || p.vy) { p.x = clamp(p.x + p.vx * dt, 0, W); p.y = clamp(p.y + p.vy * dt, 0, H); if (p.t !== 'storm') { p.vx *= 1 - dt * .8; p.vy *= 1 - dt * .8; } }
+    if (tick && p.t === 'fire') for (const o of G.P.slice()) { if (o === p || !live(o) || hyp(o.x - p.x, o.y - p.y) > (o.r + p.r) * .85) continue; if (o.t === 'oil' || o.t === 'plant') { if (Math.random() < (G.wt === 'gale' ? .6 : .35)) touch('fire', o.x, o.y, 2, p.u, 0); } else if (o.t === 'gas') blastGas(o, o.u); else if (o.t === 'dust') blastDust(o, o.u); else if (o.t === 'ice') { o.h += .1; if (o.h > .5) morph(o, 'water', 7); } else if (o.t === 'sand') { o.h += .05; if (o.h > .8) { morph(o, 'glass', 14); react('glass', o.x, o.y); } } }
+    if (tick && p.t === 'water' && p.c > 0) for (const o of G.P) if (o !== p && live(o) && o.t === 'water' && o.c <= 0 && hyp(o.x - p.x, o.y - p.y) < (o.r + p.r) * .95) { o.c = p.c * .7; o.u = p.u; }
+    if (tick && p.t === 'scrap') { for (const o of G.P) if (live(o) && o.t === 'acid' && hyp(o.x - p.x, o.y - p.y) < o.r + p.r) { morph(p, 'gas', 8, 84); react('h2', p.x, p.y, o.u); break; } }
+    if (p.l <= 0) p.dead = 1;
+  }
+  G.P = G.P.filter(p => !p.dead || p.perm); for (const p of G.P) if (p.perm) p.dead = 0;
+}
+function stepEnemies(dt) {
+  const heavy = e => e.mat === 'stone' || e.mat === 'metal';
+  for (const e of G.E) {
+    if (e.dead) continue; const d = e.d; let sp = d.sp, dot = 0;
+    for (const k of ['fz', 'fi', 'br', 'rt', 'st', 'met', 'mu', 'lq', 'ru', 'sc']) if (e[k] > 0) e[k] = Math.max(0, e[k] - dt);
+    if (d.k === 'boss2') { e.ci -= dt; if (e.ci <= 0) { e.ci = 9; e.mi = ((e.mi || 0) + 1) % BOSSM.length; e.mat = BOSSM[e.mi]; e.ar = e.mat === 'metal' ? 170 : e.mat === 'stone' ? 200 : e.mat === 'ice' ? 80 : 30; e.T = e.mat === 'ice' ? -40 : 0; e.w = e.mat === 'water' ? .7 : 0; e.o = 0; fx('M', MATS.indexOf(e.mat), Math.round(e.x), Math.round(e.y)); for (let i = 0; i < 2; i++) spawn({ metal: 'iron', water: 'slime', stone: 'wood', ice: 'crystal', plant: 'vine', oil: 'oilbug' }[e.mat], e.x + rnd(-70, 70), e.y + rnd(-70, 70)); } }
+    if (d.k === 'boss1') { e.ci -= dt; if (e.ci <= 0) { e.ci = 8; for (let i = 0; i < 2; i++) spawn('wood', e.x + rnd(-60, 60), e.y + rnd(-60, 60)); } }
+    for (const p of G.P) {
+      if (!live(p)) continue; const air = p.t === 'steam' || p.t === 'storm' || p.t === 'dust'; if (d.fly && !air) continue; if (hyp(p.x - e.x, p.y - e.y) > p.r + d.r * .3) continue;
+      switch (p.t) {
+        case 'water': e.w = Math.min(1, e.w + dt * .9); if (e.mat === 'metal') e.ru = 1; if (p.c > 0 && e.mat !== 'batt') { dot += 46; e.st = Math.max(e.st, d.boss ? 0 : .06); } else if (p.c > 0) e.hp = Math.min(e.mh, e.hp + 20 * dt); if (e.T > 50) steamBurst(e, p.u); break;
+        case 'oil': e.o = Math.min(1, e.o + dt); sp *= .78; break;
+        case 'fire': if (e.T < -35 && e.mat !== 'ice') crack(e, p.u); e.T = Math.min(160, e.T + (e.mat === 'water' ? 25 : 62) * dt); dot += (p.oily ? 20 : 15) * (e.mat === 'wood' || e.mat === 'plant' || e.mat === 'ice' ? 1.5 : e.mat === 'stone' ? .5 : 1); break;
+        case 'mud': sp *= d.boss ? .75 : .45; e.w = Math.min(.8, e.w + dt * .3); break;
+        case 'ice': if (e.mat !== 'ice') { e.T = Math.max(-80, e.T - 34 * dt); sp *= .72; tryFreeze(e, p.u); } break;
+        case 'steam': dot += 13; break;
+        case 'sand': sp *= .85; if (e.w > .5) { e.mu = .5; } break;
+        case 'storm': e.ar = Math.max(0, e.ar - 22 * dt); dot += 13; sp *= .8; break;
+        case 'plant': if (e.mat === 'plant') { e.hp = Math.min(e.mh, e.hp + 6 * dt); break; } sp *= d.boss ? .75 : p.big2 ? .15 : p.big ? .25 : .42; dot += p.big2 ? 14 : p.big ? 9 : 4; break;
+        case 'acid': e.ac = Math.min(1, e.ac + dt); break;
+        case 'glass': dot += 7; break;
+        case 'liq': if (heavy(e)) e.lq = Math.max(e.lq, .3); sp *= d.boss ? .5 : .15; dot += 8; break;
+        case 'scrap': dot += 3; e.met = Math.max(e.met, 1); break;
+      }
+    }
+    if (G.wt === 'rain') e.w = Math.min(1, e.w + dt * .22); else e.w = Math.max(e.mat === 'water' ? .65 : 0, e.w - dt * (G.wt === 'sun' ? .14 : .07));
+    const flam = e.o > 0 || e.mat === 'wood' || e.mat === 'plant' || e.mat === 'oil';
+    e.bu = e.T > 58 && e.w < .5 ? 1 : 0; if (e.bu) { dot += 9 + (e.o > 0 ? 20 : 0) + (flam ? 9 : 0); if (flam) { e.T = Math.min(160, e.T + 9 * dt); } e.o = Math.max(0, e.o - dt * .15); }
+    if (e.ac > 0) { dot += (e.mat === 'stone' ? 26 : 9) * e.ac; e.ar = Math.max(0, e.ar - 24 * dt * e.ac); e.ac = Math.max(0, e.ac - dt * .16); }
+    if (e.ru > 0) e.ar = Math.max(0, e.ar - 9 * dt); if (e.lq > 0) dot += d.boss ? 40 : heavy(e) ? e.mh * .17 : 9;
+    if (e.mat === 'plant' && e.w > .3 && !e.bu) e.hp = Math.min(e.mh, e.hp + 5 * dt);
+    const T0 = e.mat === 'ice' ? -40 : G.wt === 'cold' ? -18 : 0; if (!(e.bu && flam)) e.T += (T0 - e.T) * dt * .22; if (e.T < -20 && e.mat !== 'ice') sp *= .72;
+    if (dot) { hurt(e, dot * dt * (1 + .07 * (G.wv - 1)), e.lu, .5, 1); if (e.dead) continue; } e.dt = dot;
+    if (e.mu > 0) sp *= .55; if (e.lq > 0) sp *= .15; if (e.rt > 0 && !d.fly) sp *= d.boss ? .5 : .04; if (e.fz > 0 || e.st > 0) sp = 0; if (d.fly && G.wt === 'gale') sp *= 1.25;
+    const dx = CX - e.x, dy = CY - e.y, ds = hyp(dx, dy) || 1, stop = d.k === 'crystal' ? 300 : TR + d.r + 2;
+    e.x += e.kx * dt; e.y += e.ky * dt; const f = Math.exp(-dt * 4.2); e.kx *= f; e.ky *= f;
+    if (ds > stop) { const wob = d.fly ? Math.sin(G.t * 3 + e.ph) * .6 : Math.sin(G.t * .7 + e.ph) * .18; const ca = dx / ds, sa = dy / ds; e.x += (ca - sa * wob) * sp * dt; e.y += (sa + ca * wob) * sp * dt; }
+    else if (e.fz <= 0 && e.st <= 0) { e.at -= dt; if (e.at <= 0) { e.at = d.k === 'crystal' ? 2.6 : 1; if (d.k === 'crystal') fx('y', Math.round(e.x), Math.round(e.y)); else fx('a', e.id); towerHit(d.dmg * (1 + .05 * (G.wv - 1))); if (e.mat === 'water') G.tw = Math.min(1, G.tw + .12); } }
+    e.x = clamp(e.x, -70, W + 70); e.y = clamp(e.y, -70, H + 70);
+  }
+  // tách nhau ra cho khỏi chồng
+  const E = G.E; for (let i = 0; i < E.length; i++) for (let j = i + 1; j < E.length; j++) { const a = E[i], b = E[j]; if (a.dead || b.dead || !!a.d.fly !== !!b.d.fly) continue; const m = (a.d.r + b.d.r) * .82, x = b.x - a.x, y = b.y - a.y; if (Math.abs(x) > m || Math.abs(y) > m) continue; const d = hyp(x, y) || 1; if (d < m) { const k = (m - d) * .25, wa = b.d.r / (a.d.r + b.d.r); a.x -= x / d * k * wa * 2; a.y -= y / d * k * wa * 2; b.x += x / d * k * (1 - wa) * 2; b.y += y / d * k * (1 - wa) * 2; } }
+  G.E = E.filter(e => !e.dead);
+}
+
+// ---------- Đồng đội máy ----------
+function botStep(u) {
+  if (G.ph === 'prep') { if (u.pend > 0) autoPick(u); if (u.cards) takeCard(u, Math.floor(rnd(3))); u.ready = 1; u.on = 0; return; }
+  if (!G.E.length) { u.on = 0; return; } let b = null, bd = 1e9; for (const e of G.E) { const d = hyp(e.x - CX, e.y - CY) + (e.id * 37 % 90) * (u.slot % 2); if (d < bd) { bd = d; b = e; } }
+  u.ax += (b.x + rnd(-25, 25) - u.ax) * .35; u.ay += (b.y + rnd(-25, 25) - u.ay) * .35; u.on = G.en > 18 ? 1 : 0; u.bt = (u.bt || 0) - .1; if (u.bt <= 0) { u.bt = rnd(1.4, 3.2); u.sel = Math.floor(rnd(u.els.length)); }
+  if (G.rc > 0 || bd > 430) return; const human = G.U.some(v => !v.bot && !v.gone);
+  if (!G.re.length && (human || G.en < 45 || Math.random() > .05)) return; if (G.re.length && (G.en < 14 || Math.random() > .12)) return;
+  const i = u.els.findIndex(e => !G.re.includes(e) && FUK.some(k => { const s = k.split('+'); return s.includes(e) && G.re.every(r => s.includes(r)); })); if (i >= 0 && (G.re.length < 2 || Math.random() < .5)) { u.sel = i; feed(u); }
+}
+
+// ===== 2. HÌNH VẼ =====
+const GLY = {
+  fire: { f: 'M12 2c1 4 5.5 6 5.5 11.5A5.7 5.7 0 0 1 12 21.5a5.7 5.7 0 0 1-5.5-6c0-3 1.7-4.300 2.200-6.700 1.300.7 2 1.700 2.200 2.900C12.600 9 12.800 5.500 12 2z' },
+  water: { f: 'M12 2.500c3.500 4.700 6.300 8 6.300 11.800a6.300 6.300 0 0 1-12.600 0C5.700 10.500 8.500 7.200 12 2.500z' },
+  ice: { s: 'M12 2v20M3.300 7l17.400 10M20.700 7 3.300 17M9 3.500l3 2.700 3-2.700M9 20.500l3-2.700 3 2.700M3 11l3.700-1.500L6 5.600M21 13l-3.700 1.500.7 3.900M21 11l-3.700-1.500.7-3.900M3 13l3.700 1.500-.7 3.900' },
+  elec: { f: 'M14 1.500 4.500 13.500h6L9 22.500l10-13h-6.300z' },
+  wind: { s: 'M2.500 9h11.500a3 3 0 1 0-3-3M2.500 13h16a3 3 0 1 1-3 3M2.500 17h7.500a2.500 2.500 0 1 1-2.500 2.500' },
+  earth: { f: 'M1.500 20 9 7l4 6 2.500-3.500L22.500 20z' },
+  oil: { f: 'M6 3h12v2.500l-1 1V11h1v2h-1v4.500l1 1V21H6v-2.500l1-1V13H6v-2h1V6.500l-1-1z' },
+  metal: { f: 'M7 3h10l5 9-5 9H7l-5-9zm5 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z' },
+  acid: { f: 'M9 2h6v2h-1v5l6 10.200A1.900 1.900 0 0 1 18.400 22H5.600A1.900 1.900 0 0 1 4 19.200L10 9V4H9z' },
+  plant: { f: 'M20.500 3C11 3 4.500 7 4.500 14c0 1.300.3 2.500.8 3.500L3 21l1.700 1L7 18.800C15 20.500 21 14 20.500 3z' },
+  light: { f: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z', s: 'M12 1.500v3M12 19.500v3M1.500 12h3M19.500 12h3M4.600 4.600l2.100 2.100M17.300 17.300l2.100 2.100M19.400 4.600l-2.100 2.100M6.700 17.300l-2.100 2.100' },
+  sound: { f: 'M3 9h4l5-4.500v15L7 15H3z', s: 'M15.500 8.500c2 2 2 5 0 7M18.500 5.500c3.800 3.700 3.800 9.300 0 13' }
+};
+const gsvg = (k, c = 'currentColor') => `<svg viewBox="0 0 24 24" aria-hidden="true">${GLY[k].f ? `<path fill-rule="evenodd" fill="${c}" d="${GLY[k].f}"/>` : ''}${GLY[k].s ? `<path fill="none" stroke="${c}" stroke-width="2.100" stroke-linecap="round" stroke-linejoin="round" d="${GLY[k].s}"/>` : ''}</svg>`;
+for (const k of EK) { const g = GLY[k]; if (g.f) g.pf = new Path2D(g.f); if (g.s) g.ps = new Path2D(g.s); }
+function glyph(c, k, x, y, s, col) { const g = GLY[k]; c.save(); c.translate(x - s / 2, y - s / 2); c.scale(s / 24, s / 24); c.fillStyle = c.strokeStyle = col; c.lineWidth = 2.1; c.lineCap = c.lineJoin = 'round'; if (g.pf) c.fill(g.pf, 'evenodd'); if (g.ps) c.stroke(g.ps); c.restore(); }
+
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const SP = {}; const SS = 2.2;
+function sprite(key, r, draw) { if (SP[key]) return SP[key]; const s = Math.ceil(r * 3.4 * SS), c = mk(s, s), x = c.getContext('2d'); x.translate(s / 2, s / 2); x.scale(SS, SS); x.lineJoin = x.lineCap = 'round'; draw(x, r); return SP[key] = c; }
+const poly = (c, pts) => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); };
+const grd = (c, x0, y0, x1, y1, a, b) => { const g = c.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, a); g.addColorStop(1, b); return g; };
+function eyes(c, x, y, s, gap, col = '#fff', pup = '#1c1a22', angry = 1) {
+  for (const k of [-1, 1]) { c.fillStyle = col; c.beginPath(); c.ellipse(x + k * gap, y, s, s * 1.15, 0, 0, 7); c.fill(); c.fillStyle = pup; c.beginPath(); c.arc(x + k * gap + s * .25, y + s * .2, s * .52, 0, 7); c.fill(); if (angry) { c.strokeStyle = pup; c.lineWidth = s * .5; c.beginPath(); c.moveTo(x + k * gap * 1.9, y - s * 1.5); c.lineTo(x + k * gap * .25, y - s * .75); c.stroke(); } }
+}
+const OUT = '#1d1519';
+const DRAW = {
+  wood(c, r) {
+    c.strokeStyle = '#4a2b18'; c.lineWidth = r * .28; c.beginPath(); c.moveTo(-r * .4, r * .7); c.lineTo(-r * .45, r * 1.1); c.moveTo(r * .4, r * .7); c.lineTo(r * .45, r * 1.1); c.moveTo(-r * .7, 0); c.lineTo(-r * 1.15, r * .35); c.moveTo(r * .7, 0); c.lineTo(r * 1.2, -r * .25); c.stroke();
+    c.fillStyle = grd(c, -r, 0, r, 0, '#b97a45', '#6e4024'); c.strokeStyle = OUT; c.lineWidth = 1.6; c.beginPath(); c.roundRect(-r * .75, -r * .8, r * 1.5, r * 1.65, r * .3); c.fill(); c.stroke();
+    c.strokeStyle = '#5b3219'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(-r * .5, r * .2); c.lineTo(-r * .45, r * .7); c.moveTo(r * .05, r * .35); c.lineTo(0, r * .75); c.moveTo(r * .5, r * .1); c.lineTo(r * .48, r * .6); c.stroke();
+    c.fillStyle = '#e9bd84'; c.strokeStyle = OUT; c.lineWidth = 1.5; c.beginPath(); c.ellipse(0, -r * .8, r * .75, r * .33, 0, 0, 7); c.fill(); c.stroke(); c.strokeStyle = '#b07a45'; c.lineWidth = 1; for (const k of [.48, .24]) { c.beginPath(); c.ellipse(0, -r * .8, r * k, r * k * .42, 0, 0, 7); c.stroke(); }
+    c.fillStyle = '#6fae43'; c.beginPath(); c.ellipse(r * .35, -r * 1.25, r * .32, r * .15, -.7, 0, 7); c.fill(); eyes(c, 0, -r * .12, r * .19, r * .3);
+  },
+  iron(c, r) {
+    c.fillStyle = '#3a4149'; for (const k of [-1, 1]) { c.beginPath(); c.roundRect(k * r * .42 - r * .2, r * .6, r * .4, r * .5, 3); c.fill(); }
+    c.fillStyle = grd(c, -r, -r, r, r, '#dfe6ec', '#68747f'); c.strokeStyle = OUT; c.lineWidth = 1.7; c.beginPath(); c.moveTo(-r * .85, r * .8); c.lineTo(-r * .85, -r * .2); c.arc(0, -r * .2, r * .85, Math.PI, 0); c.lineTo(r * .85, r * .8); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#20252b'; c.beginPath(); c.roundRect(-r * .62, -r * .3, r * 1.24, r * .34, 4); c.fill(); c.fillStyle = '#ff5a36'; c.beginPath(); c.arc(-r * .22, -r * .13, r * .1, 0, 7); c.arc(r * .3, -r * .13, r * .1, 0, 7); c.fill();
+    c.strokeStyle = '#4d5862'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(0, r * .05); c.lineTo(0, r * .8); c.moveTo(-r * .85, r * .35); c.lineTo(r * .85, r * .35); c.stroke(); c.fillStyle = '#4d5862'; for (const k of [-.65, -.25, .25, .65]) { c.beginPath(); c.arc(k * r, r * .55, r * .06, 0, 7); c.fill(); }
+    c.fillStyle = '#d4402c'; c.beginPath(); c.moveTo(0, -r * 1.05); c.quadraticCurveTo(-r * .75, -r * 1.65, -r * .9, -r * .95); c.quadraticCurveTo(-r * .4, -r * 1.2, 0, -r * .95); c.fill(); c.strokeStyle = OUT; c.lineWidth = 1.2; c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(-r * .42, -r * .65, r * .24, r * .1, -.6, 0, 7); c.fill();
+  },
+  slime(c, r) {
+    c.fillStyle = grd(c, 0, -r, 0, r, '#86d6ff', '#2179cf'); c.strokeStyle = '#123f78'; c.lineWidth = 1.7; c.beginPath(); c.moveTo(0, -r * 1.15); c.bezierCurveTo(r * .5, -r * .6, r * 1.1, -r * .1, r * 1.05, r * .5); c.bezierCurveTo(r, r * 1.05, -r, r * 1.05, -r * 1.05, r * .5); c.bezierCurveTo(-r * 1.1, -r * .1, -r * .5, -r * .6, 0, -r * 1.15); c.fill(); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.ellipse(-r * .4, -r * .25, r * .14, r * .3, .5, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.28)'; c.beginPath(); c.arc(r * .5, r * .55, r * .16, 0, 7); c.arc(r * .1, r * .7, r * .09, 0, 7); c.fill(); eyes(c, 0, r * .15, r * .2, r * .34, '#fff', '#0e2c55', 0); c.strokeStyle = '#0e2c55'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, r * .5, r * .2, .2, 2.9); c.stroke();
+  },
+  lime(c, r) {
+    c.strokeStyle = OUT; c.lineWidth = 1.7; c.fillStyle = '#a99c86'; for (const k of [-1, 1]) { poly(c, [[k * r * .75, -r * .2], [k * r * 1.25, r * .05], [k * r * 1.3, r * .6], [k * r * .85, r * .65]]); c.fill(); c.stroke(); }
+    c.fillStyle = grd(c, -r, -r, r, r, '#f0e7d3', '#9b8d76'); poly(c, [[-r * .5, -r], [r * .35, -r * 1.05], [r * .85, -r * .5], [r * .95, r * .3], [r * .6, r], [-r * .55, r], [-r * .95, r * .35], [-r * .85, -r * .45]]); c.fill(); c.stroke();
+    c.fillStyle = 'rgba(70,55,40,.22)'; poly(c, [[r * .35, -r * 1.05], [r * .85, -r * .5], [r * .95, r * .3], [r * .6, r], [r * .25, r], [r * .45, 0]]); c.fill(); c.strokeStyle = '#6d6150'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-r * .5, r * .35); c.lineTo(-r * .15, r * .55); c.lineTo(-r * .2, r); c.moveTo(-r * .3, -r); c.lineTo(-r * .1, -r * .65); c.lineTo(-r * .3, -r * .45); c.stroke();
+    c.fillStyle = '#4c4337'; c.beginPath(); c.roundRect(-r * .55, -r * .3, r * 1.05, r * .33, r * .1); c.fill(); c.fillStyle = '#ffce5a'; c.beginPath(); c.arc(-r * .25, -r * .13, r * .11, 0, 7); c.arc(r * .22, -r * .13, r * .11, 0, 7); c.fill(); c.fillStyle = '#8aa55a'; c.beginPath(); c.ellipse(r * .1, -r * 1, r * .4, r * .13, .05, 0, 7); c.fill();
+  },
+  crystal(c, r) {
+    c.strokeStyle = '#2b6c8d'; c.lineWidth = 1.4; const sh = (x, y, w, h, a) => { c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = '#d9f8ff'; poly(c, [[0, -h], [w, -h * .45], [w * .8, h * .5], [0, h * .6]]); c.fill(); c.fillStyle = '#7fcfe8'; poly(c, [[0, -h], [-w, -h * .45], [-w * .8, h * .5], [0, h * .6]]); c.fill(); poly(c, [[0, -h], [w, -h * .45], [w * .8, h * .5], [0, h * .6], [-w * .8, h * .5], [-w, -h * .45]]); c.stroke(); c.restore(); };
+    sh(-r * .6, r * .2, r * .3, r * .85, -.6); sh(r * .6, r * .2, r * .3, r * .9, .6); sh(0, r * .1, r * .52, r * 1.35, 0); c.fillStyle = '#123f57'; c.beginPath(); c.ellipse(0, r * .05, r * .3, r * .22, 0, 0, 7); c.fill(); c.fillStyle = '#7ff3ff'; c.beginPath(); c.arc(0, r * .05, r * .13, 0, 7); c.fill();
+  },
+  fly(c, r) { c.fillStyle = grd(c, 0, -r, 0, r, '#8d7a68', '#4a3c38'); c.strokeStyle = OUT; c.lineWidth = 1.4; c.beginPath(); c.ellipse(0, r * .15, r * .68, r * .85, 0, 0, 7); c.fill(); c.stroke(); c.strokeStyle = '#d8c08f'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-r * .5, r * .35); c.quadraticCurveTo(0, r * .55, r * .5, r * .35); c.moveTo(-r * .38, r * .7); c.quadraticCurveTo(0, r * .85, r * .38, r * .7); c.stroke(); for (const k of [-1, 1]) { c.fillStyle = '#d8351f'; c.strokeStyle = OUT; c.lineWidth = 1.2; c.beginPath(); c.ellipse(k * r * .42, -r * .42, r * .38, r * .42, 0, 0, 7); c.fill(); c.stroke(); c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(k * r * .42 - r * .1, -r * .55, r * .09, 0, 7); c.fill(); } },
+  oilbug(c, r) {
+    c.strokeStyle = OUT; c.lineWidth = r * .15; for (const k of [-1, 1]) for (const j of [-.2, .3, .75]) { c.beginPath(); c.moveTo(k * r * .6, r * j); c.lineTo(k * r * 1.15, r * (j + .25)); c.stroke(); } c.fillStyle = grd(c, -r, -r, r, r, '#6c4a86', '#1e1228'); c.lineWidth = 1.6; c.beginPath(); c.ellipse(0, r * .1, r * .92, r * .95, 0, 0, 7); c.fill(); c.stroke();
+    c.strokeStyle = '#0f0916'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, -r * .5); c.lineTo(0, r * 1.02); c.stroke(); c.fillStyle = 'rgba(120,230,210,.45)'; c.beginPath(); c.ellipse(-r * .45, -r * .1, r * .14, r * .42, .35, 0, 7); c.fill(); c.fillStyle = 'rgba(255,140,190,.4)'; c.beginPath(); c.ellipse(r * .42, r * .35, r * .12, r * .35, -.3, 0, 7); c.fill(); c.fillStyle = '#2b1b36'; c.strokeStyle = OUT; c.beginPath(); c.ellipse(0, -r * .7, r * .5, r * .34, 0, 0, 7); c.fill(); c.stroke(); eyes(c, 0, -r * .72, r * .15, r * .24, '#ffd84a', '#1c1a22', 0);
+  },
+  batt(c, r) {
+    c.strokeStyle = OUT; c.lineWidth = r * .15; for (const k of [-1, 1]) for (const j of [.3, .75]) { c.beginPath(); c.moveTo(k * r * .5, r * j); c.lineTo(k * r * 1, r * (j + .3)); c.stroke(); } c.lineWidth = 1.6; c.fillStyle = '#c9ced3'; c.beginPath(); c.roundRect(-r * .25, -r * 1.25, r * .5, r * .35, 3); c.fill(); c.stroke(); c.fillStyle = grd(c, -r, 0, r, 0, '#3c4650', '#15191e'); c.beginPath(); c.roundRect(-r * .7, -r, r * 1.4, r * 1.95, r * .22); c.fill(); c.stroke(); c.fillStyle = '#e0913d'; c.beginPath(); c.roundRect(-r * .7, -r, r * 1.4, r * .55, [r * .22, r * .22, 0, 0]); c.fill(); c.stroke(); glyph(c, 'elec', 0, r * .48, r * .8, '#ffe14a'); eyes(c, 0, -r * .2, r * .17, r * .29, '#ffe9a0');
+  },
+  vine(c, r) {
+    c.strokeStyle = '#4b6b2b'; c.lineWidth = r * .2; c.beginPath(); c.moveTo(-r * .3, r * .5); c.quadraticCurveTo(-r * .7, r * .9, -r * .5, r * 1.1); c.moveTo(r * .3, r * .5); c.quadraticCurveTo(r * .7, r * .9, r * .5, r * 1.1); c.moveTo(r * .7, 0); c.quadraticCurveTo(r * 1.4, -r * .1, r * 1.15, -r * .6); c.moveTo(-r * .7, 0); c.quadraticCurveTo(-r * 1.3, r * .2, -r * 1.2, r * .5); c.stroke();
+    const L = [[-.5, -.45, .55], [.5, -.45, .55], [0, -.75, .55], [-.65, .2, .5], [.65, .2, .5], [0, .05, .8]]; c.fillStyle = '#1f6b3a'; c.beginPath(); for (const l of L) { c.moveTo(l[0] * r + l[2] * r + 1.5, l[1] * r); c.arc(l[0] * r, l[1] * r, l[2] * r + 1.5, 0, 7); } c.fill(); c.fillStyle = '#4fae4b'; c.beginPath(); for (const l of L) { c.moveTo(l[0] * r + l[2] * r, l[1] * r); c.arc(l[0] * r, l[1] * r, l[2] * r, 0, 7); } c.fill(); c.fillStyle = '#8fd45f'; c.beginPath(); c.arc(-r * .5, -r * .6, r * .28, 0, 7); c.arc(-r * .05, -r * .95, r * .26, 0, 7); c.fill();
+    c.fillStyle = '#ff7fa8'; for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(r * .5 + Math.cos(i * 1.257) * r * .17, -r * .8 + Math.sin(i * 1.257) * r * .17, r * .13, 0, 7); c.fill(); } c.fillStyle = '#ffe14a'; c.beginPath(); c.arc(r * .5, -r * .8, r * .1, 0, 7); c.fill(); eyes(c, 0, 0, r * .2, r * .32); c.strokeStyle = '#123'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, r * .6, r * .22, 3.5, 5.9); c.stroke();
+  },
+  boss1(c, r) {
+    c.strokeStyle = OUT; c.lineWidth = 2; c.fillStyle = '#2c3138'; for (const k of [-1, 1]) { c.beginPath(); c.roundRect(k * r * .78 - r * .24, -r * .8, r * .48, r * 1.75, r * .18); c.fill(); c.stroke(); c.strokeStyle = '#59636e'; for (let i = 0; i < 8; i++) { c.beginPath(); c.moveTo(k * r * .78 - r * .2, -r * .65 + i * r * .2); c.lineTo(k * r * .78 + r * .2, -r * .65 + i * r * .2); c.stroke(); } c.strokeStyle = OUT; }
+    c.fillStyle = grd(c, -r, -r, r, r, '#c8d0d7', '#5f6b77'); poly(c, [[-r * .6, -r * .75], [r * .6, -r * .75], [r * .72, r * .5], [r * .45, r * .9], [-r * .45, r * .9], [-r * .72, r * .5]]); c.fill(); c.stroke(); c.fillStyle = '#d4402c'; poly(c, [[-r * .66, r * .1], [r * .67, r * .1], [r * .69, r * .32], [-r * .69, r * .32]]); c.fill(); c.fillStyle = grd(c, -r * .5, -r * .6, r * .5, r * .3, '#eef2f5', '#7d8994'); c.beginPath(); c.arc(0, -r * .15, r * .46, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#20252b'; c.beginPath(); c.roundRect(-r * .34, -r * .3, r * .68, r * .2, 4); c.fill(); c.fillStyle = '#ff5a36'; c.beginPath(); c.arc(-r * .14, -r * .2, r * .07, 0, 7); c.arc(r * .14, -r * .2, r * .07, 0, 7); c.fill();
+    c.fillStyle = '#5f6b77'; c.beginPath(); c.roundRect(-r * .11, r * .1, r * .22, r * 1.05, 4); c.fill(); c.stroke(); c.fillStyle = '#39424b'; for (const a of [-.62, .62]) for (const b of [-.55, .7]) { c.beginPath(); c.arc(a * r * .8, b * r, r * .05, 0, 7); c.fill(); }
+  }
+};
+DRAW.mini = DRAW.slime;
+const MC = { metal: ['#dfe6ec', '#68747f'], water: ['#86d6ff', '#2179cf'], stone: ['#f0e7d3', '#9b8d76'], ice: ['#e6fbff', '#74c4e2'], plant: ['#8fd45f', '#2c7a3c'], oil: ['#7d5a98', '#22142e'], wood: ['#b97a45', '#6e4024'], flesh: ['#8d7a68', '#4a3c38'], batt: ['#dddddd', '#333a40'] };
+function drawBoss2(c, r, m) {
+  const [a, b] = MC[m]; c.strokeStyle = OUT; c.lineWidth = 2; for (let i = 0; i < 8; i++) { const t = i / 8 * 6.283 + .2, x = Math.cos(t) * r * 1.05, y = Math.sin(t) * r * 1.02; c.save(); c.translate(x, y); c.rotate(t + 1.57); c.fillStyle = grd(c, -r * .2, 0, r * .2, 0, a, b); poly(c, [[0, -r * .42], [r * .24, r * .05], [r * .12, r * .3], [-r * .12, r * .3], [-r * .24, r * .05]]); c.fill(); c.stroke(); c.restore(); }
+  c.fillStyle = grd(c, -r, -r, r * .8, r, a, b); c.beginPath(); c.arc(0, 0, r * .88, 0, 7); c.fill(); c.stroke(); c.fillStyle = 'rgba(0,0,0,.16)'; c.beginPath(); c.arc(0, 0, r * .88, -.5, 2.2); c.arc(-r * .2, -r * .25, r * .9, 1.9, -.2, true); c.fill();
+  c.fillStyle = '#1b1319'; c.beginPath(); c.ellipse(0, -r * .08, r * .62, r * .34, 0, 0, 7); c.fill(); c.fillStyle = '#ff5a36'; for (const k of [-1, 1]) { poly(c, [[k * r * .48, -r * .25], [k * r * .1, -r * .05], [k * r * .42, r * .05]]); c.fill(); } c.strokeStyle = '#1b1319'; c.lineWidth = r * .07; c.beginPath(); for (let i = 0; i <= 6; i++) { const x = -r * .42 + i * r * .14, y = r * .48 + (i % 2 ? -1 : 1) * r * .07; i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke();
+}
+function eSprite(e) { const d = e.d; return d.k === 'boss2' ? sprite('boss2' + e.mat, d.r, (c, r) => drawBoss2(c, r, e.mat)) : sprite(d.k, d.r, DRAW[d.k]); }
+
+// ---------- Nền đất có đường đồng mức ----------
+const PAL = [
+  { b: ['#7fa05c', '#93b168', '#aabf78', '#bcc98a', '#cdd39c'], l: 'rgba(54,74,36,.28)', d: '#5f8344', o: '#6c8f50' },
+  { b: ['#c98b4c', '#d69c5a', '#e0ae6b', '#e9bf7d', '#f0cf93'], l: 'rgba(120,66,22,.28)', d: '#b47a40', o: '#c98b4c' },
+  { b: ['#5d4240', '#6b4b46', '#7a564c', '#8a6353', '#9a715c'], l: 'rgba(28,14,16,.34)', d: '#49312f', o: '#5d4240' }
+];
+const GW = 2400, GH = 1500, gcache = {};
+function groundCanvas(map) {
+  if (gcache[map]) return gcache[map]; const P = PAL[map], c = mk(GW, GH), x = c.getContext('2d'); let sd = 7 + map * 91; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const N = 48, lat = Array.from({ length: N * N }, R), sm = t => t * t * (3 - 2 * t), vn = (u, v) => { const i = Math.floor(u), j = Math.floor(v), fu = sm(u - i), fv = sm(v - j), g = (a, b) => lat[((a % N + N) % N) + ((b % N + N) % N) * N]; return (g(i, j) * (1 - fu) + g(i + 1, j) * fu) * (1 - fv) + (g(i, j + 1) * (1 - fu) + g(i + 1, j + 1) * fu) * fv; };
+  const S = 12, nx = GW / S + 1, ny = GH / S + 1, F = new Float32Array(nx * ny); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const X = i * S, Y = j * S; let v = vn(X / 330, Y / 330) * .68 + vn(X / 140 + 9, Y / 140) * .25 + vn(X / 60, Y / 60 + 5) * .07; const d = Math.hypot(X - GW / 2, (Y - GH / 2) * 1.15); v = v * .8 + .28 * Math.exp(-d * d / 60000); F[j * nx + i] = v; }
+  const im = mk(nx, ny), ix = im.getContext('2d'), id = ix.createImageData(nx, ny), rgb = P.b.map(h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16))); for (let k = 0; k < F.length; k++) { const t = clamp((F[k] - .2) / .55, 0, .999) * 4, a = Math.floor(t), f = t - a; for (let q = 0; q < 3; q++) id.data[k * 4 + q] = rgb[a][q] * (1 - f) + rgb[a + 1][q] * f; id.data[k * 4 + 3] = 255; } ix.putImageData(id, 0, 0); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, GW, GH);
+  x.strokeStyle = P.l; for (let L = 0; L < 13; L++) { const lv = .2 + L * .05; x.lineWidth = L % 4 === 0 ? 2.4 : 1.1; x.beginPath(); for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = F[j * nx + i] - lv, b = F[j * nx + i + 1] - lv, d = F[(j + 1) * nx + i] - lv, e = F[(j + 1) * nx + i + 1] - lv, p = []; if (a * b < 0) p.push([i + a / (a - b), j]); if (b * e < 0) p.push([i + 1, j + b / (b - e)]); if (d * e < 0) p.push([i + d / (d - e), j + 1]); if (a * d < 0) p.push([i, j + a / (a - d)]); for (let k = 0; k + 1 < p.length; k += 2) { x.moveTo(p[k][0] * S, p[k][1] * S); x.lineTo(p[k + 1][0] * S, p[k + 1][1] * S); } } x.stroke(); }
+  for (let i = 0; i < 260; i++) { const X = R() * GW, Y = R() * GH, s = 2 + R() * 7; if (Math.hypot(X - GW / 2, Y - GH / 2) < 130) continue; if (map === 0 && R() < .7) { x.strokeStyle = P.d; x.lineWidth = 2; x.lineCap = 'round'; x.beginPath(); for (let k = -1; k <= 1; k++) { x.moveTo(X + k * 3, Y); x.quadraticCurveTo(X + k * 4, Y - s, X + k * 7, Y - s * 1.5); } x.stroke(); } else { x.fillStyle = 'rgba(0,0,0,.16)'; x.beginPath(); x.ellipse(X + s * .35, Y + s * .4, s, s * .6, 0, 0, 7); x.fill(); x.fillStyle = map === 2 ? '#a07f6c' : map ? '#f6ddb0' : '#d8d6bd'; x.beginPath(); x.ellipse(X, Y, s, s * .68, R() * 3, 0, 7); x.fill(); } }
+  const g = x.createRadialGradient(GW / 2, GH / 2, 70, GW / 2, GH / 2, 190); g.addColorStop(0, 'rgba(60,35,20,.42)'); g.addColorStop(1, 'rgba(60,35,20,0)'); x.fillStyle = g; x.fillRect(GW / 2 - 200, GH / 2 - 200, 400, 400); x.setLineDash([10, 12]); x.strokeStyle = 'rgba(255,255,255,.22)'; x.lineWidth = 2; x.beginPath(); x.arc(GW / 2, GH / 2, 310, 0, 7); x.stroke();
+  return gcache[map] = c;
+}
+
+// ---------- Hạt ----------
+const PS = []; const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const puffC = {}; function puff(col) { if (puffC[col]) return puffC[col]; const c = mk(64, 64), x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, col + 'ee'); g.addColorStop(.5, col + '88'); g.addColorStop(1, col + '00'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return puffC[col] = c; }
+function part(k, x, y, vx, vy, l, s, c, o) { if (PS.length > 620) PS.shift(); const p = { k, x, y, vx, vy, l, m: l, s, c, g: 0, dr: 1.5 }; if (o) Object.assign(p, o); PS.push(p); }
+const burst = (k, n, x, y, sp, l, s, c, o) => { for (let i = 0; i < n; i++) { const a = rnd(6.283), v = sp * rnd(.35, 1); part(k, x, y, Math.cos(a) * v, Math.sin(a) * v, l * rnd(.6, 1.1), s * rnd(.6, 1.2), c, o); } };
+const LN = [], TX = [], RG = [], SH = {}, LB = [], BM = []; let shake = 0, flash = 0, kick = {};
+function clearFx() { PS.length = LN.length = TX.length = RG.length = LB.length = BM.length = 0; for (const k in SH) delete SH[k]; }
+const say = (t, x, y, c, s = 22) => { for (const o of TX) if (Math.abs(o.x - x) < 110 && Math.abs(o.y - y) < 24) y -= 26; if (TX.length > 16) TX.shift(); TX.push({ t, x: clamp(x, 110, W - 110), y: clamp(y, 40, H - 20), c, s, l: 1.25, m: 1.25 }); };
+function playFx(f) {
+  const a = f[0];
+  if (a === 'r') { const k = RK[f[1]], R = RX[k]; say(R[1], f[2], f[3] - 34, R[3] ? '#ffb3a6' : '#fff'); sfx(R[3] ? 'bad' : 'rx'); learn(k); }
+  else if (a === 'b') { const [, x, y, r, kd] = f, C = { boom: ['#ffb03a', '#ff5a24'], steam: ['#ffffff', '#dcebf0'], ice: ['#e9fdff', '#8fdcf2'], glass: ['#f2ffff', '#a8e6dc'], fail: ['#6a5a55', '#3d3030'] }[kd] || ['#fff', '#ddd']; RG.push({ x, y, r0: r * .2, r1: r, l: .38, m: .38, c: C[0], w: 10 }); if (kd === 'boom') { shake = Math.min(16, shake + r / 22); flash = Math.min(.35, flash + r / 1400); burst(4, 26, x, y, r * 2.6, .6, r * .17, C[0]); burst(1, 9, x, y, r * .9, 1.1, r * .32, '#4a3a38', { g: -20 }); burst(2, 14, x, y, r * 4, .5, 2.6, '#ffe7a0'); } else if (kd === 'steam') burst(1, 14, x, y, r * 1.5, .9, r * .34, '#ffffff', { g: -26 }); else if (kd === 'fail') burst(1, 18, x, y, 190, 1, 34, '#463634'); else { burst(3, 20, x, y, r * 3.4, .6, 7, C[1], { dr: 2.6 }); } sfx(kd === 'boom' ? 'boom' : kd === 'steam' ? 'steam' : kd === 'fail' ? 'bad' : 'crack', r); }
+  else if (a === 'z') { LN.push({ x0: f[1], y0: f[2], x1: f[3], y1: f[4], l: .17, m: .17, s: rnd(1e3) }); burst(2, 5, f[3], f[4], 260, .25, 2, '#fff3a0'); sfx('zap'); }
+  else if (a === 'c') { const [, i, an, R, sl] = f, k = EK[i], ca = Math.cos(an), sa = Math.sin(an), ox = CX + ca * (TR + 20), oy = CY + sa * (TR + 20); kick[sl] = .6; if (k === 'fire') { for (let q = 0; q < 5; q++) { const b = an + rnd(-.2, .2), v = R * rnd(1.9, 2.7); part(4, ox, oy, Math.cos(b) * v, Math.sin(b) * v, rnd(.34, .5), rnd(13, 24), '#ffb03a', { dr: 1.2, gr: 1 }); } } else if (k === 'wind') { for (let q = 0; q < 7; q++) { const b = an + rnd(-.38, .38), v = rnd(650, 950); part(5, ox, oy, Math.cos(b) * v, Math.sin(b) * v, rnd(.35, .5), rnd(16, 34), '#f4fff8', { dr: 1.4 }); } } else for (let q = 0; q < 3; q++) RG.push({ x: CX, y: CY, r0: TR, r1: R, l: .42 + q * .09, m: .42 + q * .09, c: '#ffc4ea', w: 6, a: an, h: EL.sound.arc }); sfx(k); }
+  else if (a === 'o') { const [, i, id, an, sp, R] = f; SH[id] = { k: EK[i], x: CX + Math.cos(an) * (TR + 14), y: CY + Math.sin(an) * (TR + 14), vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, left: R, a: an }; sfx(EK[i]); }
+  else if (a === 'x') { const s = SH[f[1]]; delete SH[f[1]]; const k = EK[f[2]]; if (k === 'water') burst(0, 4, f[3], f[4], 130, .3, 3.4, '#8fd6ff'); else if (k === 'ice') burst(3, 5, f[3], f[4], 190, .35, 5, '#d8f8ff'); else burst(2, 4, f[3], f[4], 280, .2, 2, '#fff'); }
+  else if (a === 'l') { LB.push({ k: EK[f[1]], a: f[2], d: f[3], t: 0, T: f[4] }); sfx('lob'); }
+  else if (a === 's') { const [, i, x, y, r] = f, k = EK[i], c = EL[k].c; burst(0, 12, x, y, r * 3, .4, 5, c); burst(1, 4, x, y, r, .5, r * .4, c); sfx('splat'); }
+  else if (a === 'i') { BM.push({ x: f[1], y: f[2], a: f[3], d: f[4], l: .13, m: .13, n: f[5] }); if (!f[5]) sfx('light'); }
+  else if (a === 'k') { const d = ED[f[1]], c = MC[MATS[f[4]]] || MC.wood; burst(3, d.boss ? 50 : 8, f[2], f[3], d.boss ? 520 : 210, .55, d.r * .32, c[0]); burst(1, d.boss ? 12 : 3, f[2], f[3], 70, .5, d.r * .8, c[1]); if (d.boss) { shake = 18; flash = .4; sfx('boom', 400); } else sfx('pop'); }
+  else if (a === 'm') { for (let q = 0; q < 3; q++) RG.push({ x: f[1], y: f[2], r0: f[3], r1: 20, l: .4 + q * .13, m: .4 + q * .13, c: '#ffe14a', w: 4 }); sfx('mag'); }
+  else if (a === 'h') burst(0, 6, f[1], f[2], 70, .7, 4, '#9df08a', { g: -70 });
+  else if (a === 'f') { const c = EL[EK[f[1]]].c; RG.push({ x: CX, y: CY, r0: 90, r1: 24, l: .3, m: .3, c, w: 7 }); sfx('feed'); }
+  else if (a === 'F') { if (f[1] < 0) { const w = BADWHY[f[4]]; say('Lò phụt ngược', CX, CY - 100, '#ffb3a6', 30); note(`<b>Không phản ứng.</b> ${w || 'Cặp này không tạo ra phản ứng mạnh.'}`, 1); shake = 9; } else { const k = FUK[f[1]]; say(FU[k][0], f[2], f[3] - 60, '#fff3b8', 40); RG.push({ x: CX, y: CY, r0: 30, r1: 900, l: .8, m: .8, c: '#fff3b8', w: 5 }); flash = Math.max(flash, .16); learn('F' + k); sfx('fuse'); weatherFx(k, f[2], f[3]); } }
+  else if (a === 'w') { banner(`Đợt ${f[1]}`, G.wt !== 'clear' ? WEA[G.wt][0] + '. ' + WEA[G.wt][1] : ''); sfx('wave'); }
+  else if (a === 'B') { banner(f[1] ? 'Hỗn Nguyên' : 'Xe Bọc Thép', f[1] ? 'Đổi chất liệu mỗi 9 giây. Nhìn màu mà đổi nguyên tố.' : 'Giáp rất dày. Dùng axit, gỉ sét hoặc nam châm.', 1); shake = 10; sfx('boss'); }
+  else if (a === 'M') { const m = MATS[f[1]]; say('Hóa ' + MATN[m].toLowerCase(), f[2], f[3] - 80, '#fff', 30); burst(3, 26, f[2], f[3], 330, .7, 12, MC[m][0]); sfx('crack'); }
+  else if (a === 'q') { shake = Math.max(shake, 14); sfx('quake'); }
+  else if (a === 't') { hurtT = .3; shake = Math.min(12, shake + 1 + f[1] / 14); sfx('hit'); }
+  else if (a === 'a') { const e = G.E.find(q => q.id === f[1]); if (e) e.lg = .22; }
+  else if (a === 'y') LN.push({ x0: f[1], y0: f[2], x1: CX + rnd(-20, 20), y1: CY + rnd(-20, 20), l: .25, m: .25, c: '#bff3ff', st: 1 });
+  else if (a === 'W') sfx('win');
+}
+function weatherFx(k, x, y) { const s = k.split('+'); for (const e of s) burst(e === 'fire' ? 4 : e === 'metal' || e === 'ice' ? 3 : 1, 14, x, y, 420, .8, e === 'fire' ? 26 : e === 'metal' || e === 'ice' ? 10 : 40, EL[e].c); if (s.includes('wind') && s.includes('ice')) for (let i = 0; i < 90; i++) part(0, rnd(W), rnd(H), rnd(200, 420), rnd(40, 120), rnd(.8, 1.8), 4, '#ffffff'); if (k === 'acid+water') for (let i = 0; i < 110; i++) part(2, rnd(W), rnd(-200, H), -60, 620, rnd(.5, 1.2), 2.5, '#c9f04a'); }
+
+// ---------- Vẽ một khung ----------
+let hurtT = 0;
+const hsh = (i, j) => { const s = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; return s - Math.floor(s); };
+function blob(c, p, k = 1, n = 13) { const w = viewT; c.beginPath(); const q = []; for (let i = 0; i < n; i++) { const a = i / n * 6.283, r = p.r * k * (.84 + .24 * hsh(p.id, i) + .025 * Math.sin(w * 1.6 + i * 2 + p.id)); q.push([p.x + Math.cos(a) * r, p.y + Math.sin(a) * r * .86]); } for (let i = 0; i < n; i++) { const a = q[i], b = q[(i + 1) % n], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; i ? c.quadraticCurveTo(a[0], a[1], mx, my) : c.moveTo((q[n - 1][0] + a[0]) / 2, (q[n - 1][1] + a[1]) / 2), i || c.quadraticCurveTo(a[0], a[1], mx, my); } c.closePath(); }
+const AIR = { steam: 1, storm: 1, gas: 1, dust: 1 };
+function drawPatch(c, p, dt) {
+  const t = p.t, al = clamp(p.l / 1.4, 0, 1), w = viewT; c.globalAlpha = al;
+  if (t === 'water') { c.fillStyle = '#1f6fae'; blob(c, p, 1.05); c.fill(); c.fillStyle = '#3f9fdc'; blob(c, p, .93); c.fill(); c.fillStyle = '#6cc3ee'; blob(c, p, .55); c.globalAlpha = al * .5; c.fill(); c.globalAlpha = al; c.strokeStyle = 'rgba(255,255,255,.65)'; c.lineWidth = 2.5; c.lineCap = 'round'; for (let i = 0; i < 3; i++) { const q = hsh(p.id, i + 40), X = p.x + (q - .5) * p.r, Y = p.y + (hsh(p.id, i + 60) - .5) * p.r * .9, s = 7 + 4 * Math.sin(w * 2 + i); c.beginPath(); c.moveTo(X - s, Y); c.quadraticCurveTo(X, Y - 4, X + s, Y); c.stroke(); } if (p.c > 0) { for (let i = 0; i < 3; i++) { const A = rnd(6.28), B = rnd(6.28); bolt(c, p.x + Math.cos(A) * p.r * .8, p.y + Math.sin(A) * p.r * .7, p.x + Math.cos(B) * p.r * .8, p.y + Math.sin(B) * p.r * .7, 2.4); } } }
+  else if (t === 'oil') { c.fillStyle = '#1d1222'; blob(c, p, 1); c.fill(); c.save(); blob(c, p, .96); c.clip(); c.globalAlpha = al * .5; c.lineWidth = 5; ['#56d3c4', '#e889c8', '#f2c14a'].forEach((k, i) => { c.strokeStyle = k; c.beginPath(); c.ellipse(p.x - p.r * .2, p.y - p.r * .15, p.r * (.3 + i * .13), p.r * (.2 + i * .11), .5 + w * .1, 0, 4.2); c.stroke(); }); c.restore(); }
+  else if (t === 'fire') { c.fillStyle = '#5b2114'; blob(c, p, 1); c.globalAlpha = al * .7; c.fill(); c.fillStyle = '#e8541c'; blob(c, p, .8 + .05 * Math.sin(w * 9 + p.id)); c.fill(); c.fillStyle = '#ffb63d'; blob(c, p, .46 + .06 * Math.sin(w * 11 + p.id)); c.fill(); if (Math.random() < dt * p.r * .32) part(4, p.x + rnd(-.7, .7) * p.r, p.y + rnd(-.5, .6) * p.r, rnd(-14, 14), rnd(-90, -45), rnd(.4, .75), rnd(12, 25), '#ffb03a', { dr: .4 }); }
+  else if (t === 'mud' || t === 'liq') { c.fillStyle = '#4b2e1b'; blob(c, p, 1.03); c.fill(); c.fillStyle = t === 'liq' ? '#6a4a33' : '#7b5232'; blob(c, p, .9); c.fill(); if (t === 'liq') { c.strokeStyle = '#3a2416'; c.lineWidth = 3; for (let i = 0; i < 3; i++) { const k = (w * .7 + i / 3) % 1; c.globalAlpha = al * (1 - k) * .9; c.beginPath(); c.ellipse(p.x, p.y, p.r * k * .9, p.r * k * .76, 0, 0, 7); c.stroke(); } } else { c.fillStyle = '#936641'; for (let i = 0; i < 5; i++) { c.beginPath(); c.ellipse(p.x + (hsh(p.id, i) - .5) * p.r * 1.2, p.y + (hsh(p.id, i + 9) - .5) * p.r, 7, 4, 0, 0, 7); c.fill(); } } }
+  else if (t === 'ice') { c.fillStyle = '#7fc8df'; blob(c, p, 1.02, 9); c.fill(); c.fillStyle = '#d2f4fb'; blob(c, p, .92, 9); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); for (let i = 0; i < 4; i++) { const A = hsh(p.id, i) * 6.28; c.moveTo(p.x, p.y); c.lineTo(p.x + Math.cos(A) * p.r * .4, p.y + Math.sin(A) * p.r * .34); c.lineTo(p.x + Math.cos(A + .3) * p.r * .8, p.y + Math.sin(A + .3) * p.r * .66); } c.stroke(); }
+  else if (t === 'sand') { c.fillStyle = '#b98541'; blob(c, p, 1); c.fill(); c.fillStyle = '#e3b566'; blob(c, p, .9); c.fill(); c.strokeStyle = '#c8954c'; c.lineWidth = 2.4; for (let i = -1; i <= 1; i++) { c.beginPath(); c.ellipse(p.x, p.y + i * p.r * .32 + 5, p.r * .55, p.r * .13, 0, 3.4, 6); c.stroke(); } }
+  else if (t === 'plant') { const n = p.big ? 11 : 7; c.lineCap = 'round'; for (let i = 0; i < n; i++) { const A = i / n * 6.283 + hsh(p.id, i), R = p.r * (.7 + .3 * hsh(p.id, i + 5)), ex = p.x + Math.cos(A) * R, ey = p.y + Math.sin(A) * R * .86, mx = p.x + Math.cos(A + .5) * R * .6, my = p.y + Math.sin(A + .5) * R * .5; c.strokeStyle = '#25592c'; c.lineWidth = p.big ? 8 : 5.5; c.beginPath(); c.moveTo(p.x, p.y); c.quadraticCurveTo(mx, my, ex, ey); c.stroke(); c.strokeStyle = '#4fae4b'; c.lineWidth = p.big ? 4 : 2.6; c.stroke(); for (const k of [.55, 1]) { const X = p.x + (ex - p.x) * k, Y = p.y + (ey - p.y) * k; c.fillStyle = i % 2 ? '#7fce55' : '#3f9a46'; c.beginPath(); c.ellipse(X, Y, p.big ? 12 : 9, 5, A + Math.sin(w * 2 + i) * .2, 0, 7); c.fill(); } } if (p.big2) { c.fillStyle = '#ffe14a'; for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(p.x + (hsh(p.id, i + 20) - .5) * p.r * 1.3, p.y + (hsh(p.id, i + 30) - .5) * p.r, 4.5, 0, 7); c.fill(); } } }
+  else if (t === 'acid') { c.fillStyle = '#4f7d12'; blob(c, p, 1.03); c.fill(); c.fillStyle = '#a4d82b'; blob(c, p, .9); c.fill(); c.fillStyle = '#e2ff8a'; for (let i = 0; i < 6; i++) { const k = (w * .9 + hsh(p.id, i)) % 1; c.beginPath(); c.arc(p.x + (hsh(p.id, i + 7) - .5) * p.r * 1.3, p.y + (hsh(p.id, i + 17) - .5) * p.r, 7 * k, 0, 7); c.fill(); } }
+  else if (t === 'glass') { for (let i = 0; i < 9; i++) { const A = hsh(p.id, i) * 6.28, R = Math.sqrt(hsh(p.id, i + 4)) * p.r * .75, s = p.r * (.2 + .2 * hsh(p.id, i + 8)); c.save(); c.translate(p.x + Math.cos(A) * R, p.y + Math.sin(A) * R * .86); c.rotate(A * 2); c.fillStyle = i % 2 ? '#bff0e6' : '#8ed9d2'; poly(c, [[-s, s * .3], [-s * .2, -s * .8], [s, -s * .1], [s * .3, s * .7]]); c.globalAlpha = al * .85; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.6; c.stroke(); c.restore(); } }
+  else if (t === 'scrap') { for (let i = 0; i < 8; i++) { const A = hsh(p.id, i) * 6.28, R = hsh(p.id, i + 4) * p.r; c.save(); c.translate(p.x + Math.cos(A) * R, p.y + Math.sin(A) * R * .86); c.rotate(A * 3); c.fillStyle = i % 2 ? '#8b97a2' : '#c5ced6'; c.fillRect(-8, -2.5, 16, 5); c.restore(); } }
+  else { const C = { steam: '#ffffff', storm: '#d9a75a', gas: '#e9d6ff', dust: '#d8df7a' }[t], n = t === 'storm' ? 9 : 7, im = puff(C); for (let i = 0; i < n; i++) { const A = i / n * 6.283 + w * (t === 'storm' ? 3.4 : .25) + hsh(p.id, i), R = p.r * (.25 + .5 * hsh(p.id, i + 3)), s = p.r * (1 + .25 * Math.sin(w * 1.3 + i)); c.globalAlpha = al * (t === 'gas' ? .42 : .6); c.drawImage(im, p.x + Math.cos(A) * R - s / 2, p.y + Math.sin(A) * R * .8 - s / 2, s, s); } c.globalAlpha = al; if (t === 'storm') { c.strokeStyle = '#8d5f26'; c.lineWidth = 3; c.lineCap = 'round'; for (let i = 0; i < 4; i++) { c.beginPath(); c.ellipse(p.x, p.y, p.r * (.3 + i * .2), p.r * (.24 + i * .16), 0, w * 5 + i * 1.7, w * 5 + i * 1.7 + 1.4); c.stroke(); } } if (t === 'gas') { c.fillStyle = '#4a2d63'; c.font = '800 19px "Baloo 2",sans-serif'; c.textAlign = 'center'; c.fillText('H₂', p.x, p.y + 6); } if (t === 'dust') { c.fillStyle = '#7f8a2a'; for (let i = 0; i < 9; i++) { c.beginPath(); c.arc(p.x + Math.cos(w + i * 2.4) * p.r * hsh(p.id, i), p.y + Math.sin(w * 1.2 + i * 1.7) * p.r * .8 * hsh(p.id, i + 2), 2.2, 0, 7); c.fill(); } } }
+  c.globalAlpha = 1;
+}
+function bolt(c, x0, y0, x1, y1, w, col = '#ffe14a') { const d = Math.hypot(x1 - x0, y1 - y0), n = Math.max(2, Math.ceil(d / 22)), nx = -(y1 - y0) / (d || 1), ny = (x1 - x0) / (d || 1); const P = [[x0, y0]]; for (let i = 1; i < n; i++) { const k = i / n, o = rnd(-11, 11); P.push([x0 + (x1 - x0) * k + nx * o, y0 + (y1 - y0) * k + ny * o]); } P.push([x1, y1]); c.lineJoin = 'round'; c.beginPath(); P.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.strokeStyle = col; c.lineWidth = w * 2.6; c.globalAlpha *= .55; c.stroke(); c.globalAlpha /= .55; c.strokeStyle = '#fff'; c.lineWidth = w; c.stroke(); }
+// cờ trạng thái gửi qua mạng
+const flagsOf = e => (e.bu || e.T > 75 ? 1 : 0) | (e.w > .3 && e.mat !== 'water' ? 2 : 0) | (e.o > .2 ? 4 : 0) | (e.fz > 0 ? 8 : 0) | (e.br > 0 ? 16 : 0) | (e.ac > .15 ? 32 : 0) | (e.rt > 0 ? 64 : 0) | (e.st > .12 ? 128 : 0) | (e.T < -22 && e.mat !== 'ice' ? 256 : 0) | (e.met > 0 && e.mat !== 'metal' ? 512 : 0) | (e.lq > 0 ? 1024 : 0) | (e.mu > 0 ? 2048 : 0);
+function drawEnemy(c, e, dt) {
+  const d = e.d, r = d.r, f = e.fl, im = eSprite(e), fz = f & 8; if (!fz) e.wk = (e.wk || e.id) + dt * (d.fly ? 11 : 3 + d.sp * .09); const wk = e.wk || 0; if (e.lg > 0) e.lg -= dt; if (e.ht > 0) e.ht -= dt;
+  let x = e.x, y = e.y; const bob = d.fly ? Math.sin(wk * .6) * 5 - 20 : -Math.abs(Math.sin(wk)) * (d.boss ? 2 : 4), lg = e.lg > 0 ? Math.sin(e.lg / .22 * 3.14) * 12 : 0, dd = Math.hypot(CX - x, CY - y) || 1; x += (CX - x) / dd * lg; y += (CY - y) / dd * lg; const sink = f & 1024 ? .42 : 0;
+  c.fillStyle = 'rgba(30,16,12,.3)'; c.beginPath(); c.ellipse(x + 3, y + r * .95, r * .95, r * .36, 0, 0, 7); c.fill();
+  c.save(); c.translate(x, y + bob + sink * r); c.rotate(fz ? 0 : Math.sin(wk) * (d.boss ? .02 : .07)); const sq = fz ? 0 : Math.sin(wk * 2) * .035; c.scale((CX < x ? -1 : 1) * (1 + sq), 1 - sq);
+  if (sink) { c.beginPath(); c.rect(-r * 2, -r * 2, r * 4, r * 2.4); c.clip(); }
+  if (d.fly) { c.fillStyle = 'rgba(255,255,255,.62)'; const q = Math.sin(wk * 4) * .5; for (const k of [-1, 1]) { c.beginPath(); c.ellipse(k * r * .95, -r * .25, r * .85, r * .34, k * (-.4 + q), 0, 7); c.fill(); } }
+  const s = r * 3.4; c.drawImage(im, -s / 2, -s / 2, s, s);
+  if (e.ht > 0) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = .45; c.drawImage(im, -s / 2, -s / 2, s, s); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
+  c.restore(); const Y = y + bob;
+  if (f & 256 || fz) { c.globalAlpha = fz ? .62 : .25; c.fillStyle = '#bdf0fb'; c.strokeStyle = '#fff'; c.lineWidth = 2; poly(c, [[x - r * 1.1, Y + r], [x - r * 1.2, Y - r * .5], [x - r * .4, Y - r * 1.3], [x + r * .7, Y - r * 1.15], [x + r * 1.2, Y - r * .2], [x + r * 1.05, Y + r]]); c.fill(); if (fz) c.stroke(); c.globalAlpha = 1; }
+  if (f & 4) { c.fillStyle = 'rgba(28,16,34,.75)'; for (let i = 0; i < 4; i++) { c.beginPath(); c.ellipse(x + (hsh(e.id, i) - .5) * r * 1.3, Y + (hsh(e.id, i + 3) - .4) * r * 1.2, r * .2, r * .28, 0, 0, 7); c.fill(); } }
+  if (f & 2) { c.fillStyle = '#7fd0ff'; for (let i = 0; i < 3; i++) { const k = (viewT * 1.3 + hsh(e.id, i)) % 1; c.globalAlpha = 1 - k; c.beginPath(); c.ellipse(x + (hsh(e.id, i + 5) - .5) * r * 1.7, Y - r * .5 + k * r * 1.5, 2.6, 4.2, 0, 0, 7); c.fill(); } c.globalAlpha = 1; }
+  if (f & 1 && Math.random() < dt * 20) part(4, x + rnd(-.7, .7) * r, Y + rnd(-.4, .5) * r, rnd(-10, 10), rnd(-95, -50), rnd(.3, .55), r * rnd(.45, .8), '#ffb03a', { dr: .4 });
+  if (f & 32 && Math.random() < dt * 8) part(0, x + rnd(-.7, .7) * r, Y, rnd(-10, 10), -40, .5, 4, '#c8f04a');
+  if (f & 64) { c.strokeStyle = '#2f7a38'; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.ellipse(x, y + r * .7, r * 1.02, r * .36, 0, 0, 3.3); c.stroke(); c.strokeStyle = '#76c653'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(x, y + r * .45, r * .98, r * .34, .15, -.2, 3.1); c.stroke(); }
+  if (f & 16) { c.strokeStyle = '#1d1519'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - r * .5, Y - r * .8); c.lineTo(x - r * .1, Y - r * .2); c.lineTo(x - r * .4, Y + r * .2); c.moveTo(x - r * .1, Y - r * .2); c.lineTo(x + r * .5, Y + r * .1); c.stroke(); }
+  if (f & 128 && !fz) { c.fillStyle = '#ffe14a'; for (let i = 0; i < 3; i++) { const A = viewT * 5 + i * 2.1; c.beginPath(); c.arc(x + Math.cos(A) * r * .7, Y - r * 1.25 + Math.sin(A) * 4, 3, 0, 7); c.fill(); } }
+  if (e.hp < e.mh * .995 && !d.boss) { const w = r * 1.9, bx = x - w / 2, by = Y - r * 1.55; c.fillStyle = '#1b2226'; c.fillRect(bx - 1.5, by - 1.5, w + 3, 7); c.fillStyle = '#ff5a36'; c.fillRect(bx, by, w * clamp(e.hp / e.mh, 0, 1), 4); if (e.mar > 0 && e.ar > 4) { c.fillStyle = '#dfe6ec'; c.fillRect(bx, by - 4, w * clamp(e.ar / e.mar, 0, 1), 2.4); } }
+}
+const PC = ['#ff5a36', '#39b8e8', '#ffc93c', '#8ed15a', '#e889c8'];
+function drawTower(c, dt) {
+  const wet = G.tw > .3, me = myU(); c.fillStyle = 'rgba(30,16,12,.34)'; c.beginPath(); c.ellipse(CX + 10, CY + 16, TR * 1.22, TR * 1.1, 0, 0, 7); c.fill();
+  const oct = (r, o = .3927) => { c.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + o; i ? c.lineTo(CX + Math.cos(a) * r, CY + Math.sin(a) * r) : c.moveTo(CX + Math.cos(a) * r, CY + Math.sin(a) * r); } c.closePath(); };
+  oct(TR * 1.16); c.fillStyle = '#5a4a48'; c.fill(); c.strokeStyle = OUT; c.lineWidth = 3; c.stroke(); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, x = CX + Math.cos(a) * TR * 1.06, y = CY + Math.sin(a) * TR * 1.06; c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = Math.cos(a + 2.3) > 0 ? '#cfc3b4' : '#9c8f84'; c.beginPath(); c.roundRect(-8, -14, 16, 28, 4); c.fill(); c.lineWidth = 2; c.stroke(); c.restore(); }
+  oct(TR * .92); c.fillStyle = grd(c, CX - TR, CY - TR, CX + TR, CY + TR, '#e2d6c4', '#8c7f76'); c.fill(); c.lineWidth = 2.4; c.stroke();
+  for (const u of G.U) { if (u.gone && !u.els.length) continue; const mine = u === me, a = mine && !u.bot ? Math.atan2(aim.y - CY, aim.x - CX) : (u.va = (u.va === undefined ? 0 : u.va) + angDiff(Math.atan2(u.ay - CY, u.ax - CX), u.va === undefined ? 0 : u.va) * Math.min(1, dt * 14)); const el = u.els[u.sel], col = el ? EL[el].c : '#999', k = kick[u.slot] || 0; if (k > 0) kick[u.slot] = Math.max(0, k - dt * 6); c.save(); c.globalAlpha = u.gone ? .3 : 1; c.translate(CX, CY); c.rotate(a); c.translate(-k * 7, 0); c.strokeStyle = OUT; c.lineWidth = 2.4; c.fillStyle = '#39505a'; c.beginPath(); c.roundRect(24, -11, 46, 22, 5); c.fill(); c.stroke(); c.fillStyle = col; c.beginPath(); c.roundRect(44, -13, 15, 26, 4); c.fill(); c.stroke(); c.fillStyle = '#22343c'; c.beginPath(); c.roundRect(66, -14, 13, 28, 4); c.fill(); c.stroke(); c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(27, -8, 40, 4); c.restore(); if (G.U.length > 1) { const x = CX + Math.cos(a) * 99, y = CY + Math.sin(a) * 99; c.globalAlpha = u.gone ? .3 : 1; c.fillStyle = PC[u.slot]; c.strokeStyle = OUT; c.lineWidth = 2; c.beginPath(); c.arc(x, y, mine ? 11 : 9, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#1b1319'; c.font = '800 13px "Baloo 2",sans-serif'; c.textAlign = 'center'; c.fillText(u.slot + 1, x, y + 4.5); c.globalAlpha = 1; } }
+  c.fillStyle = '#b86b34'; c.beginPath(); c.arc(CX, CY, 33, 0, 7); c.fill(); c.strokeStyle = OUT; c.lineWidth = 2.5; c.stroke(); c.fillStyle = '#0f2f36'; c.beginPath(); c.arc(CX, CY, 26, 0, 7); c.fill(); const n = G.re.length; G.re.forEach((e, i) => { c.fillStyle = EL[e].c; c.beginPath(); c.moveTo(CX, CY); c.arc(CX, CY, 26, i / n * 6.283 + viewT * 2, (i + 1) / n * 6.283 + viewT * 2); c.closePath(); c.fill(); }); if (n) { c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.arc(CX, CY, 38, -1.571, -1.571 + 6.283 * clamp(G.rt / (n > 1 ? 1.7 : 7), 0, 1)); c.stroke(); } else if (G.rc > 0) { c.fillStyle = 'rgba(255,90,54,.75)'; c.beginPath(); c.moveTo(CX, CY); c.arc(CX, CY, 26, -1.571, -1.571 + 6.283 * clamp(G.rc / 7, 0, 1)); c.closePath(); c.fill(); } else { c.fillStyle = '#ffd98a'; c.beginPath(); c.arc(CX, CY, 9 + 2 * Math.sin(viewT * 3), 0, 7); c.fill(); } c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(CX - 9, CY - 11, 9, 5, -.7, 0, 7); c.fill();
+  if (wet) { c.fillStyle = '#7fd0ff'; for (let i = 0; i < 7; i++) { const k = (viewT + hsh(3, i)) % 1, A = hsh(5, i) * 6.28; c.globalAlpha = (1 - k) * clamp(G.tw * 1.6, 0, 1); c.beginPath(); c.ellipse(CX + Math.cos(A) * TR, CY + Math.sin(A) * TR + k * 24, 3.4, 5.5, 0, 0, 7); c.fill(); } c.globalAlpha = 1; } if (hurtT > 0) { hurtT -= dt; oct(TR * 1.18); c.globalAlpha = clamp(hurtT * 1.7, 0, .5); c.fillStyle = '#ff3a20'; c.fill(); c.globalAlpha = 1; }
+}
+let viewT = 0; const RAIN = Array.from({ length: 90 }, () => [rnd(W), rnd(H), rnd(.7, 1.3)]);
+function render(c, cw, ch, cam, dt) {
+  viewT += dt; const s = cam.s; let sx = 0, sy = 0; if (shake > 0) { shake = Math.max(0, shake - dt * 30); if (!calm) { sx = rnd(-shake, shake); sy = rnd(-shake, shake); } }
+  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = PAL[G.map].o; c.fillRect(0, 0, cw, ch); c.setTransform(s, 0, 0, s, cam.x + sx * s, cam.y + sy * s); c.drawImage(groundCanvas(G.map), CX - GW / 2, CY - GH / 2);
+  for (const p of G.P) if (!(p.hid > 0) && !AIR[p.t] && p.t !== 'plant' && p.t !== 'fire') drawPatch(c, p, dt); for (const p of G.P) if (!(p.hid > 0) && (p.t === 'plant' || p.t === 'fire')) drawPatch(c, p, dt);
+  const me = myU(); if (me && !attract && G.ph === 'wave') drawAim(c, me); drawTower(c, dt); G.E.sort((a, b) => a.y - b.y); for (const e of G.E) drawEnemy(c, e, dt); for (const p of G.P) if (!(p.hid > 0) && AIR[p.t]) drawPatch(c, p, dt);
+  for (const id in SH) { const b = SH[id]; b.x += b.vx * dt; b.y += b.vy * dt; b.left -= Math.hypot(b.vx, b.vy) * dt; if (b.left < -60) { delete SH[id]; continue; } c.save(); c.translate(b.x, b.y); c.rotate(b.a); if (b.k === 'water') { c.fillStyle = '#2f9bea'; c.beginPath(); c.ellipse(0, 0, 20, 6.5, 0, 0, 7); c.fill(); c.fillStyle = '#c4eaff'; c.beginPath(); c.ellipse(4, -1, 11, 2.8, 0, 0, 7); c.fill(); } else if (b.k === 'ice') { c.fillStyle = '#e9fcff'; c.strokeStyle = '#3f9cc0'; c.lineWidth = 1.6; poly(c, [[15, 0], [2, -7], [-13, 0], [2, 7]]); c.fill(); c.stroke(); } else { c.fillStyle = '#eef2f5'; c.fillRect(-16, -2.4, 28, 4.8); c.fillStyle = '#5f6b77'; c.fillRect(-20, -5, 5, 10); } c.restore(); }
+  for (let i = LB.length - 1; i >= 0; i--) { const b = LB[i]; b.t += dt; const k = b.t / b.T; if (k >= 1) { LB.splice(i, 1); continue; } const D = b.d * k, x = CX + Math.cos(b.a) * D, y = CY + Math.sin(b.a) * D, h = Math.sin(k * 3.14) * b.d * .2; c.fillStyle = 'rgba(30,16,12,.3)'; c.beginPath(); c.ellipse(x, y, 11, 6, 0, 0, 7); c.fill(); c.fillStyle = EL[b.k].c; c.strokeStyle = OUT; c.lineWidth = 2; c.beginPath(); c.arc(x, y - h, 12, 0, 7); c.fill(); c.stroke(); glyph(c, b.k, x, y - h, 14, b.k === 'oil' ? '#fff' : '#1b1319'); }
+  for (let i = BM.length - 1; i >= 0; i--) { const b = BM[i]; b.l -= dt; if (b.l <= 0) { BM.splice(i, 1); continue; } const k = b.l / b.m, o = b.n ? 0 : TR, x1 = b.x + Math.cos(b.a) * b.d, y1 = b.y + Math.sin(b.a) * b.d; c.lineCap = 'round'; c.beginPath(); c.moveTo(b.x + Math.cos(b.a) * o, b.y + Math.sin(b.a) * o); c.lineTo(x1, y1); c.globalAlpha = k * .5; c.strokeStyle = b.n ? ['#ff7a5c', '#ffd84a', '#8fe07a', '#6cc8ff', '#d79bff'][i % 5] : '#fff0a0'; c.lineWidth = 17; c.stroke(); c.globalAlpha = k; c.strokeStyle = '#fff'; c.lineWidth = 6; c.stroke(); c.globalAlpha = 1; }
+  for (let i = LN.length - 1; i >= 0; i--) { const b = LN[i]; b.l -= dt; if (b.l <= 0) { LN.splice(i, 1); continue; } c.globalAlpha = b.l / b.m; if (b.st) { c.strokeStyle = b.c; c.lineWidth = 5; c.beginPath(); c.moveTo(b.x0, b.y0); c.lineTo(b.x1, b.y1); c.stroke(); } else bolt(c, b.x0, b.y0, b.x1, b.y1, 2.6); c.globalAlpha = 1; }
+  for (let i = PS.length - 1; i >= 0; i--) { const p = PS[i]; p.l -= dt; if (p.l <= 0) { PS.splice(i, 1); continue; } const k = p.l / p.m, f = Math.exp(-dt * p.dr); p.vx *= f; p.vy = p.vy * f + p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.k === 0) { c.globalAlpha = k; c.fillStyle = p.c; c.beginPath(); c.arc(p.x, p.y, p.s * (.4 + .6 * k), 0, 7); c.fill(); } else if (p.k === 1) { c.globalAlpha = k * .7; const s2 = p.s * (2.6 - k); c.drawImage(puff(p.c), p.x - s2 / 2, p.y - s2 / 2, s2, s2); } else if (p.k === 2) { c.globalAlpha = k; c.strokeStyle = p.c; c.lineWidth = p.s; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * .035, p.y - p.vy * .035); c.stroke(); } else if (p.k === 3) { c.globalAlpha = Math.min(1, k * 2); c.fillStyle = p.c; c.save(); c.translate(p.x, p.y); c.rotate(p.x * .05 + p.l * 6); poly(c, [[-p.s, p.s * .5], [0, -p.s], [p.s * .8, p.s * .6]]); c.fill(); c.restore(); } else if (p.k === 4) { c.globalAlpha = Math.min(1, k * 1.7); const r = p.s * (p.gr ? (1.5 - k) * 1.05 : .35 + .65 * k); c.fillStyle = k > .66 ? '#fff0a8' : k > .4 ? '#ffb03a' : k > .18 ? '#f0581f' : '#7a3326'; c.beginPath(); c.arc(p.x, p.y, r, 0, 7); c.fill(); } else { c.globalAlpha = k * .75; c.strokeStyle = p.c; c.lineWidth = 3.4; c.lineCap = 'round'; const a = Math.atan2(p.vy, p.vx), q = p.s; c.beginPath(); c.moveTo(p.x - Math.cos(a) * q, p.y - Math.sin(a) * q); c.quadraticCurveTo(p.x + Math.sin(a) * 7, p.y - Math.cos(a) * 7, p.x + Math.cos(a) * q, p.y + Math.sin(a) * q); c.stroke(); } } c.globalAlpha = 1;
+  for (let i = RG.length - 1; i >= 0; i--) { const b = RG[i]; b.l -= dt; if (b.l <= 0) { RG.splice(i, 1); continue; } const k = 1 - b.l / b.m, r = b.r0 + (b.r1 - b.r0) * (1 - (1 - k) ** 2); c.globalAlpha = (1 - k) * .85; c.strokeStyle = b.c; c.lineWidth = b.w * (1 - k * .6); c.beginPath(); b.a === undefined ? c.arc(b.x, b.y, r, 0, 7) : c.arc(b.x, b.y, r, b.a - b.h, b.a + b.h); c.stroke(); } c.globalAlpha = 1;
+  if (G.wt === 'rain' && G.ph === 'wave') { c.strokeStyle = 'rgba(190,225,255,.5)'; c.lineWidth = 2; c.beginPath(); for (const r of RAIN) { r[1] += 1150 * r[2] * dt; r[0] -= 190 * dt; if (r[1] > H + 40) { r[1] = -40; r[0] = rnd(-50, W + 200); } c.moveTo(r[0], r[1]); c.lineTo(r[0] + 5, r[1] - 28 * r[2]); } c.stroke(); } if (G.wt === 'gale' && G.ph === 'wave' && Math.random() < dt * 14) part(5, -20, rnd(H), rnd(700, 1100), rnd(-40, 40), 1.5, 40, '#ffffff', { dr: 0 }); if (G.wt === 'cold' && G.ph === 'wave' && Math.random() < dt * 24) part(0, rnd(W), -10, rnd(-30, 50), rnd(80, 160), 5, 4, '#ffffff', { dr: 0 });
+  for (let i = TX.length - 1; i >= 0; i--) { const t = TX[i]; t.l -= dt; if (t.l <= 0) { TX.splice(i, 1); continue; } const k = t.l / t.m; t.y -= dt * 22; c.globalAlpha = Math.min(1, k * 2.4); const z = t.s * (k > .88 ? 1 + (k - .88) * 3 : 1) * textK; c.font = `800 ${z}px "Baloo 2",sans-serif`; c.textAlign = 'center'; c.lineJoin = 'round'; c.strokeStyle = '#1b1319'; c.lineWidth = z * .24; c.strokeText(t.t, t.x, t.y); c.fillStyle = t.c; c.fillText(t.t, t.x, t.y); } c.globalAlpha = 1;
+  c.setTransform(1, 0, 0, 1, 0, 0); const tint = G.ph === 'wave' && { rain: 'rgba(20,50,80,.2)', sun: 'rgba(255,190,60,.12)', cold: 'rgba(150,210,240,.16)' }[G.wt]; if (tint) { c.fillStyle = tint; c.fillRect(0, 0, cw, ch); } if (flash > 0) { if (!calm) { c.fillStyle = `rgba(255,240,200,${flash})`; c.fillRect(0, 0, cw, ch); } flash = Math.max(0, flash - dt * 1.3); }
+}
+let textK = 1;
+function drawAim(c, u) {
+  const el = u.els[u.sel]; if (!el) return; const D = EL[el], a = Math.atan2(aim.y - CY, aim.x - CX), R = D.range * (u.area || 1), d = Math.hypot(aim.x - CX, aim.y - CY); c.globalAlpha = .55; c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.setLineDash([9, 9]); c.beginPath();
+  if (D.mode === 'cone') { c.moveTo(CX, CY); c.arc(CX, CY, R, a - D.arc, a + D.arc); c.closePath(); } else if (D.mode === 'lob') { const q = clamp(d, TR + 30, R); c.arc(CX + Math.cos(a) * q, CY + Math.sin(a) * q, D.r * (u.area || 1), 0, 7); } else { const q = D.mode === 'chain' ? Math.min(d, R) : R; c.moveTo(CX + Math.cos(a) * 90, CY + Math.sin(a) * 90); c.lineTo(CX + Math.cos(a) * q, CY + Math.sin(a) * q); } c.stroke(); c.setLineDash([]); c.globalAlpha = 1; c.strokeStyle = '#1b1319'; c.lineWidth = 5; c.beginPath(); c.arc(aim.x, aim.y, 11, 0, 7); c.stroke(); c.strokeStyle = D.c; c.lineWidth = 3; c.stroke();
+}
+
+// ---------- Âm thanh ----------
+let AC = null, master = null, mute = false, nb = null; const lastS = {};
+function initAudio() { if (AC) { if (AC.state === 'suspended') AC.resume().catch(() => {}); return; } try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = mute ? 0 : .32; const cp = AC.createDynamicsCompressor(); master.connect(cp); cp.connect(AC.destination); nb = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } catch (_) { AC = null; } }
+function tone(ty, f0, f1, t, v, dl = 0) { const o = AC.createOscillator(), g = AC.createGain(), n = AC.currentTime + dl; o.type = ty; o.frequency.setValueAtTime(f0, n); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), n + t); g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(.001, n + t); o.connect(g); g.connect(master); o.start(n); o.stop(n + t); }
+function noise(f0, f1, t, v, q = 1, ty = 'bandpass') { const s = AC.createBufferSource(), b = AC.createBiquadFilter(), g = AC.createGain(), n = AC.currentTime; s.buffer = nb; s.loop = true; b.type = ty; b.Q.value = q; b.frequency.setValueAtTime(f0, n); b.frequency.exponentialRampToValueAtTime(f1, n + t); g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(.001, n + t); s.connect(b); b.connect(g); g.connect(master); s.start(n, Math.random() * .8); s.stop(n + t); }
+function sfx(k, r) {
+  if (!AC || mute || attract || AC.state !== 'running') return; const n = AC.currentTime, gap = { boom: .09, zap: .06, pop: .05, hit: .12, rx: .1, fire: .1, water: .09, light: .12 }[k] || .05; if (lastS[k] && n - lastS[k] < gap) return; lastS[k] = n;
+  switch (k) {
+    case 'fire': noise(500, 260, .2, .22, .7); break; case 'water': noise(1300, 700, .12, .13, 1.2); break; case 'ice': tone('triangle', 1900, 900, .1, .12); break; case 'metal': tone('square', 1500, 420, .06, .07); noise(4000, 2000, .05, .1); break; case 'wind': noise(400, 1400, .35, .3, .8); break; case 'sound': tone('sine', 180, 120, .35, .4); tone('sine', 360, 240, .3, .2); break; case 'light': tone('sine', 1250, 1500, .1, .06); break; case 'zap': noise(5000, 1500, .12, .2, 2); tone('sawtooth', 900, 120, .1, .09); break; case 'lob': tone('sine', 260, 140, .14, .22); break; case 'splat': noise(700, 200, .18, .28, .8); break; case 'pop': tone('triangle', 420, 130, .1, .16); break; case 'hit': tone('square', 130, 60, .14, .16); noise(300, 120, .12, .2); break; case 'boom': tone('sine', 150, 32, .6, .75); noise(900, 90, .55, .55, .5, 'lowpass'); break; case 'steam': noise(2600, 900, .45, .28, .7); break; case 'crack': noise(6000, 2600, .16, .28, 1.5); tone('triangle', 2400, 1100, .12, .12); tone('triangle', 3100, 1500, .14, .08, .04); break; case 'rx': tone('triangle', 620, 930, .12, .13); break; case 'bad': tone('sawtooth', 200, 90, .3, .15); break; case 'mag': tone('sawtooth', 70, 160, .4, .17); break; case 'feed': tone('sine', 300, 640, .2, .3); break; case 'fuse': tone('sine', 90, 45, .9, .7); [392, 523, 659, 784].forEach((f, i) => tone('triangle', f, f, .35, .15, i * .06)); noise(300, 2800, .5, .24, .6); break; case 'wave': [262, 330, 392].forEach((f, i) => tone('triangle', f, f, .3, .2, i * .11)); break; case 'boss': [110, 104, 98].forEach((f, i) => tone('sawtooth', f, f * .9, .5, .25, i * .25)); break; case 'quake': noise(120, 50, 1, .8, .7, 'lowpass'); break; case 'win': [392, 494, 587, 784, 988].forEach((f, i) => tone('triangle', f, f, .5, .22, i * .13)); break; case 'ui': tone('triangle', 520, 700, .07, .14); break;
+  }
+}
+
+// ===== 3. CHƠI CHUNG: Firebase ghép phòng, WebRTC nối các máy tới chủ phòng, TURN Cloudflare khi Wi-Fi chặn nối thẳng =====
+// Dùng chung project Firebase và Worker TURN với game Swarm, nên trang phải nằm ở https://nguyenngogia15-coder.github.io/...
+const VER = 'thap-2027-01-02a'; // mọi người trong phòng phải cùng bản này
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyC7AkYF3XrOK_i7w5qYv6vxiy9jhFfr7wc", authDomain: "neon-fang.firebaseapp.com",
+  databaseURL: "https://neon-fang-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "neon-fang",
+  storageBucket: "neon-fang.firebasestorage.app", messagingSenderId: "92250342031", appId: "1:92250342031:web:ffee41a55f5126418466fa"
+};
+const FB_SDK = 'https://www.gstatic.com/firebasejs/10.12.0';
+const TURN_ENDPOINT = 'https://neon-fang-turn.nguyenngogia15.workers.dev/ice'; // Worker riêng cấp TURN ngắn hạn, không có khóa ở đây
+const STUN = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
+const ONLINE_OK = /(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+const SNAP_MS = 66, FB_SNAP_MS = 250, INP_MS = 45;
+const DENY = 'Tài khoản này chưa được mời chơi online. Bạn vẫn chơi một mình được.';
+
+const net = { on: false, host: false, fb: null, acc: null, code: '', meta: null, pl: {}, peers: {}, hp: null, unsub: [], turn: null, turnExp: 0, turnState: 'chưa hỏi', tries: 0, out: [], fbOut: [], q: 0, lastQ: -1, gSig: '', gAt: 0, sAt: 0, fbAt: 0, iAt: 0, pAt: 0, ping: 0, seen: new Set(), offers: {}, evN: 0, mobUn: null, hostGone: 0, fbIAt: 0 };
+const denied = e => !!e && (e.code === 'PERMISSION_DENIED' || /permission[_ ]denied/i.test(String(e.message || e)));
+const R = p => net.fb.D.ref(net.fb.db, p);
+const late = (p, ms) => { let t; return Promise.race([p, new Promise(r => { t = setTimeout(() => r(null), ms); })]).finally(() => clearTimeout(t)); };
+
+async function ensureFb() {
+  if (net.fb) return; const [A, U, D] = await Promise.all(['app', 'auth', 'database'].map(k => import(`${FB_SDK}/firebase-${k}.js`)));
+  const app = A.initializeApp(FIREBASE_CONFIG), auth = U.getAuth(app); net.fb = { U, D, auth, db: D.getDatabase(app) };
+  await late(new Promise(r => { const un = U.onAuthStateChanged(auth, () => { r(1); setTimeout(() => un && un(), 0); }); }), 4000); setAcc();
+}
+function setAcc() { const u = net.fb.auth.currentUser; net.acc = u ? { uid: u.uid, name: u.displayName || 'Bạn' } : null; }
+async function login() { await ensureFb(); if (!net.fb.auth.currentUser) await net.fb.U.signInWithPopup(net.fb.auth, new net.fb.U.GoogleAuthProvider()); setAcc(); }
+
+async function iceCfg(wait = 3500) {
+  if (net.turn && Date.now() < net.turnExp) return { iceServers: [...STUN, ...net.turn] };
+  const job = (async () => {
+    const tk = await net.fb.auth.currentUser.getIdToken(), r = await fetch(TURN_ENDPOINT, { headers: { Authorization: 'Bearer ' + tk }, cache: 'no-store' });
+    if (!r.ok) throw new Error('TURN ' + r.status); const d = await r.json(); if (!Array.isArray(d.iceServers) || !d.iceServers.length) throw new Error('TURN lạ');
+    net.turn = d.iceServers; net.turnExp = Date.now() + Math.max(0, (+d.ttl || 0) * 1000 - 600000); net.turnState = 'có'; return 1;
+  })().catch(e => { net.turnState = 'không lấy được'; console.warn('[net]', e && e.message); return null; });
+  await late(job, wait); return { iceServers: net.turn ? [...STUN, ...net.turn] : STUN };
+}
+
+// ---------- Phòng (cùng chỗ rooms/<mã> như Swarm, khác phiên bản nên không vào nhầm nhau) ----------
+const plRec = (name, slot) => ({ name, slot, ts: Date.now(), ver: VER });
+async function createRoom(name, map, diff) {
+  await login(); let code = '';
+  try {
+    for (let i = 0; i < 8; i++) { code = String(1000 + Math.floor(Math.random() * 9000)); const s = await net.fb.D.get(R(`rooms/${code}/meta`)); if (!s.exists() || s.val().status === 'ended' || Date.now() - (s.val().created || 0) > 864e5) break; code = ''; }
+    if (!code) throw new Error('Chưa tìm được mã phòng trống. Bấm tạo lại.');
+    await net.fb.D.set(R(`rooms/${code}`), null).catch(() => {});
+    await net.fb.D.set(R(`rooms/${code}/meta`), { status: 'lobby', host: net.acc.uid, hostName: name, map, diff, created: Date.now(), ver: VER });
+    await net.fb.D.set(R(`rooms/${code}/players/${net.acc.uid}`), plRec(name, 0));
+  } catch (e) { throw denied(e) ? new Error(DENY) : e; }
+  net.host = true; attach(code); return code;
+}
+async function joinRoom(code, name) {
+  await login();
+  try {
+    const s = await net.fb.D.get(R(`rooms/${code}`)), v = s.exists() && s.val(); if (!v || !v.meta) throw new Error(`Không tìm thấy phòng ${code}.`);
+    if (v.meta.ver !== VER) throw new Error(`Phòng ${code} dùng bản khác hoặc là phòng của game Swarm. Cả hai tải lại trang rồi tạo phòng mới.`);
+    const P = v.players || {}, uid = net.acc.uid; net.host = v.meta.host === uid; if (!net.host && !P[v.meta.host]) throw new Error(`Chủ phòng ${code} đã rời đi.`);
+    if (Object.keys(P).length >= MAXP && !P[uid]) throw new Error(`Phòng đã đủ ${MAXP} người.`);
+    const used = new Set(Object.values(P).map(p => p.slot)); let sl = 0; while (used.has(sl)) sl++;
+    await net.fb.D.set(R(`rooms/${code}/players/${uid}`), plRec(name, sl));
+  } catch (e) { throw denied(e) ? new Error(DENY) : e; }
+  attach(code); return code;
+}
+function attach(code) {
+  detach(); net.on = true; net.code = code; myId = net.acc.uid; const D = net.fb.D, b = `rooms/${code}`; D.onDisconnect(R(`${b}/players/${net.acc.uid}`)).remove(); iceCfg();
+  const bad = e => { if (denied(e)) { leaveRoom(); note(DENY, 1); } };
+  net.unsub.push(D.onValue(R(`${b}/players`), s => {
+    const v = s.val() || {}; for (const id in net.pl) if (!v[id]) { if (net.peers[id]) shut(net.peers[id]); if (net.host && inGame()) { const u = G.U.find(q => q.id === id); if (u && !u.gone) { u.gone = 1; u.on = 0; G.ver++; note(`${esc(u.name)} đã rời trận.`); } } }
+    net.pl = v; if (!v[net.acc.uid]) { D.set(R(`${b}/players/${net.acc.uid}`), plRec(myName(), 0)).catch(() => {}); }
+    if (net.host) { for (const id in v) { const p = v[id]; if (p.inp) { const u = inGame() && G.U.find(q => q.id === id); if (u && !(net.peers[id] && net.peers[id].open)) onInput(u, p.inp); } } if (inGame()) syncPlayers(); }
+    else if (net.meta) net.hostGone = v[net.meta.host] ? 0 : net.hostGone || performance.now(); lobbyUI();
+  }, bad));
+  net.unsub.push(D.onValue(R(`${b}/meta`), s => {
+    const m = s.val(); if (!m) return; const was = net.meta && net.meta.status; net.meta = m; if (net.host && !net.sig) hostSignal(code); if (!net.host && !net.hp && !net.starting) dial(code, m.host);
+    if (!net.host) { if (m.status === 'playing' && was !== 'playing') clientStart(); if (m.status === 'lobby' && was && was !== 'lobby') showLobby(); if (m.status === 'ended') { leaveRoom(); showMenu(); note('Chủ phòng đã đóng phòng.', 1); } } lobbyUI();
+  }, bad));
+  if (net.host) { D.remove(R(`${b}/events`)).catch(() => {}); net.unsub.push(D.onChildAdded(R(`${b}/events`), s => { const e = s.val(); if (!e || net.seen.has(e.id) || Date.now() - e.t > 20000) return; net.seen.add(e.id); const u = inGame() && G.U.find(q => q.id === e.from); if (u) command(u, e.c); })); }
+  fbListen();
+}
+function detach() { for (const u of net.unsub) try { u(); } catch (_) {} net.unsub = []; if (net.mobUn) { net.mobUn(); net.mobUn = null; } for (const id in net.peers) shut(net.peers[id]); if (net.hp) shut(net.hp); Object.assign(net, { peers: {}, hp: null, sig: false, offers: {}, tries: 0, lastQ: -1, gSig: '', out: [], fbOut: [], pl: {}, meta: null, hostGone: 0, starting: false }); }
+function leaveRoom() {
+  if (!net.on) return; const D = net.fb.D, b = `rooms/${net.code}`, uid = net.acc.uid; detach(); D.remove(R(`${b}/players/${uid}`)).catch(() => {}); if (net.host) { D.update(R(`${b}/meta`), { status: 'ended' }).catch(() => {}); D.remove(R(`${b}/mobs`)).catch(() => {}); } else D.remove(R(`${b}/rtc/${uid}`)).catch(() => {}); net.on = net.host = false; net.code = '';
+}
+const setStatus = s => net.fb.D.update(R(`rooms/${net.code}/meta`), Object.assign({ status: s }, s === 'playing' ? { map: cfg.map, diff: cfg.diff } : {})).catch(e => note(denied(e) ? DENY : 'Chưa ghi được trạng thái phòng.', 1));
+
+// ---------- WebRTC ----------
+function shut(p) { for (const u of p.un || []) try { u(); } catch (_) {} try { p.pc.close(); } catch (_) {} p.open = false; if (net.peers[p.uid] === p) delete net.peers[p.uid]; if (net.hp === p) net.hp = null; }
+function chan(p, ch) {
+  p[ch.label] = ch; ch.onopen = () => { p.open = !!(p.u && p.r && p.u.readyState === 'open' && p.r.readyState === 'open'); if (!p.open) return; net.gSig = ''; relay(p); if (!net.host) { fbListen(); } lobbyUI(); };
+  ch.onclose = () => { if (p.open && !net.host && net.on) { note('Mất nối thẳng, đang nối lại.'); setTimeout(() => { if (net.on && net.hp === p) { shut(p); net.tries = 0; dial(net.code, net.meta.host); } }, 1200); } p.open = false; fbListen(); lobbyUI(); };
+  ch.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (_) { return; } onMsg(p, m); };
+}
+async function relay(p) { try { const s = await p.pc.getStats(); let pr = null; s.forEach(r => { if (r.type === 'transport' && r.selectedCandidatePairId) pr = s.get(r.selectedCandidatePairId); }); if (!pr) s.forEach(r => { if (r.type === 'candidate-pair' && r.nominated && r.state === 'succeeded') pr = r; }); if (pr) { const a = s.get(pr.localCandidateId), b = s.get(pr.remoteCandidateId); p.relay = !!((a && a.candidateType === 'relay') || (b && b.candidateType === 'relay')); } lobbyUI(); } catch (_) {} }
+const cand = (p, c) => { if (!c) return; p.rem ? p.pc.addIceCandidate(c).catch(() => {}) : p.pend.push(c); };
+const flush = p => { p.rem = true; for (const c of p.pend) p.pc.addIceCandidate(c).catch(() => {}); p.pend = []; };
+function hostSignal(code) { net.sig = true; const D = net.fb.D; net.unsub.push(D.onChildAdded(R(`rooms/${code}/rtc`), s => { const id = s.key; net.unsub.push(D.onValue(R(`rooms/${code}/rtc/${id}/offer`), o => { const v = o.val(); if (v && v.sdp) accept(code, id, v); })); })); }
+async function accept(code, id, off) {
+  if (net.offers[id] === off.sdp) return; net.offers[id] = off.sdp; const c = await iceCfg(); if (net.code !== code || net.offers[id] !== off.sdp) return; if (net.peers[id]) shut(net.peers[id]);
+  const D = net.fb.D, b = `rooms/${code}/rtc/${id}`, pc = new RTCPeerConnection(c), p = { uid: id, pc, un: [], pend: [], open: false }; net.peers[id] = p; pc.onicecandidate = e => { if (e.candidate) D.push(R(`${b}/hc`), e.candidate.toJSON()).catch(() => {}); }; pc.ondatachannel = e => chan(p, e.channel); pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') { p.open = false; lobbyUI(); } };
+  p.un.push(D.onChildAdded(R(`${b}/cc`), s => cand(p, s.val()))); try { await pc.setRemoteDescription(off); flush(p); const a = await pc.createAnswer(); await pc.setLocalDescription(a); await D.set(R(`${b}/answer`), { type: a.type, sdp: a.sdp }); } catch (e) { console.warn('[net] answer', e); }
+}
+async function dial(code, host) {
+  if (typeof RTCPeerConnection === 'undefined' || net.starting) return; net.starting = true; const c = await iceCfg(net.tries ? 9000 : 3500); net.starting = false; if (!net.on || net.code !== code || net.hp) return;
+  const D = net.fb.D, b = `rooms/${code}/rtc/${net.acc.uid}`, pc = new RTCPeerConnection(c), p = { uid: host, pc, un: [], pend: [], open: false }; net.hp = p; chan(p, pc.createDataChannel('u', { ordered: false, maxRetransmits: 0 })); chan(p, pc.createDataChannel('r', { ordered: true }));
+  await D.remove(R(b)).catch(() => {}); D.onDisconnect(R(b)).remove(); pc.onicecandidate = e => { if (e.candidate) D.push(R(`${b}/cc`), e.candidate.toJSON()).catch(() => {}); }; const o = await pc.createOffer(); await pc.setLocalDescription(o);
+  p.un.push(D.onValue(R(`${b}/answer`), async s => { const a = s.val(); if (!a || !a.sdp || p.rem || p.busy) return; p.busy = 1; try { await pc.setRemoteDescription(a); flush(p); } catch (_) { p.busy = 0; } })); p.un.push(D.onChildAdded(R(`${b}/hc`), s => cand(p, s.val()))); await D.set(R(`${b}/offer`), { type: o.type, sdp: o.sdp }).catch(() => {});
+  setTimeout(() => { if (net.hp !== p || p.open || !net.on) return; if (net.tries++ < 3) { shut(p); dial(code, host); } else { note('Chưa nối được tới chủ phòng, tạm chơi qua máy chủ (hơi giật).', 1); lobbyUI(); } }, 12000);
+}
+const send = (p, ch, s) => { try { if (p && p.open && p[ch].readyState === 'open' && p[ch].bufferedAmount < 400000) { p[ch].send(s); return true; } } catch (_) {} return false; };
+
+// ---------- Gói tin ----------
+// Khách -> chủ: i = ngắm/bắn, c = lệnh. Chủ -> khách: s = ảnh chụp trận, x = hiệu ứng, g = thông tin chậm.
+function onMsg(p, m) {
+  if (net.host) { const u = inGame() && G.U.find(q => q.id === p.uid); if (m.k === 'h') net.gSig = ''; else if (m.k === 'p') send(p, 'u', JSON.stringify({ k: 'P', t: m.t })); else if (u && m.k === 'i') onInput(u, m.v); else if (u && m.k === 'c') command(u, m.c); return; }
+  if (m.k === 's') applySnap(m); else if (m.k === 'x') { if (inGame()) for (const f of m.l) playFx(f); } else if (m.k === 'g') applySlow(m); else if (m.k === 'P') net.ping = Math.round(performance.now() - m.t);
+  else if (m.k === 'n') note(esc(String(m.t)), 1);
+}
+function onInput(u, v) { if (!Array.isArray(v)) return; u.ax = clamp(+v[0] || 0, 0, W); u.ay = clamp(+v[1] || 0, 0, H); u.on = v[2] ? 1 : 0; const s = v[3] | 0; if (s >= 0 && s < u.els.length) u.sel = s; }
+function command(u, c) { if (!Array.isArray(c)) return; if (c[0] === 'pick') pickEl(u, String(c[1])); else if (c[0] === 'card') takeCard(u, c[1] | 0); else if (c[0] === 'ready' && G.ph === 'prep') { u.ready = u.ready ? 0 : 1; G.ver++; } else if (c[0] === 'feed') { if (c[1] >= 0 && c[1] < u.els.length) u.sel = c[1] | 0; const why = feed(u); if (why) { if (u.id === myId) note(why); else if (net.peers[u.id]) send(net.peers[u.id], 'r', JSON.stringify({ k: 'n', t: why })); } } }
+function act(...c) { const u = myU(); if (!u) return; if (!net.on || net.host) { command(u, c); return; } if (!send(net.hp, 'r', JSON.stringify({ k: 'c', c }))) net.fb.D.push(R(`rooms/${net.code}/events`), { id: net.acc.uid + ':' + Date.now() + ':' + net.evN++, from: net.acc.uid, t: Date.now(), c }).catch(() => {}); }
+const r1 = v => Math.round(v * 10) / 10;
+function buildSnap() { const e = [], p = []; for (const q of G.E) e.push(q.id, q.ty, MATS.indexOf(q.mat), Math.round(q.x), Math.round(q.y), Math.ceil(q.hp / q.mh * 1000), q.mar ? Math.round(q.ar / q.mar * 100) : 0, flagsOf(q)); for (const q of G.P) if (!(q.hid > 0)) p.push(q.id, PI[q.t], Math.round(q.x), Math.round(q.y), Math.round(q.r), r1(Math.min(q.l, 99)), (q.c > 0 ? 1 : 0) | (q.big ? 2 : 0) | (q.big2 ? 4 : 0)); return { k: 's', q: ++net.q, ph: G.ph, tm: r1(G.tm), h: Math.round(G.hp), en: Math.round(G.en), tw: +G.tw.toFixed(2), re: G.re.map(x => EL[x].i), rt: +G.rt.toFixed(2), rc: r1(G.rc), lf: G.list ? G.list.length + G.E.length : 0, e, p, u: G.U.map(u => [Math.round(u.ax), Math.round(u.ay), u.on, u.sel]) }; }
+const buildSlow = () => ({ k: 'g', wv: G.wv, map: G.map, diff: G.diff, wt: G.wt, nwt: G.nwt, mhp: G.mhp, men: G.men, en: G.endless, ki: G.kills, rx: G.rxn, tt: G.total || 0, U: G.U.map(u => ({ id: u.id, name: u.name, slot: u.slot, els: u.els, pend: u.pend, cards: u.cards, ready: u.ready, gone: u.gone, bot: u.bot || 0, area: u.area, got: u.got, sD: Math.round(u.sD), sR: u.sR, sK: u.sK, sF: u.sF })) });
+function hostSync(now) {
+  const ids = Object.keys(net.pl).filter(i => i !== net.acc.uid); if (!ids.length) { net.out = []; net.fbOut = []; return; } const need = ids.some(i => !(net.peers[i] && net.peers[i].open));
+  if (now - net.sAt >= SNAP_MS) { net.sAt = now; const s = JSON.stringify(buildSnap()), g = JSON.stringify(buildSlow()), sig = G.ver + ':' + G.ph; const gs = sig !== net.gSig || now - net.gAt > 1500; if (gs) { net.gSig = sig; net.gAt = now; } const x = net.out.length ? JSON.stringify({ k: 'x', l: net.out }) : ''; if (need) net.fbOut.push(...net.out); net.out = []; for (const i of ids) { const p = net.peers[i]; if (gs) send(p, 'r', g); send(p, 'u', s); if (x) send(p, 'r', x); } }
+  if (need && now - net.fbAt > FB_SNAP_MS) { net.fbAt = now; net.fb.D.set(R(`rooms/${net.code}/mobs`), { d: JSON.stringify([buildSlow(), buildSnap(), net.fbOut.slice(-60)]) }).catch(() => {}); net.fbOut = []; }
+}
+// Dự phòng: khi chưa nối được thì nghe trận qua Firebase
+function fbListen() { const want = net.on && !net.host && !(net.hp && net.hp.open); if (want && !net.mobUn) net.mobUn = net.fb.D.onValue(R(`rooms/${net.code}/mobs`), s => { const v = s.val(); if (!v || !v.d || (net.hp && net.hp.open)) return; try { const [g, sn, x] = JSON.parse(v.d); applySlow(g); applySnap(sn); if (inGame()) for (const f of x) playFx(f); } catch (_) {} }); else if (!want && net.mobUn) { net.mobUn(); net.mobUn = null; } }
+function applySlow(m) { if (!G || attract) return; const ph = G.wv; Object.assign(G, { wv: m.wv, map: m.map, diff: m.diff, wt: m.wt, nwt: m.nwt, mhp: m.mhp, men: m.men, endless: m.en, kills: m.ki, rxn: m.rx, total: m.tt }); const old = G.U; G.U = m.U.map(u => { const o = old.find(q => q.id === u.id) || { ax: CX + 200, ay: CY, on: 0, sel: 0 }; if (u.id === myId) { const s = o.sel; Object.assign(o, u); o.sel = Math.min(s, Math.max(0, o.els.length - 1)); } else Object.assign(o, u); return o; }); uiDirty = 1; }
+function applySnap(m) {
+  if (!inGame() || (m.q <= net.lastQ && net.lastQ - m.q < 2000)) return; net.lastQ = m.q; const was = G.ph; Object.assign(G, { ph: m.ph, tm: m.tm, hp: m.h, en: m.en, tw: m.tw, re: m.re.map(i => EK[i]), rt: m.rt, rc: m.rc, left: m.lf });
+  const M = new Map(G.E.map(e => [e.id, e])), E = []; for (let i = 0; i + 7 < m.e.length; i += 8) { const a = m.e, d = ED[a[i + 1]]; if (!d) continue; let e = M.get(a[i]); if (!e) e = { id: a[i], ty: a[i + 1], d, x: a[i + 3], y: a[i + 4], mh: 1000, mar: 100, hp: a[i + 5] }; e.mat = MATS[a[i + 2]]; e.tx = a[i + 3]; e.ty2 = a[i + 4]; if (a[i + 5] < e.hp - 12) e.hf = 1; e.hp = a[i + 5]; e.ar = a[i + 6]; if (!d.ar && !d.boss) e.mar = 0; e.fl = a[i + 7]; E.push(e); } G.E = E;
+  const Q = new Map(G.P.map(p => [p.id, p])), P = []; for (let i = 0; i + 6 < m.p.length; i += 7) { const a = m.p, p = Q.get(a[i]) || { id: a[i], x: a[i + 2], y: a[i + 3], r: a[i + 4] }; p.t = PT[a[i + 1]]; p.tx = a[i + 2]; p.ty2 = a[i + 3]; p.tr = a[i + 4]; p.l = a[i + 5]; const f = a[i + 6]; p.c = f & 1; p.big = f & 2; p.big2 = f & 4; P.push(p); } G.P = P;
+  m.u.forEach((v, i) => { const u = G.U[i]; if (u && u.id !== myId) { u.ax = v[0]; u.ay = v[1]; u.on = v[2]; u.sel = v[3]; } }); if (was !== m.ph) uiDirty = 1;
+}
+function clientLerp(dt) { const k = Math.min(1, dt * 11); for (const e of G.E) if (e.tx !== undefined) { if (Math.abs(e.tx - e.x) + Math.abs(e.ty2 - e.y) > 260) { e.x = e.tx; e.y = e.ty2; } e.x += (e.tx - e.x) * k; e.y += (e.ty2 - e.y) * k; } for (const p of G.P) if (p.tx !== undefined) { p.x += (p.tx - p.x) * k; p.y += (p.ty2 - p.y) * k; p.r += (p.tr - p.r) * k; } }
+function clientSync(now) {
+  const u = myU(); if (!u) return; const v = [Math.round(aim.x), Math.round(aim.y), firing() ? 1 : 0, u.sel];
+  if (now - net.iAt > INP_MS) { net.iAt = now; if (!send(net.hp, 'u', JSON.stringify({ k: 'i', v })) && now - net.fbIAt > 220) { net.fbIAt = now; net.fb.D.update(R(`rooms/${net.code}/players/${net.acc.uid}`), { inp: v }).catch(() => {}); } }
+  if (now - net.pAt > 2000) { net.pAt = now; send(net.hp, 'u', JSON.stringify({ k: 'p', t: performance.now() })); }
+}
+// Chủ phòng: người vào giữa trận hoặc quay lại
+function syncPlayers() { for (const id in net.pl) { let u = G.U.find(q => q.id === id); if (u) { if (u.gone) { u.gone = 0; G.ver++; note(`${esc(u.name)} đã quay lại.`); } } else if (G.U.length < MAXP) { u = addPlayer({ id, name: net.pl[id].name }); u.pend = Math.min(2, freeEls().length); note(`${esc(u.name)} vừa vào trận.`); } } }
+
+// ===== 4. GIAO DIỆN VÀ VÒNG LẶP =====
+const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const mem = { get(k, d) { try { const v = localStorage.getItem('thap.' + k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } }, set(k, v) { try { localStorage.setItem('thap.' + k, JSON.stringify(v)); } catch (_) {} } };
+let myId = 'me', attract = true, uiDirty = 1, screen = 'menu', auto = mem.get('auto', false), paused = false; mute = mem.get('mute', false);
+const cfg = Object.assign({ map: 0, diff: 1, bots: 2, name: '' }, mem.get('cfg', {})), known = new Set(mem.get('known', []));
+const aim = { x: CX + 240, y: CY, down: false }, keys = {};
+const myU = () => attract || !G ? null : G.U.find(u => u.id === myId), inGame = () => !!G && !attract, firing = () => aim.down || (auto && !aim.hold);
+const myName = () => (cfg.name || (net.acc && net.acc.name.split(' ').pop()) || 'Bạn').slice(0, 16);
+const isClient = () => net.on && !net.host;
+const cv = $('cv'), cx = cv.getContext('2d'); let cam = { s: 1, x: 0, y: 0 }, dpr = 1;
+function fit() { dpr = Math.min(2, window.devicePixelRatio || 1); const w = cv.clientWidth, h = cv.clientHeight; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); const top = h > 520 ? 20 : 0, bot = h > 520 ? 62 : 30, s = Math.min(w / W, (h - top - bot) / H) * dpr; cam = { s, x: (cv.width - W * s) / 2, y: (cv.height - (top + bot) * dpr - H * s) / 2 + top * dpr }; textK = clamp(.62 / (s / dpr), 1, 1.9); }
+addEventListener('resize', fit);
+
+let noteT = 0; function note(h, strong) { const n = $('note'); n.innerHTML = h; n.className = 'on' + (strong ? ' st' : ''); clearTimeout(noteT); noteT = setTimeout(() => n.className = '', strong ? 5200 : 2800); }
+let banT = 0; function banner(a, b, boss) { if (attract) return; $('ban').innerHTML = `<b>${a}</b><span>${b || ''}</span>`; $('ban').className = 'on' + (boss ? ' boss' : ''); clearTimeout(banT); banT = setTimeout(() => $('ban').className = '', 2900); }
+function learn(k) { if (attract || known.has(k)) return; known.add(k); mem.set('known', [...known]); const f = k[0] === 'F', e = f ? k.slice(1).split('+') : RX[k][0], [n, w] = f ? FU[k.slice(1)] : [RX[k][1], RX[k][2]]; LQ.push(`<div class="eq">${chips(e)}</div><div><b>${!f && RX[k][3] ? 'Phản tác dụng' : 'Phản ứng mới'}: ${n}</b><p>${w}</p></div>`); nextLearn(); }
+const LQ = []; let lT = 0; function nextLearn() { if (lT || !LQ.length) return; const d = $('learn'); d.innerHTML = LQ.shift(); d.className = 'on'; lT = setTimeout(() => { d.className = ''; setTimeout(() => { lT = 0; nextLearn(); }, 260); }, LQ.length > 2 ? 2200 : 3800); }
+const chip = (e, q) => `<i class="ch" style="background:${q ? '#3a5960' : EL[e].c};color:${q ? '#fff' : e === 'oil' ? '#fff' : '#1b1319'}" title="${q ? '?' : EL[e].n}">${q ? '?' : gsvg(e)}</i>`, chips = L => L.map(e => chip(e)).join('');
+
+// ---------- Màn hình ----------
+function show(s) { screen = s; for (const k of ['menu', 'lobby', 'hud', 'end']) $(k).hidden = !(k === s || (k === 'hud' && s === 'end')); $('prep').hidden = true; $('book').hidden = true; uiDirty = 1; }
+function showMenu() { attract = true; clearFx(); demo(); show('menu'); menuUI(); }
+function demo() { newGame([0, 1, 2, 3].map(i => ({ id: 'b' + i, name: 'Máy' })), { map: cfg.map, diff: 0 }); for (const u of G.U) { u.bot = 1; while (u.pend > 0) autoPick(u); } G.wv = 4; G.nwt = 'clear'; startWave(); G.en = 100; }
+function menuUI() {
+  $('maps').innerHTML = MAPS.map((m, i) => `<button class="seg" data-map="${i}" aria-pressed="${cfg.map === i}">${m.n}</button>`).join(''); $('mapd').textContent = MAPS[cfg.map].d; $('diffs').innerHTML = DIFF.map((d, i) => `<button class="seg" data-diff="${i}" aria-pressed="${cfg.diff === i}">${d.n}</button>`).join(''); $('bots').innerHTML = [0, 1, 2, 3, 4].map(i => `<button class="seg" data-bots="${i}" aria-pressed="${cfg.bots === i}">${i}</button>`).join('');
+  if (document.activeElement !== $('name')) $('name').value = cfg.name; $('online').hidden = !ONLINE_OK; $('noonline').hidden = ONLINE_OK; mem.set('cfg', cfg); $('known').textContent = `${[...known].length}/${RK.length + FUK.length}`;
+}
+function showLobby() { attract = true; clearFx(); demo(); show('lobby'); lobbyUI(); }
+function lobbyUI() {
+  if (screen !== 'lobby' || !net.on) return; const m = net.meta || {}, L = Object.entries(net.pl).sort((a, b) => a[1].slot - b[1].slot); $('code').textContent = net.code; $('link').value = location.origin + location.pathname + '?room=' + net.code;
+  $('who').innerHTML = L.map(([id, p], i) => { const pr = net.host ? net.peers[id] : id === m.host ? net.hp : null; const st = id === m.host && net.host ? 'Chủ phòng (máy bạn)' : p.ver !== VER ? 'Khác bản, cần tải lại trang' : id === net.acc.uid ? 'Bạn' : pr ? (pr.open ? (pr.relay ? 'Đã nối qua TURN' : 'Đã nối thẳng') : 'Đang nối') : id === m.host ? 'Chủ phòng' : 'Trong phòng'; return `<li><i class="num" style="background:${PC[i % 5]}">${i + 1}</i><b>${esc(p.name || '')}</b><span>${st}</span></li>`; }).join('');
+  $('go').hidden = !net.host; $('lset').hidden = !net.host; $('lnote').textContent = net.host ? 'Máy bạn chạy trận cho cả phòng, nên giữ tab này mở khi chơi.' : net.hostGone ? 'Chủ phòng đang mất kết nối.' : 'Chờ chủ phòng bắt đầu.'; $('lturn').textContent = 'TURN: ' + net.turnState;
+  if (net.host) { $('lmap').innerHTML = MAPS.map((q, i) => `<button class="seg" data-map="${i}" aria-pressed="${cfg.map === i}">${q.n}</button>`).join(''); $('ldiff').innerHTML = DIFF.map((d, i) => `<button class="seg" data-diff="${i}" aria-pressed="${cfg.diff === i}">${d.n}</button>`).join(''); const mx = MAXP - L.length; $('lbots').innerHTML = [0, 1, 2, 3, 4].filter(i => i <= mx).map(i => `<button class="seg" data-bots="${i}" aria-pressed="${Math.min(cfg.bots, mx) === i}">${i}</button>`).join(''); }
+}
+function begin(players) { attract = false; clearFx(); SS_end = false; newGame(players, { map: cfg.map, diff: cfg.diff }); const nb = Math.min(cfg.bots, MAXP - players.length); for (let i = 0; i < nb; i++) { const u = addPlayer({ id: 'bot' + i, name: 'Máy ' + (i + 1) }); u.bot = 1; } const n = G.U.length; for (const u of G.U) u.pend = START_ELS[n]; net.q = 0; net.gSig = ''; paused = false; show('hud'); initAudio(); }
+let SS_end = false;
+function soloStart() { myId = 'me'; begin([{ id: 'me', name: myName() }]); }
+function hostStart() { begin(Object.entries(net.pl).sort((a, b) => a[1].slot - b[1].slot).filter(([, p]) => p.ver === VER).map(([id, p]) => ({ id, name: p.name }))); setStatus('playing'); }
+function clientStart() { attract = false; clearFx(); SS_end = false; newGame([], { map: net.meta.map || 0, diff: net.meta.diff || 0 }); G.P = []; net.lastQ = -1; paused = false; show('hud'); note('Đang nhận trận từ chủ phòng.'); send(net.hp, 'r', '{"k":"h"}'); setTimeout(() => send(net.hp, 'r', '{"k":"h"}'), 500); }
+
+// ---------- HUD ----------
+let hudSig = '', prepSig = '', slotSig = '';
+function hud() {
+  if (attract || !G) return; const me = myU(), P = G.ph, left = isClient() ? G.left || 0 : (G.list ? G.list.length : 0) + G.E.length;
+  $('hp').style.transform = `scaleX(${clamp(G.hp / G.mhp, 0, 1)})`; $('en').style.transform = `scaleX(${clamp(G.en / G.men, 0, 1)})`; $('hpt').textContent = `${Math.ceil(G.hp)}/${G.mhp}`; $('ent').textContent = Math.floor(G.en); $('hpb').classList.toggle('low', G.hp < G.mhp * .3); $('enb').classList.toggle('low', G.en < 12);
+  const wl = P === 'wave' ? `còn ${left} quái` : P === 'prep' ? `bắt đầu sau ${Math.ceil(G.tm)} giây` : ''; $('wv').innerHTML = `<b>Đợt ${G.wv}${G.endless ? '' : '/' + WAVES}</b><span>${wl}</span>`; const wt = P === 'prep' ? G.nwt : G.wt; $('wt').textContent = wt === 'clear' ? '' : (P === 'prep' ? 'Sắp tới: ' : '') + WEA[wt][0]; $('wt').title = WEA[wt][1]; $('tw').hidden = G.tw < .3; $('png').textContent = net.on ? (net.host ? '' : net.hp && net.hp.open ? net.ping + ' ms' : 'qua máy chủ') : '';
+  const b = G.E.find(e => e.d.boss); $('boss').hidden = !b; if (b) { $('bn').textContent = `${b.d.n}${b.d.k === 'boss2' ? ' (' + MATN[b.mat] + ')' : ''}`; $('bh').style.transform = `scaleX(${clamp(b.hp / b.mh, 0, 1)})`; $('ba').style.transform = `scaleX(${b.mar ? clamp(b.ar / b.mar, 0, 1) : 0})`; }
+  const ts = G.U.map(u => u.name + u.els + u.sel + u.gone + u.ready + P).join('|'); if (ts !== hudSig) { hudSig = ts; $('team').innerHTML = G.U.map(u => `<li class="${u.gone ? 'gone' : ''}"><i class="num" style="background:${PC[u.slot]}">${u.slot + 1}</i><b>${esc(u.name)}</b><span>${u.els.map((e, i) => `<i class="ch s${i === u.sel ? ' cur' : ''}" style="background:${EL[e].c};color:${e === 'oil' ? '#fff' : '#1b1319'}">${gsvg(e)}</i>`).join('')}</span>${P === 'prep' && u.ready ? '<em>sẵn sàng</em>' : ''}</li>`).join(''); }
+  if (me) {
+    const fitE = e => G.re.length && !G.re.includes(e) ? FUK.find(k => { const s = k.split('+'); return s.length === G.re.length + 1 && s.includes(e) && G.re.every(r => s.includes(r)); }) : null, ss = me.els.map(e => { const k = fitE(e); return e + (k ? (known.has('F' + k) ? 2 : 1) : 0); }).join() + me.sel + G.re + (G.rc > 0) + P;
+    if (ss !== slotSig) { slotSig = ss; $('slots').innerHTML = me.els.map((e, i) => { const k = fitE(e), kn = k && known.has('F' + k); return `<button class="sl${kn ? ' fit' : ''}" data-sel="${i}" aria-pressed="${i === me.sel}" style="--c:${EL[e].c};--i:${e === 'oil' ? '#fff' : '#1b1319'}">${gsvg(e)}<span>${EL[e].n}</span><kbd>${i + 1}</kbd>${kn ? `<em>${FU[k][0]}</em>` : ''}</button>`; }).join(''); $('core').innerHTML = G.re.length ? G.re.map(e => chip(e)).join('') : gsvg('metal'); }
+    $('feed').disabled = G.rc > 0 || P !== 'wave'; $('ft').textContent = G.rc > 0 ? `nguội ${Math.ceil(G.rc)} giây` : G.re.length ? 'nạp thêm' : 'Nạp lò'; $('feed').classList.toggle('hot', G.re.length > 0);
+  }
+  if (P === 'prep' && me) prepUI(me); else if (!$('prep').hidden) $('prep').hidden = true; if ((P === 'win' || P === 'lose') && !SS_end) { SS_end = true; setTimeout(endUI, 900); } if (SS_end && P !== 'win' && P !== 'lose') { SS_end = false; show('hud'); }
+}
+function prepUI(me) {
+  const w = {}; for (const u of G.U) for (const e of u.els) w[e] = u; const s = [me.pend, me.cards, me.ready, me.els, Object.keys(w), G.nwt, G.wv, G.U.map(u => u.ready + '' + u.gone)].join('/'); const d = $('prep'); if (d.hidden) { d.hidden = false; prepSig = ''; } $('ptm').textContent = Math.ceil(Math.max(0, G.tm)); if (s === prepSig) return; prepSig = s; let h = '';
+  if (me.pend > 0) { h = `<h2>Chọn ${me.pend > 1 ? me.pend + ' nguyên tố' : 'một nguyên tố'}</h2><p class="wtx">Cả đội không ai trùng ai, nên nghĩ xem ai phối được với ai.</p><div class="els">${EK.map(e => { const o = w[e], k = me.els.length ? me.els.filter(q => FU[fuKey([q, e])]).length : 0; return `<button class="el" data-pick="${e}" ${o ? 'disabled' : ''} style="--c:${EL[e].c};--i:${e === 'oil' ? '#fff' : '#1b1319'}"><i>${gsvg(e)}</i><b>${EL[e].n}</b><small>${o ? 'Của ' + esc(o === me ? 'bạn' : o.name) : EL[e].d}</small></button>`; }).join('')}</div>`; }
+  else if (me.cards) h = `<h2>Chọn một nâng cấp</h2><div class="cards">${me.cards.map((c, i) => `<button class="card" data-card="${i}"><b>${CARDS[c][0]}</b><small>${CARDS[c][1]}</small></button>`).join('')}</div>`;
+  else { const wt = G.nwt, n = ED.filter((q, i) => q.tip && !q.boss && i < 9 && (G.wv >= [1, 3, 2, 6, 4, 2, 3, 5, 4][i])); h = `<h2>Chuẩn bị đợt ${G.wv}</h2><p class="wtx"><b>${WEA[wt][0]}.</b> ${WEA[wt][1] || 'Không có gì bất thường.'}${G.wv % 5 === 0 ? ` <b>Có trùm: ${G.wv % 10 ? 'Xe Bọc Thép' : 'Hỗn Nguyên'}.</b>` : ''}</p><ul class="foe">${n.map(q => `<li><canvas data-e="${q.k}" width="84" height="84"></canvas><b>${q.n}</b><small>${q.tip}</small></li>`).join('')}</ul>${mixes()}<button class="big" data-ready="1" id="rdy">${me.ready ? 'Đã sẵn sàng, chờ đồng đội' : 'Sẵn sàng'}</button>`; }
+  $('pbody').innerHTML = h; $('pbody').querySelectorAll('canvas').forEach(c => { const q = ED[EI[c.dataset.e]], x = c.getContext('2d'), im = sprite(q.k, q.r, DRAW[q.k]), z = 84 * 1.25; x.drawImage(im, 42 - z / 2, 44 - z / 2, z, z); });
+}
+function mixes() { const T = G.U.filter(u => !u.gone).flatMap(u => u.els), L = FUK.filter(k => k.split('+').every(e => T.includes(e))), K = L.filter(k => known.has('F' + k)), n = L.length - K.length; return `<div class="mix">${K.slice(-6).map(k => `<span><span class="eq">${chips(k.split('+'))}</span><b>${FU[k][0]}</b></span>`).join('')}<p>${n ? `Đội bạn còn ${n} cách phối lò chưa thử.` : 'Đội bạn đã thử hết cách phối lò hiện có.'}</p></div>`; }
+function endUI() {
+  if (!G || attract || (G.ph !== 'win' && G.ph !== 'lose')) return; const win = G.ph === 'win', T = Math.max(1, ...G.U.map(u => u.sD)); show('end'); const hosty = !net.on || net.host; $('endh').textContent = win ? 'Tháp đứng vững' : 'Tháp đã đổ'; $('endp').textContent = win ? `Cả đội giữ tháp qua ${WAVES} đợt, tạo ${G.rxn} phản ứng.` : `Trụ tới đợt ${G.wv}, hạ ${G.kills} quái, tạo ${G.rxn} phản ứng.`;
+  $('rank').innerHTML = G.U.slice().sort((a, b) => b.sD - a.sD).map(u => `<li><b>${esc(u.name)}</b><span class="bar"><i style="width:${u.sD / T * 100}%;background:${PC[u.slot]}"></i></span><em>${Math.round(u.sD).toLocaleString('vi-VN')}</em><small>${u.sR} phản ứng, ${u.sF} lần nạp lò, hạ ${u.sK}</small></li>`).join(''); $('again').hidden = !hosty; $('again').textContent = net.on ? 'Về phòng' : 'Chơi lại'; $('endless').hidden = !(win && hosty); $('endw').hidden = hosty;
+}
+// ---------- Sổ phản ứng ----------
+let bookT = 0; function bookUI() {
+  $('book').hidden = false; $('btabs').innerHTML = ['Trong lò', 'Trên sân', 'Quái', 'Cách chơi'].map((t, i) => `<button class="seg" data-bt="${i}" aria-pressed="${bookT === i}">${t}</button>`).join(''); let h = ''; const all = $('ball').checked; $('ballw').hidden = bookT > 1;
+  if (bookT === 0) h = '<div class="rows">' + FUK.map(k => { const s = k.split('+'), kn = all || known.has('F' + k); return `<div class="${kn ? '' : 'unk'}"><span class="eq">${s.map((e, i) => chip(e, !kn && i)).join('')}</span><b>${kn ? FU[k][0] : 'Chưa tìm ra'}</b><small>${kn ? FU[k][1] : `Cần ${s.length} nguyên tố`}</small></div>`; }).join('') + '</div>';
+  if (bookT === 1) h = '<div class="rows">' + RK.map(k => { const r = RX[k], kn = all || known.has(k); return `<div class="${kn ? '' : 'unk'}${r[3] ? ' bad' : ''}"><span class="eq">${r[0].map((e, i) => chip(e, !kn && i)).join('')}</span><b>${kn ? r[1] : 'Chưa tìm ra'}</b><small>${kn ? r[2] + (r[3] ? ' (phản tác dụng)' : '') : 'Thử trên sân'}</small></div>`; }).join('') + '</div>';
+  if (bookT === 2) h = '<ul class="foe big2">' + ED.filter(d => d.tip).map(d => `<li><canvas data-e="${d.k}" width="120" height="120"></canvas><b>${d.n}</b><small>${d.tip}</small></li>`).join('') + '</ul>';
+  if (bookT === 3) h = `<div class="how"><p><b>Mục tiêu.</b> Cả đội chung một tháp, giữ qua 10 đợt. Máu và năng lượng dùng chung.</p><p><b>Bắn.</b> Chuột để ngắm, giữ chuột trái để bắn. Trên điện thoại: chạm và kéo trên sân. Phím R bật tự bắn.</p><p><b>Đổi nguyên tố.</b> Phím 1 đến 5, lăn chuột, hoặc bấm ô nguyên tố.</p><p><b>Lò phản ứng.</b> Phím Cách để nạp nguyên tố đang cầm. Người khác nạp thêm trong 7 giây thì hai chất phản ứng, nạp kịp chất thứ ba thì mạnh hơn nữa. Lò nổ tại chỗ người nạp cuối đang ngắm. Phối sai thì tháp mất máu.</p><p><b>Trạng thái.</b> Quái ướt dẫn điện và dễ đóng băng, quái nóng gặp lạnh thì nứt giáp, quái dính dầu thì bắt lửa. Mặt đất cũng theo luật đó.</p><p><b>Tháp ướt.</b> Mưa và nhớt nước làm ướt tháp. Khi đó bắn điện sẽ bị giật ngược, hãy bắn lửa hoặc gió để hong khô.</p></div>`;
+  $('bbody').innerHTML = h; $('bbody').querySelectorAll('canvas').forEach(c => { const q = ED[EI[c.dataset.e]], x = c.getContext('2d'), im = q.k === 'boss2' ? eSprite({ d: q, mat: 'stone' }) : sprite(q.k, q.r, DRAW[q.k]), z = 120 * 1.2; x.drawImage(im, 60 - z / 2, 62 - z / 2, z, z); });
+}
+
+// ---------- Điều khiển ----------
+const toW = e => { const r = cv.getBoundingClientRect(); return [clamp(((e.clientX - r.left) * dpr - cam.x) / cam.s, 0, W), clamp(((e.clientY - r.top) * dpr - cam.y) / cam.s, 0, H)]; };
+cv.addEventListener('pointerdown', e => { initAudio(); if (attract) return; [aim.x, aim.y] = toW(e); aim.down = true; aim.pid = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); });
+cv.addEventListener('pointermove', e => { if (aim.down && e.pointerId !== aim.pid) return; [aim.x, aim.y] = toW(e); });
+for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (e.pointerId === aim.pid) aim.down = false; }); addEventListener('blur', () => aim.down = false); cv.addEventListener('contextmenu', e => e.preventDefault());
+const sel = i => { const u = myU(); if (u && i >= 0 && i < u.els.length) { u.sel = i; slotSig = ''; sfx('ui'); } };
+cv.addEventListener('wheel', e => { const u = myU(); if (!u || !u.els.length) return; e.preventDefault(); sel((u.sel + (e.deltaY > 0 ? 1 : u.els.length - 1)) % u.els.length); }, { passive: false });
+const doFeed = () => { const u = myU(); if (u) act('feed', u.sel); };
+addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.key === 'Escape') { if (!$('book').hidden) $('book').hidden = true; else if (inGame()) pause(); return; } if (attract) return; if (e.key >= '1' && e.key <= '5') sel(+e.key - 1); else if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) doFeed(); } else if (e.key === 'r' || e.key === 'R') setAuto(!auto); else if (e.key === 'q' || e.key === 'Q') { const u = myU(); if (u) sel((u.sel + 1) % u.els.length); } });
+function setAuto(v) { auto = v; mem.set('auto', v); $('auto').setAttribute('aria-pressed', v); note(v ? 'Tự bắn: bật' : 'Tự bắn: tắt'); }
+function pause() { const d = $('pz'); d.hidden = !d.hidden; paused = !d.hidden && !net.on; $('pzt').textContent = net.on ? 'Trận vẫn đang chạy' : 'Tạm dừng'; }
+const busy = async (b, f) => { b.disabled = true; const t = b.textContent; b.textContent = 'Đang mở'; $('err').textContent = ''; try { await f(); } catch (e) { const c = e && e.code; $('err').textContent = c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request' ? 'Bạn chưa đăng nhập Google.' : c === 'auth/popup-blocked' ? 'Trình duyệt chặn cửa sổ đăng nhập. Cho phép rồi bấm lại.' : (e && e.message) || 'Không kết nối được. Thử lại sau.'; } b.disabled = false; b.textContent = t; };
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; initAudio(); sfx('ui'); const d = b.dataset;
+  if (d.map !== undefined) { cfg.map = +d.map; if (attract) { clearFx(); demo(); } menuUI(); lobbyUI(); } else if (d.diff !== undefined) { cfg.diff = +d.diff; menuUI(); lobbyUI(); } else if (d.bots !== undefined) { cfg.bots = +d.bots; menuUI(); lobbyUI(); }
+  else if (d.sel !== undefined) sel(+d.sel); else if (d.pick) act('pick', d.pick); else if (d.card !== undefined) act('card', +d.card); else if (d.ready) act('ready'); else if (d.bt !== undefined) { bookT = +d.bt; bookUI(); }
+  else switch (b.id) {
+    case 'solo': soloStart(); break; case 'mk': busy(b, async () => { await createRoom(myName(), cfg.map, cfg.diff); showLobby(); }); break; case 'jn': busy(b, async () => { const c = $('rc').value.replace(/\D/g, ''); if (c.length !== 4) throw new Error('Mã phòng có 4 chữ số.'); await joinRoom(c, myName()); if (net.meta && net.meta.status === 'playing' && !net.host) { if (!inGame()) clientStart(); } else if (!inGame()) showLobby(); }); break;
+    case 'go': hostStart(); break; case 'lv': leaveRoom(); showMenu(); break; case 'cp': navigator.clipboard.writeText($('link').value).then(() => { b.textContent = 'Đã chép'; setTimeout(() => b.textContent = 'Chép link mời', 1500); }).catch(() => { $('link').select(); }); break;
+    case 'bk1': case 'bk2': bookUI(); break; case 'bx': $('book').hidden = true; break; case 'feed': doFeed(); break; case 'auto': setAuto(!auto); break; case 'snd': mute = !mute; mem.set('mute', mute); if (master) master.gain.value = mute ? 0 : .32; b.setAttribute('aria-pressed', !mute); break; case 'mn': case 'res': pause(); break;
+    case 'quit': $('pz').hidden = true; paused = false; if (net.on) leaveRoom(); showMenu(); break; case 'again': if (net.on) { setStatus('lobby'); showLobby(); } else soloStart(); break; case 'endless': G.endless = true; G.wv++; toPrep(); SS_end = false; show('hud'); break; case 'home': if (net.on) leaveRoom(); showMenu(); break;
+  }
+  if (b.id !== 'name') b.blur();
+});
+$('name').addEventListener('input', e => { cfg.name = e.target.value.trim().slice(0, 16); mem.set('cfg', cfg); }); $('rc').addEventListener('keydown', e => { if (e.key === 'Enter') $('jn').click(); }); $('ball').addEventListener('change', bookUI);
+
+// ---------- Vòng lặp ----------
+let last = performance.now(), acc = 0, hudT = 0, botT = 0;
+function advance(now) {
+  let dt = Math.min(.25, (now - last) / 1000); last = now; if (paused) return dt; if (isClient() && inGame()) { clientLerp(dt); clientSync(now); return dt; }
+  const me = myU(); if (me) { me.ax = aim.x; me.ay = aim.y; me.on = firing() && G.ph === 'wave' ? 1 : 0; }
+  acc += dt; let n = 0; while (acc >= 1 / 60 && n++ < 16) { acc -= 1 / 60; botT += 1 / 60; if (botT >= .1) { botT = 0; for (const u of G.U) if (u.bot) botStep(u); } step(1 / 60); } if (n >= 16) acc = 0;
+  if (attract && (G.ph !== 'wave' || G.hp < 300)) { if (G.ph === 'wave') G.hp = G.mhp; else { clearFx(); demo(); } }
+  if (G.fx.length) { const L = G.fx; G.fx = []; if (!document.hidden) for (const f of L) playFx(f); if (net.on && net.host && inGame()) net.out.push(...L); } if (net.on && net.host && inGame()) hostSync(now); return dt;
+}
+function frame(now) {
+  requestAnimationFrame(frame); const dt = Math.min(.05, advance(now)); if (!isClient() || attract) for (const e of G.E) e.fl = flagsOf(e); for (const e of G.E) if (e.hf) { e.ht = .07; e.hf = 0; }
+  render(cx, cv.width, cv.height, cam, paused ? 0 : dt); hudT -= dt; if (hudT <= 0 || uiDirty) { hudT = .1; uiDirty = 0; hud(); } if (isClient() && inGame() && net.hostGone && now - net.hostGone > 30000) { leaveRoom(); showMenu(); note('Chủ phòng mất kết nối quá lâu, trận đã dừng.', 1); }
+}
+// Khi chủ phòng chuyển tab, trình duyệt ngừng vẽ: một Worker nhỏ giữ nhịp để đồng đội vẫn chơi được
+try { const wk = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)']))); wk.onmessage = () => { if (document.hidden && net.on && net.host && inGame()) advance(performance.now()); }; } catch (_) {}
+fit(); $('auto').setAttribute('aria-pressed', auto); $('snd').setAttribute('aria-pressed', !mute); showMenu(); { const rc = new URLSearchParams(location.search).get('room'); if (rc && ONLINE_OK) { $('rc').value = rc.replace(/\D/g, '').slice(0, 4); $('err').textContent = `Bấm "Vào phòng" để vào phòng ${$('rc').value}.`; } } new ResizeObserver(fit).observe(cv); requestAnimationFrame(frame);
+
+self.__thap={get G(){return G},net,cfg,aim,step,ED,EK,FUK,playFx,spawn,addPatch,fuse,feed,known,get screen(){return screen}};
+}
+</script>
+</body>
+</html>
