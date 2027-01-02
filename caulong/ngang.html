@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Cầu Lông Chibi</title>
+<style>
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#243a78}
+#b{position:fixed;top:env(safe-area-inset-top);right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);left:env(safe-area-inset-left)}
+iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0}
+</style>
+</head>
+<body>
+<div id="b"></div>
+<script>
+// Khung xoay ngang cho máy không tự xoay được (iPhone, hoặc trình duyệt không cho khóa hướng).
+// Game chạy trong khung con nên kích thước, chạm và bố cục bên trong đều tính theo màn ngang thật.
+const b = document.getElementById('b'), f = document.createElement('iframe'); let want = false;
+const lay = () => { const r = b.getBoundingClientRect(), w = r.width, h = r.height, t = want && h > w; f.style.width = (t ? h : w) + 'px'; f.style.height = (t ? w : h) + 'px'; f.style.transform = t ? `translateX(${w}px) rotate(90deg)` : 'none'; };
+window.__ngang = v => { want = !!v; lay(); };
+f.allow = 'autoplay; clipboard-write'; f.title = 'Cầu Lông Chibi';
+const q = new URLSearchParams(location.search); q.set('n', 1); f.src = './?' + q; b.append(f); lay(); addEventListener('resize', lay); new ResizeObserver(lay).observe(b); f.addEventListener('load', () => f.contentWindow.focus());
+</script>
+</body>
+</html>
