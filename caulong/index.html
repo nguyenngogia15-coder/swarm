@@ -33,7 +33,7 @@ body *{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}body :
 <input id="name" maxlength="14" placeholder="Tên của bạn" aria-label="Tên của bạn" autocomplete="off">
 <div class="ln"><span>Kiểu đấu</span><div class="segs" id="modes"></div></div><p id="modeD" class="small"></p>
 <div class="ln"><span>Thể thức</span><div class="segs" id="fmts"></div></div>
-<div class="ln"><span>Máy chơi</span><div class="segs" id="lvs"></div></div>
+<div class="ln"><span>Máy chơi</span><div class="segs" id="lvs"></div></div><p id="lvD" class="small"></p>
 <button class="cta" id="solo">Đấu với máy</button>
 <div id="online" style="display:grid;gap:8px"><button id="mk">Tạo phòng online</button><div class="two"><input id="rc" inputmode="numeric" maxlength="4" placeholder="Mã phòng" aria-label="Mã phòng" autocomplete="off"><button id="jn">Vào phòng</button></div></div>
 <p id="noonline" class="small">Phòng online chỉ chạy khi mở game từ trang GitHub của bạn. Ở đây đấu được với máy.</p>
@@ -44,7 +44,7 @@ body *{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}body :
 <div class="ln" style="justify-content:space-between"><div><span class="small">Mã phòng</span><div id="code" style="font:800 58px/.95 Grandstander,sans-serif"></div></div><small id="lturn" class="small"></small></div>
 <div class="two" style="grid-template-columns:minmax(0,1fr) auto"><input id="link" readonly aria-label="Link mời"><button id="cp">Chép link</button></div>
 <div id="who"></div>
-<div id="lset" style="display:grid;gap:9px"><div class="ln"><span>Kiểu đấu</span><div class="segs" id="lmode"></div></div><div class="ln"><span>Thể thức</span><div class="segs" id="lfmt"></div></div><div class="ln"><span>Máy chơi</span><div class="segs" id="llv"></div></div></div>
+<div id="lset" style="display:grid;gap:9px"><div class="ln"><span>Kiểu đấu</span><div class="segs" id="lmode"></div></div><div class="ln"><span>Thể thức</span><div class="segs" id="lfmt"></div></div><div class="ln"><span>Máy chơi</span><div class="segs" id="llv"></div></div><p id="llvD" class="small"></p></div>
 <button id="kh2" class="kb"><b>Kho đồ</b><span></span></button><button class="cta" id="go">Bắt đầu</button><p id="lnote" class="small"></p><button id="lv" style="justify-self:start">Rời phòng</button>
 </div></section>
 <style>
@@ -166,7 +166,8 @@ const BTN = { clear: 'Phông cầu', smash: 'Đập cầu', drop: 'Bỏ nhỏ', 
 const SRV = { drop: 'Giao ngắn', clear: 'Giao cao sâu', drive: 'Giao đẩy nhanh' };
 const FMT = { n15: { n: '3 hiệp 15', to: 15, cap: 21, mid: 8, best: 3 }, n21: { n: '3 hiệp 21', to: 21, cap: 30, mid: 11, best: 3 }, q15: { n: '1 hiệp 15', to: 15, cap: 21, mid: 8, best: 1 } };
 const MODE = { s11: { n: '1 đấu 1', a: 1, b: 1 }, d22: { n: '2 đấu 2', a: 2, b: 2 }, h12: { n: '1 đấu 2', a: 1, b: 2 } };
-const LV = [{ n: 'Dễ', re: .42, q: .76, sm: .7, sp: .8, er: .14 }, { n: 'Vừa', re: .3, q: .88, sm: .95, sp: .9, er: .1 }, { n: 'Khó', re: .24, q: .96, sm: 1.15, sp: .94, er: .125 }];
+const LV = [{ n: 'Dễ', re: .42, q: .76, sm: .7, sp: .8, er: .14 }, { n: 'Vừa', re: .3, q: .88, sm: .95, sp: .9, er: .1 }, { n: 'Khó', re: .24, q: .96, sm: 1.15, sp: .94, er: .125 }, { n: 'Tuyệt đối', re: .13, q: 1, sm: 1.15, sp: 1, er: .012, ai: 1 }];
+const lvl = p => LV[p.lv === undefined ? M.lv : p.lv] || LV[1];
 
 let M = null;
 const side = t => (M.swap ? 1 : -1) * (t ? 1 : -1) * (1); // đội 0 ở nửa z>0 khi chưa đổi sân
@@ -176,7 +177,7 @@ const halfW = t => size(t) > 1 ? C.WD : C.WS; // bề rộng sân mà đội t p
 
 function newMatch(players, o = {}) {
   M = { fmt: o.fmt || 'n15', mode: o.mode || 's11', lv: o.lv === undefined ? 1 : o.lv, spd: o.spd || .8, swap: false, P: [], ev: [], ph: 'ready', t: 0, tm: 0, sc: [0, 0], gm: [0, 0], g: 1, hist: [], srv: 0, right: [0, 0], who: 0, rcv: 0, midDone: false, endsDone: false, S: { x: 0, y: 1, z: 0, vx: 0, vy: 0, vz: 0, on: 0 }, hp: 1, last: -1, serve: false, path: [], rally: 0, hitT: 0, n: 0, long: 0, top: 0, lastK: '', msg: '', win: -1, hold: 0 };
-  players.forEach((p, i) => M.P.push({ i, id: p.id, name: String(p.name || 'Bạn').slice(0, 14), team: p.team, look: p.look || 0, gr: cleanG(p.gr), G: derive(cleanG(p.gr)), wr: 0, brk: 0, gap: 0, bot: p.bot ? 1 : 0, gone: 0, x: 0, z: 3, vx: 0, vz: 0, st: 100, tired: 0, in: { x: 0, z: 0, r: 0 }, int: null, sw: null, y: 0, vy: 0, slow: 0, cd: 0, w: 0, sm: 0, er: 0, ai: {} }));
+  players.forEach((p, i) => M.P.push({ i, id: p.id, name: String(p.name || 'Bạn').slice(0, 14), team: p.team, look: p.look || 0, gr: cleanG(p.gr), G: derive(cleanG(p.gr)), wr: 0, brk: 0, gap: 0, bot: p.bot ? 1 : 0, lv: p.lv, gone: 0, x: 0, z: 3, vx: 0, vz: 0, st: 100, tired: 0, in: { x: 0, z: 0, r: 0 }, int: null, sw: null, y: 0, vy: 0, slow: 0, cd: 0, w: 0, sm: 0, er: 0, ai: {} }));
   M.srv = Math.random() < .5 ? 0 : 1; setup(); return M;
 }
 const team = t => M.P.filter(p => p.team === t);
@@ -230,20 +231,27 @@ function press(p, k) {
   if (!incoming(p.team)) return; const S = M.S, s = sgn(p.team); const a = avail(p)[k]; if (!a[0]) { M.ev.push(['no', p.i, a[1]]); return; } p.int = { k, t: 0 }; if (!p.sw || p.sw.hit) p.sw = { k, t: 0, c: null, pre: 1 };
 }
 function serveNow() {
-  const p = M.P[M.who], k = M.sv.k, t = p.team, s = sgn(t), o = 1 - t, W = halfW(o), dbl = size(o) > 1; holdShuttle(); const S = M.S; const ax = M.sv.ax * s, q = p.bot ? LV[M.lv].q : .95; M.sv = null;
+  const p = M.P[M.who], k = M.sv.k, t = p.team, s = sgn(t), o = 1 - t, W = halfW(o), dbl = size(o) > 1; holdShuttle(); const S = M.S; const ax = M.sv.ax * s, q = p.bot ? lvl(p).q : .95; M.sv = null;
   const xs = -M.bx; let tx = xs * lerp(.35, W - .42, clamp(.5 + ax * xs * .5, 0, 1)), R, v, th; const far = dbl ? C.DL : C.L; const e = 1 - q; let tz = k === 'drop' ? C.SS + .36 : far - .5; tx += gau() * (.09 + e * .3); tz += gau() * (k === 'drop' ? .08 + e * .22 : .12 + e * .4);
   const dx = tx - S.x, dz = -s * tz - S.z, D = hyp(dx, dz), dn = D * Math.abs(S.z / dz); if (k === 'drop') [v, th] = byClear(S.y, dn, D, netH(0) + .15 + gau() * (.04 + e * .1)); else { th = k === 'clear' ? 1.08 : .68; v = vFor(th, S.y, dn, D); }
   launch(p, 'sv_' + k, SRV[k], dx / D, dz / D, v, th); M.serve = true;
 }
 function launch(p, k, name, ux, uz, v, th) { const S = M.S; S.on = 1; S.vx = ux * v * Math.cos(th); S.vz = uz * v * Math.cos(th); S.vy = v * Math.sin(th); M.last = p.team; M.lastP = p.i; M.lastK = k; M.ph = 'rally'; M.serve = false; M.rally++; M.hitT = M.t; M.net = 0; p.int = null; p.sw = { k, t: 0, c: [S.x, S.y, S.z], hit: 1 }; p.cd = .22 / p.G.vung; M.hp = p.G.pow; setPath(); if (k === 'smash') { p.sm++; M.top = Math.max(M.top, v * 3.6); } M.ev.push(['hit', p.i, k, name, r2(S.x), r2(S.y), r2(S.z), Math.round(v * 3.6)]); for (const q of M.P) q.ai.re = 0; }
 const r2 = v => Math.round(v * 100) / 100;
+const qual = (p, dist, v) => { const G = p.G; let q = clamp(1.12 - Math.max(0, dist - .7) * .62 * G.fall, .3, 1) * fit_(p.st, .7, 30); if (v > 3.6) q *= .9; if (fastIn()) q *= clamp(1 - .15 * (1 + 4.5 * (M.hp - 1)) * (1 + 3.5 * (1 - G.def)), .68, .97); return p.brk ? q * .6 : q; };
+// Từ thế đánh, chỗ chạm cầu, hướng nhắm và độ chuẩn q ra vận tốc cầu. gr là nguồn sai số ngẫu nhiên.
+function shape(p, nm, S, ax, az, q, jump, gr) {
+  const G = p.G, fp = fit_(p.st, .82, 35) * (p.brk ? .6 : 1), h = S.y, d = Math.abs(S.z), s = sgn(p.team), W = halfW(1 - p.team), e = 1 - q;
+  const lat = (f = .42) => Math.abs(ax) > .25 ? Math.sign(ax) * lerp(.9, W - f, Math.min(1, Math.abs(ax))) : clamp(S.x * .35, -1, 1); let tx = lat() + gr() * (.1 + e * 1.15) * G.dis, tz, v, th, cl; const go = (TX, TZ) => { const dx = TX - S.x, dz = -s * TZ - S.z, D = hyp(dx, dz); return { ux: dx / D, uz: dz / D, D, dn: D * Math.abs(S.z / dz), nx: S.x + dx * Math.abs(S.z / dz) }; }; let g;
+  if (nm === 'Phông cầu' || nm === 'Hất cầu') { tz = 6.02 + gr() * (.18 + e * 1.1) * G.dis - e * 1.05 - Math.max(0, 1 - fp * Math.min(1, G.pow + .03)) * 4; g = go(tx, tz); const lift = nm === 'Hất cầu'; th = (lift ? (az > .4 ? .82 : 1.02) : az > .4 ? .44 : az < -.4 ? .95 : .7) + gr() * .03; if (lift && d < 1) th = Math.max(th, .98); v = vFor(th, h, g.dn, g.D); const f = shot2(v, th, h, g.dn); if (f.ny < netH(g.nx) + .1) [v, th] = byClear(h, g.dn, g.D, netH(g.nx) + .35); }
+  else if (nm === 'Đập cầu' || nm === 'Chụp lưới') { const kill = nm === 'Chụp lưới'; v = kill ? lerp(20, 32, q) : lerp(G.low, 62, q) * (jump ? 1.1 : 1) * G.pow * fp; tz = 4.3; g = go(tx, tz); cl = (kill ? .07 : .11) + Math.abs(gr()) * .07 + gr() * e * .5 * G.dis + Math.max(0, d - 4.5) * .015; th = byNet(v, h, g.dn, netH(g.nx) + cl); let n = 0; while (shot2(v, th, h, g.dn).R > hyp(0, d + C.L - .35) * (g.D / (d + tz)) && n++ < 9) { v *= .9; th = byNet(v, h, g.dn, netH(g.nx) + cl * .7); } }
+  else { const Z = { 'Bỏ nhỏ': az < -.4 ? 2.2 : 1.45, 'Tạt cầu': 5.2, 'Gài lưới': .78, 'Chặn cầu': 1.55 }[nm], cc = { 'Bỏ nhỏ': .17, 'Tạt cầu': .24, 'Gài lưới': .1, 'Chặn cầu': .2 }[nm]; const tk = nm === 'Tạt cầu' ? G.dis : G.touch; tz = Math.max(.35, Z * (nm === 'Tạt cầu' ? 1 : lerp(1, tk, .6)) + gr() * (.1 + e * .5) * tk); if (nm === 'Gài lưới') tx = S.x + (Math.abs(ax) > .25 ? (lat() - S.x) * .8 : 0) + gr() * .12; g = go(tx, tz); cl = Math.max(-.12, cc * lerp(1, tk, .5) + gr() * (.035 + e * .3) * tk + Math.abs(gr()) * e * .3); [v, th] = byClear(h, g.dn, g.D, netH(g.nx) + cl); }
+  return { ux: g.ux, uz: g.uz, v, th };
+}
 function strike(p, k, dist) {
-  const S = M.S, h = S.y, d = Math.abs(S.z), s = sgn(p.team), o = 1 - p.team, W = halfW(o), nm = can(k, h, d, fastIn())[0]; if (M.serve && p.i !== M.rcv) { lose(p.team, 'Sai người đỡ giao cầu'); return; }
-  const G = p.G, fp = fit_(p.st, .82, 35) * (p.brk ? .6 : 1), jump = p.y > .12; let q = clamp(1.12 - Math.max(0, dist - .7) * .62 * G.fall, .3, 1); q *= fit_(p.st, .7, 30); if (hyp(p.vx, p.vz) > 3.6) q *= .9; if (fastIn()) q *= clamp(1 - .15 * (1 + 4.5 * (M.hp - 1)) * (1 + 3.5 * (1 - G.def)), .68, .97); if (p.brk) q *= .6; if (p.bot) { q *= LV[M.lv].q; if (Math.random() < LV[M.lv].er * G.dis * (2 - fit_(p.st, 0, 45))) q = .12; } const e = 1 - q, ax = clamp(p.in.ax === undefined ? p.in.x : p.in.ax, -1, 1) * s, az = clamp(p.in.az === undefined ? p.in.z : p.in.az, -1, 1);
-  const lat = (f = .42) => Math.abs(ax) > .25 ? Math.sign(ax) * lerp(.9, W - f, Math.min(1, Math.abs(ax))) : clamp(S.x * .35, -1, 1); let tx = lat() + gau() * (.1 + e * 1.15) * G.dis, tz, v, th, cl; const go = (TX, TZ) => { const dx = TX - S.x, dz = -s * TZ - S.z, D = hyp(dx, dz); return { ux: dx / D, uz: dz / D, D, dn: D * Math.abs(S.z / dz), nx: S.x + dx * Math.abs(S.z / dz) }; }; let g;
-  if (nm === 'Phông cầu' || nm === 'Hất cầu') { tz = 6.02 + gau() * (.18 + e * 1.1) * G.dis - e * 1.05 - Math.max(0, 1 - fp * Math.min(1, G.pow + .03)) * 4; g = go(tx, tz); const lift = nm === 'Hất cầu'; th = (lift ? (az > .4 ? .82 : 1.02) : az > .4 ? .44 : az < -.4 ? .95 : .7) + gau() * .03; if (lift && d < 1) th = Math.max(th, .98); v = vFor(th, h, g.dn, g.D); const f = shot2(v, th, h, g.dn); if (f.ny < netH(g.nx) + .1) [v, th] = byClear(h, g.dn, g.D, netH(g.nx) + .35); }
-  else if (nm === 'Đập cầu' || nm === 'Chụp lưới') { const kill = nm === 'Chụp lưới'; v = kill ? lerp(20, 32, q) : lerp(G.low, 62, q) * (jump ? 1.1 : 1) * G.pow * fp; tz = 4.3; g = go(tx, tz); cl = (kill ? .07 : .11) + Math.abs(gau()) * .07 + gau() * e * .5 * G.dis + Math.max(0, d - 4.5) * .015; th = byNet(v, h, g.dn, netH(g.nx) + cl); let n = 0; while (shot2(v, th, h, g.dn).R > hyp(0, d + C.L - .35) * (g.D / (d + tz)) && n++ < 9) { v *= .9; th = byNet(v, h, g.dn, netH(g.nx) + cl * .7); } }
-  else { const Z = { 'Bỏ nhỏ': az < -.4 ? 2.2 : 1.45, 'Tạt cầu': 5.2, 'Gài lưới': .78, 'Chặn cầu': 1.55 }[nm], cc = { 'Bỏ nhỏ': .17, 'Tạt cầu': .24, 'Gài lưới': .1, 'Chặn cầu': .2 }[nm]; const tk = nm === 'Tạt cầu' ? G.dis : G.touch; tz = Math.max(.35, Z * (nm === 'Tạt cầu' ? 1 : lerp(1, tk, .6)) + gau() * (.1 + e * .5) * tk); if (nm === 'Gài lưới') tx = S.x + (Math.abs(ax) > .25 ? (lat() - S.x) * .8 : 0) + gau() * .12; g = go(tx, tz); cl = Math.max(-.12, cc * lerp(1, tk, .5) + gau() * (.035 + e * .3) * tk + Math.abs(gau()) * e * .3); [v, th] = byClear(h, g.dn, g.D, netH(g.nx) + cl); }
+  const S = M.S, h = S.y, d = Math.abs(S.z), s = sgn(p.team), nm = can(k, h, d, fastIn())[0]; if (M.serve && p.i !== M.rcv) { lose(p.team, 'Sai người đỡ giao cầu'); return; }
+  const G = p.G, jump = p.y > .12; let q = qual(p, dist, hyp(p.vx, p.vz)); if (p.bot) { const L = lvl(p); q *= L.q; if (Math.random() < L.er * G.dis * (2 - fit_(p.st, 0, 45))) q = .12; } const e = 1 - q, ax = clamp(p.in.ax === undefined ? p.in.x : p.in.ax, -1, 1) * s, az = clamp(p.in.az === undefined ? p.in.z : p.in.az, -1, 1);
+  const g = shape(p, nm, S, ax, az, q, jump, gau), v = g.v, th = g.th;
   p.st = Math.max(0, p.st - ({ 'Đập cầu': EN.smash, 'Phông cầu': EN.clear, 'Hất cầu': EN.clear, 'Tạt cầu': EN.drive }[nm] || EN.soft) * G.cost); p.slow = (nm === 'Đập cầu' ? .34 : .16) / G.vung;
   // Cước mòn theo lực đánh và số kí; đứt thì hết pha cầu này mới được đổi vợt dự phòng
   p.wr += (v / 60) ** 2 * G.wear * (1 + e); if (!p.brk && Math.random() < 3.2e-5 * p.wr * (v / 60) ** 2 * G.wear) { p.brk = 1; M.ev.push(['brks', p.i]); } const sv = k; launch(p, sv, nm, g.ux, g.uz, v, th);
@@ -295,7 +303,7 @@ function move(p, dt) {
     if (M.ph === 'ready' && p.back) { const dx = p.tx - p.x, dz = p.tz - p.z, d = hyp(dx, dz); if (d < .06 || M.tm > 2.6) { p.back = 0; } else { const v = Math.min(5.2, d * 6); p.vx = dx / d * v; p.vz = dz / d * v; p.x += p.vx * dt; p.z += p.vz * dt; rec(p, dt); anim(p, dt); return; } }
     if (M.ph === 'ready' && (p.i === M.who || p.i === M.rcv)) { const near = .1; wx *= M.sv ? 0 : .5; wz *= M.sv ? 0 : .5; sp = WALK; p.run = 0; go(p, wx, wz, sp, dt); const W = halfW(p.team), xs = p.i === M.who ? M.bx : -M.bx, far = size(p.team) > 1 ? C.DL : C.L; const a = xs > 0 ? near : -(W - near), b = xs > 0 ? W - near : -near; p.x = clamp(p.x, a, b); const az = clamp(Math.abs(p.z), C.SS + near, far - near); p.z = s * az; rec(p, dt); anim(p, dt); return; }
   }
-  const moving = m > .12; let run = p.in.r && moving && !p.tired && p.st > 0 && M.ph !== 'break'; if (p.tired && p.st > 4) p.tired = 0; sp = run ? RUN * p.G.run * fit_(p.st, .76, 30) : WALK; if (p.bot) sp *= LV[M.lv].sp; if (p.slow > 0) sp *= .35; p.run = run ? 1 : 0;
+  const moving = m > .12; let run = p.in.r && moving && !p.tired && p.st > 0 && M.ph !== 'break'; if (p.tired && p.st > 4) p.tired = 0; sp = run ? RUN * p.G.run * fit_(p.st, .76, 30) : WALK; if (p.bot) sp *= lvl(p).sp; if (p.slow > 0) sp *= .35; p.run = run ? 1 : 0;
   if (M.ph !== 'rally') rec(p, dt); else if (run) { p.st -= EN.run * p.G.en * dt; if (p.st <= 0) { p.st = 0; p.tired = 1; } } else p.st = Math.min(100, p.st + (moving ? EN.walk : EN.still) * dt); go(p, wx, wz, sp, dt); p.x = clamp(p.x, -4.3, 4.3); const lim = .42; let az = p.z * s; if (az < lim) { if (M.ph === 'rally' && run && p.vz * s < -4 && Math.abs(p.x) < 3.2) { lose(p.team, 'Chạy chạm lưới'); } p.z = s * lim; p.vz = 0; } if (az > 8.3) { p.z = s * 8.3; p.vz = 0; }
   for (const q of M.P) if (q !== p && q.team === p.team) { const x = p.x - q.x, z = p.z - q.z, d = hyp(x, z); if (d < .7 && d > .001) { p.x += x / d * (.7 - d) * .2; p.z += z / d * (.7 - d) * .2; } }
   if (p.y > 0 || p.vy > 0) { p.vy -= GR * dt; p.y += p.vy * dt; if (p.y <= 0) { p.y = p.vy = 0; } } else if (p.int && p.int.k === 'smash' && p.in.r && p.st > 6 && M.ph === 'rally') { const S = M.S, d = hyp(S.x - p.x, S.z - p.z); if (S.z * s > 0 && d < 1.5 && S.y > 2.5 && S.y < 3.6 && S.vy < 0) { p.vy = 2.9; p.st -= EN.jump * p.G.en; } }
@@ -306,17 +314,43 @@ const anim = (p, dt) => { if (p.sw) { p.sw.t += dt; if (p.sw.hit && p.sw.t > .45
 
 // ---------- Máy chơi ----------
 function think(p, dt) {
-  const L = LV[M.lv], a = p.ai, s = sgn(p.team), I = p.in; I.ax = I.az = 0; const walk = (x, z, r, stop = .12) => { const dx = x - p.x, dz = z - p.z, d = hyp(dx, dz); if (d < stop) { I.x = I.z = 0; I.r = 0; return; } const k = Math.min(1, d * 2.5) / d; I.x = dx * k * s; I.z = -dz * k * s; I.r = r ? 1 : 0; };
-  if (M.ph === 'ready') { I.x = I.z = 0; I.r = 0; if (M.who === p.i && !M.sv) { a.w = a.w || rnd(1.5, 2.4); if (M.tm > a.w) { a.w = 0; const dbl = size(1 - p.team) > 1, r = Math.random(); I.x = rnd(-1, 1); press(p, dbl ? (r < .8 ? 'drop' : 'drive') : r < .5 ? 'drop' : r < .85 ? 'clear' : 'drive'); } } return; }
+  const L = lvl(p), a = p.ai, s = sgn(p.team), I = p.in; I.ax = I.az = 0; const walk = (x, z, r, stop = .12) => { const dx = x - p.x, dz = z - p.z, d = hyp(dx, dz); if (d < stop) { I.x = I.z = 0; I.r = 0; return; } const k = Math.min(1, d * 2.5) / d; I.x = dx * k * s; I.z = -dz * k * s; I.r = r ? 1 : 0; };
+  if (M.ph === 'ready') { I.x = I.z = 0; I.r = 0; if (M.who === p.i && !M.sv) { a.w = a.w || rnd(1.5, 2.4); if (M.tm > a.w) { a.w = 0; const dbl = size(1 - p.team) > 1, r = Math.random(); I.x = L.ai ? (Math.random() < .5 ? -1 : 1) * rnd(.6, 1) : rnd(-1, 1); if (L.ai) { const o = M.P[M.rcv]; press(p, Math.random() < (Math.abs(o.z) < 3 ? .5 : .8) ? 'drop' : dbl || Math.random() < .5 ? 'drive' : 'clear'); return; } press(p, dbl ? (r < .8 ? 'drop' : 'drive') : r < .5 ? 'drop' : r < .85 ? 'clear' : 'drive'); } } return; }
   if (M.ph !== 'rally') { I.x = I.z = 0; I.r = 0; return; } const mate = M.P.find(q => q !== p && q.team === p.team);
-  const base = () => { if (!mate) return [clamp(M.S.x * .12, -.5, .5), s * 3.45]; const atk = M.lastK === 'smash' || M.lastK === 'drop' || M.lastK === 'net'; if (M.last === p.team ? atk : mate.z * s < 2.4 || p.z * s < 2.4) { const front = p.z * s < mate.z * s; return front ? [clamp(M.S.x * .35, -1.2, 1.2), s * 2.3] : [clamp(M.S.x * .2, -.8, .8), s * 4.9]; } const left = p.x < mate.x; return [left ? -1.45 : 1.45, s * 3.7]; };
-  if (!incoming(p.team)) { const b = base(); walk(b[0], b[1], hyp(b[0] - p.x, b[1] - p.z) > lerp(3.2, 1.5, p.st / 100) && p.st > 8, .2); return; } a.re = (a.re || 0) + dt; if (a.re < L.re + (M.lastK === 'smash' ? .1 : 0)) return;
+  const base = () => { if (!mate && L.ai) return smartBase(s); if (!mate) return [clamp(M.S.x * .12, -.5, .5), s * 3.45]; const atk = M.lastK === 'smash' || M.lastK === 'drop' || M.lastK === 'net'; if (M.last === p.team ? atk : mate.z * s < 2.4 || p.z * s < 2.4) { const front = p.z * s < mate.z * s; return front ? [clamp(M.S.x * .35, -1.2, 1.2), s * 2.3] : [clamp(M.S.x * .2, -.8, .8), s * 4.9]; } const left = p.x < mate.x; return [left ? -1.45 : 1.45, s * 3.7]; };
+  if (!incoming(p.team)) { const b = base(); walk(b[0], b[1], hyp(b[0] - p.x, b[1] - p.z) > lerp(3.2, 1.5, p.st / 100) && p.st > 8, .2); return; } a.re = (a.re || 0) + dt; if (a.re < L.re + (M.lastK === 'smash' ? L.ai ? .04 : .1 : 0)) return; if (L.ai && !(M.serve && p.i !== M.rcv)) plan(p);
   if (M.serve && p.i !== M.rcv) { const b = base(); walk(b[0], b[1], 0); return; }
   const m = meet(p, RUN * L.sp * .97 * p.G.run * fit_(p.st, .76, 30)); if (!m) return; if (mate && !(M.serve)) { const n = meet(mate, RUN * L.sp * .97 * mate.G.run * fit_(mate.st, .76, 30)); if (n) { const c = (q, r) => Math.max(0, hyp(r.x - q.x, r.z - q.z)) + (r.ok ? 0 : 3); const mine = c(p, m) + (a.own ? -.5 : 0) + p.i * .01, his = c(mate, n) + (mate.ai.own ? -.5 : 0) + mate.i * .01; a.own = mine < his ? 1 : 0; if (!a.own) { const b = base(); walk(b[0], b[1], 0); return; } } }
   const W = halfW(p.team), lx = Math.abs(M.land[0]), lz = Math.abs(M.land[1]), sv = M.lastK.startsWith('sv_'); if (a.n !== M.rally) { a.n = M.rally; a.err = gau() * (1.1 - L.q) * 1.1; } const out = sv ? (lz + a.err > (size(p.team) > 1 ? C.DL : C.L) + .12 || lz + a.err < C.SS - .14 || lx + a.err > W + .12 || M.land[0] * -M.bx < -.12) : (lz + a.err > C.L + .13 || lx + a.err > W + .13); if (out || M.net) { I.x = I.z = 0; I.r = 0; return; }
-  const ox = -.35 * s, oz = s * .3, gx = m.x + ox * .9, gz = m.z + oz, d = hyp(gx - p.x, gz - p.z); walk(gx, clamp(gz * s, .5, 7.4) * s, d > WALK * Math.max(0, m.t - .12) * .9 && p.st > 3, .1); if (p.int) { I.ax = a.ax; I.az = a.az; if (a.jp) I.r = 1; return; }
+  const ox = -.35 * s, oz = s * .3, gx = m.x + ox * .9, gz = m.z + oz, d = hyp(gx - p.x, gz - p.z); walk(gx, clamp(gz * s, .5, 7.4) * s, d > WALK * Math.max(0, m.t - .12) * (L.ai && p.st > 30 ? .75 : .9) && p.st > 3, .1); if (p.int) { I.ax = a.ax; I.az = a.az; if (a.jp) I.r = 1; return; }
+  if (L.ai) { const pl = a.pl; if (pl && pl.rl === M.rally) { if (m.t > .3) return; const av = avail(p), c = (pl.top || pl.L.filter(q => q.v !== undefined)).map(q => [q, q.v + rnd(.45)]).sort((x, y) => y[1] - x[1]).map(q => q[0]).find(q => av[q.k][0] === q.nm); if (c) { a.ax = c.ax; a.az = c.az; a.jp = c.jp; I.ax = a.ax; I.az = a.az; if (a.jp) I.r = 1; press(p, c.k); return; } } }
   const S = M.S, dd = hyp(S.x - p.x, S.z - p.z); if (m.t > .3 && !(dd < 1.4 && S.z * s > 0 && S.y < HMAX + .2)) return; const h = Math.min(m.y, HMAX), D = Math.abs(m.z), fast = fastIn(), opp = team(1 - p.team), ms = opp.reduce((q, o) => q + o.x, 0) / opp.length, oz2 = opp.reduce((q, o) => q + Math.abs(o.z), 0) / opp.length, sc = {};
   const low = p.st < 30, hv = (p.G.pow - 1) * 3, sf = (1 - p.G.touch) * 3; for (const k of STK) { const c = can(k, h, D, fast)[0]; if (!c) continue; sc[k] = { 'Phông cầu': 1.15 + (low ? 1 : 0) + (D > 5.6 ? .5 : 0) + (oz2 < 2.6 ? 1 : 0), 'Hất cầu': 1.25 + (oz2 < 2.6 ? .9 : 0) + (h < .7 ? .6 : 0), 'Đập cầu': (D < 4.9 ? 2.9 : D < 5.7 ? 1.9 : 1.15) * L.sm * (low ? .5 : 1) * (1 + hv), 'Chụp lưới': 7, 'Bỏ nhỏ': 1.35 + sf + (oz2 > 4 ? 1.1 : 0), 'Tạt cầu': h > 1.35 ? 1.5 : .6, 'Gài lưới': h > .9 ? 2 + (oz2 > 3.2 ? .9 : 0) : 1, 'Chặn cầu': 2.3 }[c] * rnd(.55, 1.45); } let bk = null; for (const k in sc) if (!bk || sc[k] > sc[bk]) bk = k; if (!bk) return; const away = ms * s > 0 ? -1 : 1; a.ax = Math.random() < .25 + L.q * .5 ? away * rnd(.55, .95) : rnd(-.9, .9); a.az = bk === 'clear' ? (Math.random() < .3 ? 1 : low || D > 5.6 ? -1 : 0) : rnd(-1, 1) < -.5 ? -1 : 0; a.jp = bk === 'smash' && p.st > 25 && Math.random() < .6 ? 1 : 0; I.ax = a.ax; I.az = a.az; if (a.jp) I.r = 1; press(p, bk);
+}
+
+// ---------- Máy Tuyệt đối ----------
+// Cùng tốc độ chạy, sức đập, thể lực và luật như người chơi. Khác ở chỗ biết tính: trong lúc chạy tới cầu nó thử trước mọi thế đánh và hướng nhắm,
+// bay thử từng quả, xem đối thủ có kịp tới không, rồi chọn quả khó đỡ nhất.
+const smartBase = s => { const k = M.last === (sgn(0) === s ? 0 : 1) ? M.lastK.replace('sv_', '') : '', z = k === 'net' ? 2.7 : k === 'drop' || k === 'block' ? 3 : k === 'clear' ? 3.95 : 3.35; return [clamp((M.land ? M.land[0] : 0) * .2, -.6, .6), s * z]; };
+const NOG = () => 0;
+function plan(p) {
+  const a = p.ai, L = lvl(p), sp = RUN * .97 * p.G.run * fit_(p.st, .76, 30); let pl = a.pl; if (p.int) return;
+  if (!pl || pl.rl !== M.rally) { const m = meet(p, sp); if (!m) return; pl = a.pl = { rl: M.rally, m, L: [], i: 0, top: null }; const h = Math.min(m.y, HMAX), D = Math.abs(m.z), f = fastIn(); for (const k of STK) { const nm = can(k, h, D, f)[0]; if (!nm) continue; const X = nm === 'Phông cầu' || nm === 'Hất cầu' ? [-.95, 0, .95] : [-1, -.5, 0, .5, 1], Z = nm === 'Phông cầu' ? [1, 0, -1] : nm === 'Hất cầu' ? [1, 0] : nm === 'Bỏ nhỏ' ? [0, -1] : [0]; for (const ax of X) for (const az of Z) pl.L.push({ k, nm, ax, az, jp: k === 'smash' && nm === 'Đập cầu' && p.st > 18 ? 1 : 0 }); } }
+  // mỗi bước chỉ tính vài quả để máy yếu không bị giật
+  const t0 = performance.now(); for (let n = 0; n < 3 && (!n || performance.now() - t0 < 2.5); n++) {
+    if (pl.i < pl.L.length) { const c = pl.L[pl.i++]; c.v = rate(p, pl.m, c, NOG); continue; }
+    if (!pl.top) { pl.top = pl.L.slice().sort((x, y) => y.v - x.v).slice(0, 5); for (const c of pl.top) { c.n = 1; } pl.j = 0; } if (pl.j >= pl.top.length * 4) return;
+    const c = pl.top[pl.j++ % pl.top.length], v = rate(p, pl.m, c, gau); c.v = (c.v * c.n + v) / (c.n + 1); c.n++;
+  }
+}
+function rate(p, m, c, gr) {
+  const h = Math.min(m.y + (c.jp ? .25 : 0), c.jp ? HJUMP : HMAX), s = sgn(p.team), far = Math.max(0, hyp(m.x - p.x, m.z - p.z) - .75), v0 = m.t > .05 ? Math.min(RUN, far / m.t) : RUN, S = { x: m.x, y: h, z: m.z }, g = shape(p, c.nm, S, c.ax * s, c.az, qual(p, .75, v0), c.jp, gr), B = { x: S.x, y: S.y, z: S.z, vx: g.ux * g.v * Math.cos(g.th), vz: g.uz * g.v * Math.cos(g.th), vy: g.v * Math.sin(g.th) }, opp = team(1 - p.team), W = halfW(1 - p.team), dt = 1 / 50;
+  // chỗ đối thủ sẽ đứng lúc mình chạm cầu, tính cả đà đang chạy
+  const O = opp.map(o => { const k = Math.min(m.t, .3) + .12; return { x: o.x + o.vx * k, z: o.z + o.vz * k, sp: RUN * .96 * o.G.run * fit_(o.st, .76, 30) * (o.st < 2 ? .5 : 1), st: o.st, sl: -9, f: null }; }); let t = 0, z = B.z; while (B.y > .03 && t < 4) { fly(B, dt); t += dt; if (z * B.z < 0 && B.y < netH(B.x) + .015) return -7; z = B.z; if (B.z * s < -.05 && B.y < HMAX && B.y > .14) for (const o of O) { const w = t - .2 - Math.max(0, hyp(B.x - o.x, B.z - o.z) - 1.05) / o.sp; if (w > o.sl) o.sl = w; if (w >= 0 && !o.f) o.f = [t, B.y, Math.abs(B.z), hyp(B.x - o.x, B.z - o.z)]; } }
+  const lx = Math.abs(B.x), lz = Math.abs(B.z); if (lz > C.L - .03 || lx > W - .03 || B.z * s > 0) return -7;
+  let o = O[0]; for (const q of O) if (q.sl > o.sl) o = q; const cost = ({ 'Đập cầu': EN.smash + (c.jp ? EN.jump : 0), 'Phông cầu': EN.clear, 'Hất cầu': EN.clear, 'Tạt cầu': EN.drive }[c.nm] || EN.soft) * (1.15 - p.st / 100) * .28; if (!o.f) return 6 + Math.min(1, -o.sl) * 4 - cost;
+  const [ft, fy, fz, fd] = o.f; let val = 3 * Math.exp(-o.sl * 2.6) + clamp(1.9 - fy, -1, 1.5) * .95 + Math.min(fd, 5) * (.2 + (1 - o.st / 100) * .2) - cost; if (fy > 1.95) val -= (fy - 1.7) * Math.max(0, 6.2 - fz) * .75; if (fy > 1.5 && fz < 2) val -= 2.2; // cầu bổng gần lưới là biếu điểm
+  if (opp.length < 2 || size(p.team) < 2) { const back = Math.max(0, hyp(m.x, Math.abs(m.z) - 3.4) - 1) / RUN; val -= Math.max(0, back - ft) * 2.4; } return val;
 }
 
 // ===== 2. HÌNH 3D =====
@@ -526,7 +560,7 @@ function drawFin(dt) {
 
 // ===== 3. CHƠI CHUNG: Firebase ghép phòng, WebRTC nối thẳng, TURN Cloudflare khi Wi-Fi chặn =====
 // Dùng chung Firebase và Worker TURN với Swarm và Tháp Nguyên Tố, nên trang phải nằm ở https://nguyenngogia15-coder.github.io/...
-const VER = 'cau-2027-01-02c', MAXP = 4;
+const VER = 'cau-2027-01-02d', MAXP = 4;
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyC7AkYF3XrOK_i7w5qYv6vxiy9jhFfr7wc", authDomain: "neon-fang.firebaseapp.com",
   databaseURL: "https://neon-fang-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "neon-fang",
@@ -774,7 +808,7 @@ function demo() { newMatch([botP(0, 0, 0), botP(1, 0, 1), botP(2, 1, 2), botP(3,
 function showMenu() { finStop(); koClose(); attract = true; demo(); show('menu'); menuUI(); }
 const segs = (o, cur, a) => Object.entries(o).map(([k, v]) => `<button class="seg" data-${a}="${k}" aria-pressed="${String(cur) === k}">${v.n}</button>`).join('');
 function menuUI() {
-  $('looks').innerHTML = LOOKS.map((l, i) => `<button class="lk" data-look="${i}" aria-pressed="${cfg.look === i}" style="--h:${l.hair};--s:${l.skin}"><i></i>${l.n}</button>`).join(''); for (const [e, h] of [['modes', segs(MODE, cfg.mode, 'mode')], ['fmts', segs(FMT, cfg.fmt, 'fmt')], ['lvs', segs(LV, cfg.lv, 'lv')], ['lmode', segs(MODE, cfg.mode, 'mode')], ['lfmt', segs(FMT, cfg.fmt, 'fmt')], ['llv', segs(LV, cfg.lv, 'lv')]]) $(e).innerHTML = h; $('modeD').textContent = { s11: 'Đánh đơn, sân trong rộng 5,18 m.', d22: 'Đánh đôi, sân rộng 6,1 m. Chỗ trống do máy đánh.', h12: 'Một người chấp hai. Bên một người giữ sân đơn, bên hai người giữ sân đôi. Thể thức này không có trong luật BWF.' }[cfg.mode]; if (document.activeElement !== $('name')) $('name').value = cfg.name; $('kh1').lastElementChild.textContent = $('kh2').lastElementChild.textContent = gName(cfg.gr); $('online').hidden = !ONLINE_OK; $('noonline').hidden = ONLINE_OK; mem.set('cfg', cfg);
+  $('looks').innerHTML = LOOKS.map((l, i) => `<button class="lk" data-look="${i}" aria-pressed="${cfg.look === i}" style="--h:${l.hair};--s:${l.skin}"><i></i>${l.n}</button>`).join(''); for (const [e, h] of [['modes', segs(MODE, cfg.mode, 'mode')], ['fmts', segs(FMT, cfg.fmt, 'fmt')], ['lvs', segs(LV, cfg.lv, 'lv')], ['lmode', segs(MODE, cfg.mode, 'mode')], ['lfmt', segs(FMT, cfg.fmt, 'fmt')], ['llv', segs(LV, cfg.lv, 'lv')]]) $(e).innerHTML = h; $('modeD').textContent = { s11: 'Đánh đơn, sân trong rộng 5,18 m.', d22: 'Đánh đôi, sân rộng 6,1 m. Chỗ trống do máy đánh.', h12: 'Một người chấp hai. Bên một người giữ sân đơn, bên hai người giữ sân đôi. Thể thức này không có trong luật BWF.' }[cfg.mode]; if (document.activeElement !== $('name')) $('name').value = cfg.name; $('lvD').textContent = $('llvD').textContent = ['Máy chậm, hay đánh hỏng.', 'Máy đánh đều tay.', 'Máy nhanh, ít lỗi.', 'Máy tính trước từng quả, luôn đánh vào chỗ bạn khó tới nhất. Sức và tốc độ vẫn như người chơi.'][+cfg.lv] || ''; $('kh1').lastElementChild.textContent = $('kh2').lastElementChild.textContent = gName(cfg.gr); $('online').hidden = !ONLINE_OK; $('noonline').hidden = ONLINE_OK; mem.set('cfg', cfg);
 }
 function teams() { // chia người trong phòng vào hai đội
   const d = MODE[cfg.mode], L = Object.entries(net.pl).sort((a, b) => a[1].slot - b[1].slot), T = (net.meta && net.meta.teams) || {}, n = [0, 0], mx = [d.a, d.b], out = []; for (const [id, p] of L) { let t = T[id]; if (t === undefined || n[t] >= mx[t]) t = n[0] <= n[1] && n[0] < mx[0] ? 0 : n[1] < mx[1] ? 1 : n[0] < mx[0] ? 0 : -1; if (t >= 0) n[t]++; out.push({ id, name: p.name, look: p.look || 0, gr: cleanG(p.gr), team: t, ver: p.ver }); } return out;
